@@ -137,6 +137,15 @@ class Player < ApplicationRecord
     0
   end
 
+  # 指定した 1 種類のコストの値。見つからなければ nil（cost_value_for_types は見つからない時に 0 を返すので区別できない）。
+  # カード別の行（exact_player_card_id）を先に見て、無ければ選手の基本の行を見る
+  def cost_value_or_nil(cost_type, cost_list, exact_player_card_id: nil)
+    cost_list_id = extract_cost_list_id(cost_list)
+    return nil unless cost_list_id
+
+    lookup_cost_value(cost_type, cost_list_id, exact_player_card_id: exact_player_card_id).presence
+  end
+
   def cost_value_for_card(card, cost_list)
     cost_types =
       if card.is_relief_only

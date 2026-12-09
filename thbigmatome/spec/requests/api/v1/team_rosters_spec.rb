@@ -263,6 +263,149 @@ RSpec.describe "Api::V1::TeamRosters", type: :request do
       end
     end
 
+    # Test Basis: context/thbig-dugout-2027-prep-design.md Y27-INV13（Y27-E09・§8.1 team_rosters#show の field_role / field_cost）
+    context "field_role / field_cost (Y27-INV13)" do
+      def field_entry(player)
+        get "/api/v1/teams/#{team.id}/roster", as: :json
+        response.parsed_body["roster"].find { |r| r["player_id"] == player.id }
+      end
+
+      def card_at(player, position, **attrs)
+        pc = create(:player_card, player: player, **attrs)
+        pc.player_card_defenses.create!(position: position, range_value: 3, error_rank: "A")
+        pc
+      end
+
+      def add_first(player, card: nil, cost_type: "normal_cost")
+        create(:team_membership, team: team, player: player, player_card: card, squad: "first",
+               selected_cost_type: cost_type, first_since: Date.new(2026, 4, 1))
+      end
+
+      it "fielder_only_cost が引ければ fielder でその値（二刀流。契約は二刀流コスト）" do
+        player = create(:player, :pitcher)
+        pc = card_at(player, "P", is_pitcher: true)
+        add_first(player, card: pc, cost_type: "two_way_cost")
+        create(:cost_player, cost: cost, player: player, pitcher_only_cost: 6, fielder_only_cost: 4, two_way_cost: 8, normal_cost: 9)
+
+        entry = field_entry(player)
+        expect(entry["field_role"]).to eq("fielder")
+        expect(entry["field_cost"]).to eq(4)
+      end
+
+      it "fielder_only_cost が引けず主な位置が投手なら pitcher で field_cost は null（normal_cost があっても使わない）" do
+        player = create(:player, :pitcher)
+        pc = card_at(player, "P", is_pitcher: true)
+        add_first(player, card: pc, cost_type: "pitcher_only_cost")
+        create(:cost_player, cost: cost, player: player, pitcher_only_cost: 6, normal_cost: 9)
+
+        entry = field_entry(player)
+        expect(entry["field_role"]).to eq("pitcher")
+        expect(entry["field_cost"]).to be_nil
+      end
+
+      it "fielder_only_cost が引けず野手カードなら fielder で normal_cost" do
+        player = create(:player, :fielder)
+        pc = card_at(player, "SS")
+        add_first(player, card: pc)
+        create(:cost_player, cost: cost, player: player, normal_cost: 7)
+
+        entry = field_entry(player)
+        expect(entry["field_role"]).to eq("fielder")
+        expect(entry["field_cost"]).to eq(7)
+      end
+
+      it "カードが無ければ fielder で normal_cost、引けなければ null" do
+        with_cost = create(:player, :fielder)
+        add_first(with_cost)
+        create(:cost_player, cost: cost, player: with_cost, normal_cost: 3)
+        without_cost = create(:player, :fielder)
+        add_first(without_cost)
+
+        entry = field_entry(with_cost)
+        expect(entry["field_role"]).to eq("fielder")
+        expect(entry["field_cost"]).to eq(3)
+
+        entry = field_entry(without_cost)
+        expect(entry["field_role"]).to eq("fielder")
+        expect(entry["field_cost"]).to be_nil
+      end
+
+      it "カード別の行があればそのカードの fielder_only_cost を使う" do
+        player = create(:player, :fielder)
+        pc = card_at(player, "CF")
+        add_first(player, card: pc)
+        create(:cost_player, cost: cost, player: player, player_card_id: nil, fielder_only_cost: 2)
+        create(:cost_player, cost: cost, player: player, player_card_id: pc.id, fielder_only_cost: 5)
+
+        expect(field_entry(player)["field_cost"]).to eq(5)
+      end
+
+      it "契約（selected_cost_type）を変えても field_role・field_cost は変わらず、cost だけが変わる" do
+        player = create(:player, :pitcher)
+        pc = card_at(player, "P", is_pitcher: true)
+        tm = add_first(player, card: pc, cost_type: "pitcher_only_cost")
+        create(:cost_player, cost: cost, player: player, pitcher_only_cost: 6, fielder_only_cost: 4, relief_only_cost: 5, normal_cost: 9)
+
+        results = %w[pitcher_only_cost relief_only_cost fielder_only_cost normal_cost].map do |type|
+          tm.update!(selected_cost_type: type)
+          entry = field_entry(player)
+          [ entry["cost"], entry["field_role"], entry["field_cost"] ]
+        end
+
+        expect(results.map(&:first)).to eq([ 6, 5, 4, 9 ])
+        expect(results.map { |r| r[1..] }.uniq).to eq([ [ "fielder", 4 ] ])
+      end
+    end
+
+    # Test Basis: context/thbig-dugout-2027-prep-design.md Y27-INV10・INV11・Y27-E09（opener_surcharge）・Y27-INV13（field_cost に +1 を入れない）
+    context "opener_surcharge (Y27-S4)" do
+      let(:opener_date) { Date.new(2026, 5, 10) }
+      let!(:pitcher) { create(:player, :pitcher) }
+      let!(:membership) do
+        create(:team_membership, team: team, player: pitcher, squad: "first", selected_cost_type: "relief_only_cost", first_since: Date.new(2026, 4, 1))
+      end
+
+      before { create(:cost_player, cost: cost, player: pitcher, relief_only_cost: 5, normal_cost: 8, fielder_only_cost: 3) }
+
+      def opener!(rules_year: 2027, role: "opener")
+        row = create(:season_schedule, season: season, date: opener_date, rules_year: rules_year)
+        create(:pitcher_game_state, pitcher: pitcher, team: team, role: role, is_opener: role == "opener", season_schedule: row)
+      end
+
+      def row_at(date, phase)
+        get "/api/v1/teams/#{team.id}/roster?target_date=#{date}&phase=#{phase}", as: :json
+        response.parsed_body.fetch("roster").find { |r| r["player_id"] == pitcher.id }
+      end
+
+      it "2027 の opener 登板の試合中以降は cost に +1 が入り opener_surcharge が 1、試合前は 5 と 0" do
+        opener!
+        expect(row_at(opener_date, "pre_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 5, "opener_surcharge" => 0 })
+        expect(row_at(opener_date, "in_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 6, "opener_surcharge" => 1 })
+        expect(row_at(opener_date + 1, "pre_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 6, "opener_surcharge" => 1 })
+      end
+
+      it "field_cost には +1 を入れない" do
+        opener!
+        expect(row_at(opener_date + 1, "pre_game")["field_cost"]).to eq(3)
+      end
+
+      it "通常契約の投手には付かない（cost は表の値のまま）" do
+        opener!
+        membership.update!(selected_cost_type: "normal_cost")
+        expect(row_at(opener_date + 1, "pre_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 8, "opener_surcharge" => 0 })
+      end
+
+      it "2026（rules_year が null）の opener 登板・opener でない登板では付かない" do
+        opener!(rules_year: nil)
+        expect(row_at(opener_date + 1, "pre_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 5, "opener_surcharge" => 0 })
+      end
+
+      it "reliever 登板（2027）では付かない" do
+        opener!(role: "reliever")
+        expect(row_at(opener_date + 1, "pre_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 5, "opener_surcharge" => 0 })
+      end
+    end
+
     context "when validating first squad cost with variant cost players" do
       let(:target_date) { Date.new(2026, 5, 15) }
 

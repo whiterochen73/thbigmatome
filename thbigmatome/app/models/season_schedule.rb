@@ -19,6 +19,14 @@ class SeasonSchedule < ApplicationRecord
 
   validate :date_type_is_not_no_game, if: :will_save_change_to_date_type?
 
+  # ルールの年の印（cmd_2000 / Y27-E03）。null は 2026 までのルール（legacy）。書くのは seasons#create だけ（日程マスタの値を写す）
+  validates :rules_year, inclusion: { in: ->(_) { RuleSet.years } }, allow_nil: true
+  validate :designated_hitter_not_off_when_always, if: :will_save_change_to_designated_hitter_enabled?
+
+  def rule_set
+    RuleSet.for_year(rules_year)
+  end
+
   # 試合日（種別が GAME_DATE_TYPES）。登録・疲労・負傷の計算と 1軍最低人数の検査はノーゲームの日も対象（台帳 D-11）
   scope :game_days, -> { where(date_type: GAME_DATE_TYPES) }
   # 試合数に数える日 = 試合日のうちノーゲームでない日。ノーゲームの試合は数えず、振り替えた試合（予備日などを試合日にして入力した日）が
@@ -95,6 +103,13 @@ class SeasonSchedule < ApplicationRecord
   end
 
   private
+
+  # DH 常時ありの行で DH を false に変える保存は断る（値が変わる時だけ検査する。Y27-INV05）
+  def designated_hitter_not_off_when_always
+    return unless designated_hitter_enabled == false && RuleSet.years.include?(rules_year) && rule_set.dh_always
+
+    errors.add(:designated_hitter_enabled, "は、DH 常時ありのルールの試合では false にできません")
+  end
 
   # 種別の変更でだけ検査する（移行前に種別 no_game のまま残っている行の、ほかの列の保存は止めない）
   def date_type_is_not_no_game

@@ -198,6 +198,7 @@
     "currentDate": "現在日付",
     "firstSquadCount": "1軍人数",
     "firstSquadCost": "1軍コスト",
+    "openerSurcharge": "オープナー +1",
     "keyPlayerSelection": "特例選手選択",
     "selectKeyPlayer": "特例選手を選択",
     "selectKeyPlayerHint": "シーズン開始日のみ変更可能",
@@ -334,6 +335,23 @@
     "removeInning": "回削除",
     "noBottomInning": "最終回後攻攻撃なし"
   },
+  "fieldCost": {
+    "start": "スタメン",
+    "inGame": "試合中",
+    "order": "打順",
+    "player": "選手",
+    "cost": "コスト",
+    "mound": "マウンド",
+    "swapped": "交代",
+    "clear": "クリア",
+    "remaining": "残り {n}",
+    "over": "超過 +{n}",
+    "firstSquad": "1軍コスト",
+    "announce": "発表用",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "swapCount": "{n} 人"
+  },
   "gameDay": {
     "phase": {
       "registration": "登録・離脱",
@@ -365,7 +383,8 @@
       "setup": "予告先発・対戦設定",
       "result": "試合結果",
       "pitchers": "登板記録",
-      "pitcherStatus": "投手状態"
+      "pitcherStatus": "投手状態",
+      "fieldCost": "フィールドコスト"
     },
     "summary": {
       "absencesByPhase": "試合前 {pre} 件・試合中 {inGame} 件",

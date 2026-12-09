@@ -35,6 +35,6 @@ class Api::V1::SchedulesController < Api::V1::BaseController
   end
 
   def schedule_params
-    params.require(:schedule).permit(:name, :start_date, :end_date, :effective_date)
+    params.require(:schedule).permit(:name, :start_date, :end_date, :effective_date, :rules_year)
   end
 end

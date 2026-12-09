@@ -444,6 +444,18 @@
         />
       </template>
 
+      <template #body-fieldCost>
+        <div class="mt-2">
+          <FieldCostCalculator
+            v-if="gameData.team_id && gameLoaded"
+            :key="`field-cost-${scheduleId}-${gameData.game_date}`"
+            :team-id="Number(teamId)"
+            :game-date="gameData.game_date"
+            :limit="gameData.rule_set?.field_cost_limit"
+          />
+        </div>
+      </template>
+
       <template #body-pitcherStatus>
         <PitcherStatusTab
           v-if="gameData.team_id && gameLoaded"
@@ -483,6 +495,7 @@ import TeamNameLink from '@/components/shared/TeamNameLink.vue'
 import { useTeamSelectionStore } from '@/stores/teamSelection'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import PitcherAppearanceTab from '@/components/pitcher/PitcherAppearanceTab.vue'
+import FieldCostCalculator from '@/components/gameDay/FieldCostCalculator.vue'
 import PitcherStatusTab from '@/components/pitcher/PitcherStatusTab.vue'
 import TeamMembers from '@/views/TeamMembers.vue'
 import SeasonRosterTab from '@/components/season/SeasonRosterTab.vue'
@@ -995,10 +1008,22 @@ const steps = computed<GameDayStep[]>(() => {
       hasBody: true,
     },
     {
+      // 簡易計算機。何も保存しない見るだけの段なので、状態は info 固定
+      id: 'fieldCost',
+      slug: 'field-cost',
+      group: 'game',
+      no: 6,
+      icon: 'mdi-calculator-variant-outline',
+      title: t('gameDay.sections.fieldCost'),
+      state: 'info',
+      hasBody: true,
+      lazy: true,
+    },
+    {
       id: 'result',
       slug: 'result',
       group: 'game',
-      no: 6,
+      no: 7,
       icon: 'mdi-scoreboard-outline',
       title: t('gameDay.sections.result'),
       state: resultState.value,
@@ -1008,7 +1033,7 @@ const steps = computed<GameDayStep[]>(() => {
       id: 'pitchers',
       slug: 'pitchers',
       group: 'game',
-      no: 7,
+      no: 8,
       icon: 'mdi-baseball',
       title: t('gameDay.sections.pitchers'),
       summary: pitcherSummary.value,
@@ -1034,6 +1059,7 @@ const openSections = reactive<Record<string, boolean>>({
   roster: false,
   absences: false,
   setup: false,
+  fieldCost: false,
   result: false,
   pitchers: false,
   pitcherStatus: false,

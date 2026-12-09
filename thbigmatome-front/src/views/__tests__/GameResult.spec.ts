@@ -8,6 +8,7 @@ import { createI18n } from 'vue-i18n'
 import ja from '@/locales/ja.json'
 import GameResult from '../GameResult.vue'
 import DateTypeDialog from '@/components/gameDay/DateTypeDialog.vue'
+import FieldCostCalculator from '@/components/gameDay/FieldCostCalculator.vue'
 import { appBarTitle } from '@/composables/useAppBarTitle'
 
 const { mockGet, mockPut, mockPatch, mockPush, routeGuards, routeQuery } = vi.hoisted(() => ({
@@ -412,6 +413,7 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
     mockGet.mockImplementation((url: string) => {
       if (url === '/game/100') return Promise.resolve({ data: { ...gameResponse, ...game } })
       if (url === '/teams') return Promise.resolve({ data: [] })
+      if (url === '/teams/1/roster') return Promise.resolve({ data: { roster: [] } })
       if (url === '/pitcher_appearances') {
         return appearances instanceof Error
           ? Promise.reject(appearances)
@@ -451,6 +453,51 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
   }
 
   type Wrapper = Awaited<ReturnType<typeof mountDay>>
+
+  // Test Basis: thbig-dugout-2027-prep-design.md §8.1 GameResult・§7.2・Y27-P2・Y27-S5
+  it('フィールドコストの段を開くと計算機が出て、limit に rule_set.field_cost_limit が渡る', async () => {
+    const wrapper = await mountDay({
+      game: { rule_set: { year: 2027, dh_always: true, field_cost_limit: 70 } },
+    })
+    expect(wrapper.find('[data-testid="field-cost-calculator"]').exists()).toBe(false)
+    wrapper.vm.pickStep('fieldCost')
+    await flushPromises()
+    const calc = wrapper.findComponent(FieldCostCalculator)
+    expect(calc.exists()).toBe(true)
+    expect(calc.props('limit')).toBe(70)
+    expect(calc.props('teamId')).toBe(1)
+    expect(calc.props('gameDate')).toBe('2026-06-10')
+    expect(wrapper.find('[data-testid="fc-diff"]').exists()).toBe(true)
+  })
+
+  it('legacy の行（rules_year が null）でも、サーバーが返す上限 70 がそのまま渡る', async () => {
+    const wrapper = await mountDay({
+      game: { rule_set: { year: null, dh_always: false, field_cost_limit: 70 } },
+    })
+    wrapper.vm.pickStep('fieldCost')
+    await flushPromises()
+    expect(wrapper.findComponent(FieldCostCalculator).props('limit')).toBe(70)
+  })
+
+  it('rule_set が無い応答では上限を渡さず、差を出さない', async () => {
+    const wrapper = await mountDay()
+    wrapper.vm.pickStep('fieldCost')
+    await flushPromises()
+    const calc = wrapper.findComponent(FieldCostCalculator)
+    expect(calc.exists()).toBe(true)
+    expect(calc.props('limit') ?? null).toBeNull()
+    expect(wrapper.find('[data-testid="fc-diff"]').exists()).toBe(false)
+  })
+
+  it('試合の無い日には fieldCost の段が無い', async () => {
+    const wrapper = await mountDay({
+      season: {
+        ...seasonResponse,
+        season_schedules: [{ id: 100, date: '2026-06-10', date_type: 'travel_day' }],
+      },
+    })
+    expect(wrapper.vm.steps.map((step: { id: string }) => step.id)).not.toContain('fieldCost')
+  })
 
   // 段（スマホ幅）・ステップ（PC 幅）の状態。どちらの形でも同じ data-state を持つ
   const state = (wrapper: Wrapper, id: string) =>
@@ -495,6 +542,7 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
       'absences',
       'pitcherStatus',
       'setup',
+      'fieldCost',
       'result',
       'pitchers',
     ])
@@ -1732,7 +1780,7 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
       expect(wrapper.find(`[data-testid="${kind}-pitcher-status"]`).exists()).toBe(true)
     })
 
-    it('D: 登録・離脱の 4 段（最後が投手状態）、試合日の 3 段を順に出す', async () => {
+    it('D: 登録・離脱の 4 段（最後が投手状態）、試合日の 4 段を順に出す', async () => {
       const wrapper = await mountDay()
       const first = wrapper.find('[data-testid="step-group-registration"]')
       const second = wrapper.find('[data-testid="step-group-game"]')
@@ -1749,7 +1797,12 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
           'step-absences',
           'step-pitcher-status',
         ])
-        expect(ids(second)).toEqual(['step-setup', 'step-result', 'step-pitchers'])
+        expect(ids(second)).toEqual([
+          'step-setup',
+          'step-field-cost',
+          'step-result',
+          'step-pitchers',
+        ])
       } else {
         // 投手状態は独立した段で、登録・離脱の最後（負傷・出場停止の後）。試合日の段の中には置かない
         expect(ids(first)).toEqual([
@@ -1758,7 +1811,12 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
           'section-absences',
           'section-pitcher-status',
         ])
-        expect(ids(second)).toEqual(['section-setup', 'section-result', 'section-pitchers'])
+        expect(ids(second)).toEqual([
+          'section-setup',
+          'section-field-cost',
+          'section-result',
+          'section-pitchers',
+        ])
       }
     })
 
@@ -1806,7 +1864,7 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
   // 該当しない幅では describe 自体を登録しない（skip ではなく、そもそも存在しないテスト）
   if (kind === 'section') {
     describe('縦積み', () => {
-      it('段が 登録・離脱（選手登録・契約変更 → 昇降格 → 負傷 → 投手状態）→ 試合日（予告先発・対戦設定 → 結果 → 登板記録）の順に並ぶ', async () => {
+      it('段が 登録・離脱（選手登録・契約変更 → 昇降格 → 負傷 → 投手状態）→ 試合日（予告先発・対戦設定 → フィールドコスト → 結果 → 登板記録）の順に並ぶ', async () => {
         const wrapper = await mountDay()
         expect(wrapper.find('[data-testid="game-day-stepper"]').exists()).toBe(false)
         const ids = wrapper
@@ -1818,6 +1876,7 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
           'section-absences',
           'section-pitcher-status',
           'section-setup',
+          'section-field-cost',
           'section-result',
           'section-pitchers',
         ])
@@ -1907,7 +1966,7 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
           .filter((p) => p.isVisible())
           .map((p) => p.attributes('data-testid')!.replace('panel-', ''))
 
-      it('登録・離脱と試合日の 7 段が見出しと区切りなしで一列に並ぶ', async () => {
+      it('登録・離脱と試合日の 8 段が見出しと区切りなしで一列に並ぶ', async () => {
         const wrapper = await mountDay()
         expect(wrapper.find('[data-testid="game-day-stack"]').exists()).toBe(false)
         const stepIds = (group: string) =>
@@ -1921,7 +1980,12 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
           'step-absences',
           'step-pitcher-status',
         ])
-        expect(stepIds('game')).toEqual(['step-setup', 'step-result', 'step-pitchers'])
+        expect(stepIds('game')).toEqual([
+          'step-setup',
+          'step-field-cost',
+          'step-result',
+          'step-pitchers',
+        ])
         const header = wrapper.find('.game-day-stepper__header')
         expect(header.text()).not.toContain('登録・離脱')
         expect(header.text()).not.toContain('試合日')

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_14_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -540,6 +540,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_14_180000) do
     t.date "effective_date"
     t.date "end_date"
     t.string "name"
+    t.integer "rules_year"
     t.date "start_date"
     t.datetime "updated_at", null: false
   end
@@ -575,6 +576,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_14_180000) do
     t.bigint "opponent_team_id"
     t.date "real_date"
     t.string "real_start_time"
+    t.integer "rules_year"
     t.bigint "save_pitcher_id"
     t.integer "score"
     t.jsonb "scoreboard"

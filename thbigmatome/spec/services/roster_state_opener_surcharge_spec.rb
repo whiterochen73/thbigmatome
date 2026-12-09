@@ -116,6 +116,16 @@ RSpec.describe RosterState, "オープナーの +1（Y27-S4）" do
       expect(entry_at(d + 20, "pre_game")).to have_attributes(on_team: false, opener_surcharge: 0)
     end
 
+    it "中継ぎ契約のまま放出された後（on_team が false）は、登板済みでも加算しない（Y27-INV10・在籍の条件）" do
+      opener!
+      create(:team_membership_change, team_membership: membership, season: season, kind: "join", effective_on: Date.new(2026, 4, 1),
+                                      phase: "pre_game", selected_cost_type: "relief_only_cost")
+      create(:team_membership_change, team_membership: membership, season: season, kind: "release", effective_on: d + 20,
+                                      phase: "pre_game", selected_cost_type: "relief_only_cost")
+      expect(entry_at(d + 19, "post_game")).to have_attributes(on_team: true, selected_cost_type: "relief_only_cost", opener_surcharge: 1)
+      expect(entry_at(d + 20, "pre_game")).to have_attributes(on_team: false, selected_cost_type: "relief_only_cost", opener_surcharge: 0)
+    end
+
     it "中継ぎ契約へ後から変えた場合は、登板済みならその時点から +1" do
       opener!
       create(:team_membership_change, team_membership: membership, season: season, kind: "join", effective_on: Date.new(2026, 4, 1),

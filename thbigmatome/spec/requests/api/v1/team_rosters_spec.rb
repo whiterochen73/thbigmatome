@@ -263,6 +263,100 @@ RSpec.describe "Api::V1::TeamRosters", type: :request do
       end
     end
 
+    # Test Basis: context/thbig-dugout-2027-prep-design.md Y27-INV13（Y27-E09・§8.1 team_rosters#show の field_role / field_cost）
+    context "field_role / field_cost (Y27-INV13)" do
+      def field_entry(player)
+        get "/api/v1/teams/#{team.id}/roster", as: :json
+        response.parsed_body["roster"].find { |r| r["player_id"] == player.id }
+      end
+
+      def card_at(player, position, **attrs)
+        pc = create(:player_card, player: player, **attrs)
+        pc.player_card_defenses.create!(position: position, range_value: 3, error_rank: "A")
+        pc
+      end
+
+      def add_first(player, card: nil, cost_type: "normal_cost")
+        create(:team_membership, team: team, player: player, player_card: card, squad: "first",
+               selected_cost_type: cost_type, first_since: Date.new(2026, 4, 1))
+      end
+
+      it "fielder_only_cost が引ければ fielder でその値（二刀流。契約は二刀流コスト）" do
+        player = create(:player, :pitcher)
+        pc = card_at(player, "P", is_pitcher: true)
+        add_first(player, card: pc, cost_type: "two_way_cost")
+        create(:cost_player, cost: cost, player: player, pitcher_only_cost: 6, fielder_only_cost: 4, two_way_cost: 8, normal_cost: 9)
+
+        entry = field_entry(player)
+        expect(entry["field_role"]).to eq("fielder")
+        expect(entry["field_cost"]).to eq(4)
+      end
+
+      it "fielder_only_cost が引けず主な位置が投手なら pitcher で field_cost は null（normal_cost があっても使わない）" do
+        player = create(:player, :pitcher)
+        pc = card_at(player, "P", is_pitcher: true)
+        add_first(player, card: pc, cost_type: "pitcher_only_cost")
+        create(:cost_player, cost: cost, player: player, pitcher_only_cost: 6, normal_cost: 9)
+
+        entry = field_entry(player)
+        expect(entry["field_role"]).to eq("pitcher")
+        expect(entry["field_cost"]).to be_nil
+      end
+
+      it "fielder_only_cost が引けず野手カードなら fielder で normal_cost" do
+        player = create(:player, :fielder)
+        pc = card_at(player, "SS")
+        add_first(player, card: pc)
+        create(:cost_player, cost: cost, player: player, normal_cost: 7)
+
+        entry = field_entry(player)
+        expect(entry["field_role"]).to eq("fielder")
+        expect(entry["field_cost"]).to eq(7)
+      end
+
+      it "カードが無ければ fielder で normal_cost、引けなければ null" do
+        with_cost = create(:player, :fielder)
+        add_first(with_cost)
+        create(:cost_player, cost: cost, player: with_cost, normal_cost: 3)
+        without_cost = create(:player, :fielder)
+        add_first(without_cost)
+
+        entry = field_entry(with_cost)
+        expect(entry["field_role"]).to eq("fielder")
+        expect(entry["field_cost"]).to eq(3)
+
+        entry = field_entry(without_cost)
+        expect(entry["field_role"]).to eq("fielder")
+        expect(entry["field_cost"]).to be_nil
+      end
+
+      it "カード別の行があればそのカードの fielder_only_cost を使う" do
+        player = create(:player, :fielder)
+        pc = card_at(player, "CF")
+        add_first(player, card: pc)
+        create(:cost_player, cost: cost, player: player, player_card_id: nil, fielder_only_cost: 2)
+        create(:cost_player, cost: cost, player: player, player_card_id: pc.id, fielder_only_cost: 5)
+
+        expect(field_entry(player)["field_cost"]).to eq(5)
+      end
+
+      it "契約（selected_cost_type）を変えても field_role・field_cost は変わらず、cost だけが変わる" do
+        player = create(:player, :pitcher)
+        pc = card_at(player, "P", is_pitcher: true)
+        tm = add_first(player, card: pc, cost_type: "pitcher_only_cost")
+        create(:cost_player, cost: cost, player: player, pitcher_only_cost: 6, fielder_only_cost: 4, relief_only_cost: 5, normal_cost: 9)
+
+        results = %w[pitcher_only_cost relief_only_cost fielder_only_cost normal_cost].map do |type|
+          tm.update!(selected_cost_type: type)
+          entry = field_entry(player)
+          [ entry["cost"], entry["field_role"], entry["field_cost"] ]
+        end
+
+        expect(results.map(&:first)).to eq([ 6, 5, 4, 9 ])
+        expect(results.map { |r| r[1..] }.uniq).to eq([ [ "fielder", 4 ] ])
+      end
+    end
+
     context "when validating first squad cost with variant cost players" do
       let(:target_date) { Date.new(2026, 5, 15) }
 

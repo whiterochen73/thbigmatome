@@ -38,6 +38,7 @@ module Api
           pc = tm.player_card
           outside_world = team.outside_world_membership?(tm)
           first_squad_outside_world << tm if outside_world && entry.squad == "first"
+          field_role, field_cost = field_role_and_cost(tm, pc, current_cost_list)
 
           {
             team_membership_id: tm.id,
@@ -51,6 +52,8 @@ module Api
             player_types: [],
             selected_cost_type: tm.selected_cost_type,
             cost: membership_cost(tm, current_cost_list),
+            field_role: field_role,
+            field_cost: field_cost,
             cooldown_until: entry.cooldown_until,
             same_day_exempt: entry.same_day_exempt,
             is_outside_world: outside_world,
@@ -158,6 +161,19 @@ module Api
           }
         end
         warnings
+      end
+
+      # 2027 のフィールドコスト用。契約（selected_cost_type）を見ずに、その時点のカードとコスト表だけで決める（Y27-INV13）。
+      # fielder_only_cost が引ければ fielder でその値。引けずに主な位置が投手なら pitcher（値は null）。
+      # それ以外（カードが無い時を含む）は fielder で normal_cost（引けなければ null）
+      def field_role_and_cost(team_membership, card, cost_list)
+        player = team_membership.player
+        card_id = card&.id
+        fielder_cost = player.cost_value_or_nil("fielder_only_cost", cost_list, exact_player_card_id: card_id)
+        return [ "fielder", fielder_cost ] if fielder_cost
+        return [ "pitcher", nil ] if card&.primary_position_pitcher?
+
+        [ "fielder", player.cost_value_or_nil("normal_cost", cost_list, exact_player_card_id: card_id) ]
       end
 
       def membership_cost(team_membership, cost_list)

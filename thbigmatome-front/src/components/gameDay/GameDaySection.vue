@@ -6,7 +6,10 @@
     :data-testid="testId"
     :data-state="state"
   >
-    <div class="game-day-section__head">
+    <div
+      class="game-day-section__head"
+      :class="{ 'game-day-section__head--has-actions': $slots.actions }"
+    >
       <component
         :is="collapsible ? 'button' : 'div'"
         class="game-day-section__title"
@@ -83,6 +86,16 @@ watch(
   gap: 8px;
   padding: 4px 14px;
   min-height: 52px;
+}
+/* 操作ボタンを持つ段は、狭い幅でボタンを見出しの下へ回す */
+.game-day-section__head--has-actions {
+  flex-wrap: wrap;
+}
+.game-day-section__head--has-actions .game-day-section__title {
+  flex: 1 1 14rem;
+}
+.game-day-section__head--has-actions .game-day-section__right {
+  margin-left: auto;
 }
 .game-day-section__title {
   display: flex;

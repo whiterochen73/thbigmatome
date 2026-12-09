@@ -9,6 +9,7 @@ class Api::V1::GameController < Api::V1::BaseController
       return
     end
 
+    rule_set = season_schedule.rule_set
     year = season_schedule.date.year
     competition_entry = CompetitionEntry.joins(:competition)
                                         .where(team_id: team.id)
@@ -30,7 +31,9 @@ class Api::V1::GameController < Api::V1::BaseController
       venue: season_schedule.venue,
       game_log: season_schedule.game_log,
       home_away: season_schedule.home_away,
-      designated_hitter_enabled: season_schedule.designated_hitter_enabled,
+      # DH 常時ありの行は保存値によらず true（保存値は書き換えない。Y27-INV04）
+      designated_hitter_enabled: rule_set.dh_always ? true : season_schedule.designated_hitter_enabled,
+      rule_set: rule_set_json(rule_set, season_schedule),
       score: season_schedule.score,
       opponent_score: season_schedule.opponent_score,
       no_game: season_schedule.no_game,
@@ -71,6 +74,12 @@ class Api::V1::GameController < Api::V1::BaseController
   end
 
   private
+
+  # 上限は、年の無い行（legacy）でも最新の年の値を返す（フィールドコスト計算機を全試合日で出す。Y27-P2）。画面は年を比べない
+  def rule_set_json(rule_set, season_schedule)
+    limit = season_schedule.rules_year.nil? ? RuleSet.latest.field_cost_limit : rule_set.field_cost_limit
+    { year: rule_set.year, dh_always: rule_set.dh_always, field_cost_limit: limit }
+  end
 
   # 先発メンバーに期間外の時限選手がいれば警告にする（cmd_1896。止めずに保存する。1軍でない投手の登板の警告と同じ扱い）
   def time_limited_lineup_warnings(season_schedule)

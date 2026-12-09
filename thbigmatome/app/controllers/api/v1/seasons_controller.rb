@@ -22,7 +22,8 @@ module Api
             SeasonSchedule.create!(
               season: season,
               date: detail.date,
-              date_type: detail.date_type
+              date_type: detail.date_type,
+              rules_year: schedule.rules_year
             )
           end
 

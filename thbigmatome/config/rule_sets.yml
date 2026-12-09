@@ -1,0 +1,9 @@
+# ルールの年ごとの値。日程の行の rules_year が null の行は legacy（2026 まで）
+legacy:
+  dh_always: false
+  field_cost_limit: null
+  opener_surcharge: false
+2027:
+  dh_always: true
+  field_cost_limit: 70
+  opener_surcharge: true

@@ -54,6 +54,7 @@ module Api
             cost: membership_cost(tm, current_cost_list),
             field_role: field_role,
             field_cost: field_cost,
+            opener_surcharge: entry.opener_surcharge,
             cooldown_until: entry.cooldown_until,
             same_day_exempt: entry.same_day_exempt,
             is_outside_world: outside_world,

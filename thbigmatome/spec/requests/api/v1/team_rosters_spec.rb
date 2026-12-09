@@ -357,6 +357,55 @@ RSpec.describe "Api::V1::TeamRosters", type: :request do
       end
     end
 
+    # Test Basis: context/thbig-dugout-2027-prep-design.md Y27-INV10・INV11・Y27-E09（opener_surcharge）・Y27-INV13（field_cost に +1 を入れない）
+    context "opener_surcharge (Y27-S4)" do
+      let(:opener_date) { Date.new(2026, 5, 10) }
+      let!(:pitcher) { create(:player, :pitcher) }
+      let!(:membership) do
+        create(:team_membership, team: team, player: pitcher, squad: "first", selected_cost_type: "relief_only_cost", first_since: Date.new(2026, 4, 1))
+      end
+
+      before { create(:cost_player, cost: cost, player: pitcher, relief_only_cost: 5, normal_cost: 8, fielder_only_cost: 3) }
+
+      def opener!(rules_year: 2027, role: "opener")
+        row = create(:season_schedule, season: season, date: opener_date, rules_year: rules_year)
+        create(:pitcher_game_state, pitcher: pitcher, team: team, role: role, is_opener: role == "opener", season_schedule: row)
+      end
+
+      def row_at(date, phase)
+        get "/api/v1/teams/#{team.id}/roster?target_date=#{date}&phase=#{phase}", as: :json
+        response.parsed_body.fetch("roster").find { |r| r["player_id"] == pitcher.id }
+      end
+
+      it "2027 の opener 登板の試合中以降は cost に +1 が入り opener_surcharge が 1、試合前は 5 と 0" do
+        opener!
+        expect(row_at(opener_date, "pre_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 5, "opener_surcharge" => 0 })
+        expect(row_at(opener_date, "in_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 6, "opener_surcharge" => 1 })
+        expect(row_at(opener_date + 1, "pre_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 6, "opener_surcharge" => 1 })
+      end
+
+      it "field_cost には +1 を入れない" do
+        opener!
+        expect(row_at(opener_date + 1, "pre_game")["field_cost"]).to eq(3)
+      end
+
+      it "通常契約の投手には付かない（cost は表の値のまま）" do
+        opener!
+        membership.update!(selected_cost_type: "normal_cost")
+        expect(row_at(opener_date + 1, "pre_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 8, "opener_surcharge" => 0 })
+      end
+
+      it "2026（rules_year が null）の opener 登板・opener でない登板では付かない" do
+        opener!(rules_year: nil)
+        expect(row_at(opener_date + 1, "pre_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 5, "opener_surcharge" => 0 })
+      end
+
+      it "reliever 登板（2027）では付かない" do
+        opener!(role: "reliever")
+        expect(row_at(opener_date + 1, "pre_game").slice("cost", "opener_surcharge")).to eq({ "cost" => 5, "opener_surcharge" => 0 })
+      end
+    end
+
     context "when validating first squad cost with variant cost players" do
       let(:target_date) { Date.new(2026, 5, 15) }
 

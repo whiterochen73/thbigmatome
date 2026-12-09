@@ -118,7 +118,7 @@ class RosterConstraintChecker
 
   # from_point 以降（含む）の全時点の違反。時点は state の記録のある時点と、日程の試合日（試合前）
   def violations_from(state, from_point, extra_points: [])
-    points = candidate_points(from_point, [ state.record_points, extra_points, time_limited_end_points(state) ].flatten(1))
+    points = candidate_points(from_point, [ state.record_points, extra_points, time_limited_end_points(state), state.opener_surcharge_points ].flatten(1))
     violations = points.flat_map { |date, phase| point_violations(state, date, phase) }
     violations + cooldown_violations(state).select { |v| (v.date <=> from_point[0]) >= 0 }
   end
@@ -175,9 +175,9 @@ class RosterConstraintChecker
     end
   end
 
-  # tm: 時点の契約・カードを反映した TeamMembership（RosterState#first_views）。同じ契約・カードの行は結果を使い回す
+  # tm: 時点の契約・カード・オープナーの加算を反映した TeamMembership（RosterState#first_views）。同じ契約・カード・加算の行は結果を使い回す
   def info_for(tm)
-    @info[[ tm.id, tm.selected_cost_type, tm.player_card_id ]] ||= {
+    @info[[ tm.id, tm.selected_cost_type, tm.player_card_id, tm.cost_surcharge.to_i ]] ||= {
       cost: tm.selected_cost_value(@cost_list),
       outside_world: team.outside_world_membership?(tm),
       kind: tm.pitcher_fielder_kind

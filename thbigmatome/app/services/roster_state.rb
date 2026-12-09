@@ -46,13 +46,16 @@ class RosterState
   end
 
   Entry = Struct.new(:team_membership_id, :on_team, :squad, :selected_cost_type, :player_card_id, :excluded_from_team_total, :display_name,
-                     :cooldown_until, :same_day_exempt, :demotion_date, keyword_init: true) do
+                     :cooldown_until, :same_day_exempt, :demotion_date, :opener_surcharge, keyword_init: true) do
     def first?
       on_team && squad == "first"
     end
   end
 
   DEFAULT_CARD_INCLUDES = [ :card_set, :player_card_defenses ].freeze
+
+  # オープナーの +1 を足し始める区分（登板した日の試合中から。Y27-INV09）
+  OPENER_SURCHARGE_PHASE = "in_game".freeze
 
   NO_COOLDOWN = { cooldown_until: nil, same_day_exempt: false, demotion_date: nil }.freeze
 
@@ -119,7 +122,8 @@ class RosterState
   # entry の契約・カード・コスト除外・表示名を反映した TeamMembership。値が行と同じなら行そのもの。
   # 返す view は未保存・読み取り専用で、player・player_card は読み込み済みのものを使う（absences など他の関連は持たない）
   def view(tm, entry)
-    return tm if entry.selected_cost_type == tm.selected_cost_type && entry.player_card_id == tm.player_card_id &&
+    surcharge = entry.opener_surcharge.to_i
+    return tm if surcharge.zero? && entry.selected_cost_type == tm.selected_cost_type && entry.player_card_id == tm.player_card_id &&
                  entry.excluded_from_team_total == tm.excluded_from_team_total && entry.display_name == tm.display_name
 
     TeamMembership.new(
@@ -127,7 +131,21 @@ class RosterState
       selected_cost_type: entry.selected_cost_type, excluded_from_team_total: entry.excluded_from_team_total,
       display_name: entry.display_name, player: tm.player,
       player_card: entry.player_card_id ? card_for(tm, entry.player_card_id) : nil
-    ).tap(&:readonly!)
+    ).tap do |built|
+      built.cost_surcharge = surcharge
+      built.readonly!
+    end
+  end
+
+  # オープナーの最初の登板の日付 { player_id => date }（OpenerSurcharge。登板記録から読むたびに導く。計算するチームの team.season で絞る）。
+  # 最初に使う時に 1 回だけ引く
+  def opener_points
+    @opener_points ||= OpenerSurcharge.first_points(team: team, season: team.season)
+  end
+
+  # 検査の時点に足す、各投手の (D, in_game)（Y27-INV11）。[[date, phase], ...]
+  def opener_surcharge_points
+    opener_points.values.uniq.map { |date| [ date, OPENER_SURCHARGE_PHASE ] }
   end
 
   # 変更記録 [Change, ...]（並びは時点順）
@@ -303,8 +321,17 @@ class RosterState
       team_membership_id: tm.id,
       squad: contract[:on_team] && i ? list[i].squad : "second",
       **contract,
-      **cooldown_for(list, i, key)
+      **cooldown_for(list, i, key),
+      opener_surcharge: opener_surcharge_for(tm, contract, key)
     )
+  end
+
+  # 時点 key で足すオープナーの +1（0 か 1）。在籍していて、その時点の契約が対象で、最初の登板の (D, in_game) 以降の時だけ 1（Y27-INV09・INV10）
+  def opener_surcharge_for(tm, contract, key)
+    first_date = opener_points[tm.player_id] # 契約を問わず最初に 1 回引く（問い合わせの数を契約の顔ぶれで変えない）
+    return 0 unless first_date && contract[:on_team] && OpenerSurcharge::APPLICABLE_COST_TYPES.include?(contract[:selected_cost_type])
+
+    (key <=> [ first_date, SeasonRoster.phase_rank(OPENER_SURCHARGE_PHASE) ]) >= 0 ? 1 : 0
   end
 
   # 時点 key の在籍・契約・カード・コスト除外・表示名

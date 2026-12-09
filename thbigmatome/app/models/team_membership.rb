@@ -11,6 +11,8 @@ class TeamMembership < ApplicationRecord
   # 同キャラの検査を呼び出し側（TeamMembershipWriter）が保存後の姿で済ませている時に立てる。同じ保存で放出する同キャラは DB の在籍に残っているため、
   # 行ごとの検査だと入れ替えを誤って拒む。カードの検査（player_card_registrable）は常に効く
   attr_accessor :skip_character_validation
+  # オープナー登板の +1（0 か 1。nil は 0）。保存しない。RosterState#view が時点ごとに乗せ、selected_cost_value が足す（Y27-INV11）
+  attr_accessor :cost_surcharge
 
   validates :squad, inclusion: { in: %w[first second] }
   validates :selected_cost_type, presence: true, inclusion: { in: %w[normal_cost relief_only_cost pitcher_only_cost fielder_only_cost two_way_cost] }
@@ -49,11 +51,21 @@ class TeamMembership < ApplicationRecord
 
     preferred_cost_types.each do |cost_type|
       value = cost_value_for(cost_type, cost_list_id)
-      return value if value.present?
+      return value + surcharge_for(cost_type, cost_list_id, value) if value.present?
     end
 
     0
   end
+
+  # オープナーの +1。コスト表から値が引けた時だけ足す（引けない時の 0 は 0 のまま。Y27-INV11）
+  def surcharge_for(cost_type, cost_list_id, value)
+    surcharge = cost_surcharge.to_i
+    return 0 if surcharge.zero?
+    return 0 if value.zero? && player.cost_value_or_nil(cost_type, cost_list_id, exact_player_card_id: player_card_id).nil?
+
+    surcharge
+  end
+  private :surcharge_for
 
   # 外の世界枠のバランス（4 人のとき投手・野手が 1 人以上）で、投手に数えるか。AMB-29（2026-11-02 改訂・暫定）:
   #   1. 専任契約が最優先: 投手専任・救援専任＝投手のみ、野手専任＝野手のみ

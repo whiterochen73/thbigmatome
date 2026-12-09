@@ -408,7 +408,11 @@
             :error-messages="gameLogTooLarge ? [gameLogTooLargeMessage] : []"
           >
             <template #details>
-              <span data-testid="game-log-counter" :class="{ 'text-error': gameLogTooLarge }">
+              <span
+                data-testid="game-log-counter"
+                class="game-log-counter"
+                :class="{ 'text-error': gameLogTooLarge }"
+              >
                 {{ gameLogCounter }}
               </span>
             </template>
@@ -1584,6 +1588,18 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* 狭い幅では注記と文字数表示を縦に分け、重ならないようにする */
+.game-log-textarea :deep(.v-input__details) {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.game-log-textarea :deep(.v-messages) {
+  flex: 1 1 12rem;
+}
+.game-log-counter {
+  margin-left: auto;
+  white-space: nowrap;
+}
 .game-log-textarea :deep(textarea) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;
   font-size: 0.85rem;

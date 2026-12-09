@@ -296,7 +296,18 @@
                         {{ t(`baseball.construction.${item.selected_cost_type}`) }}
                       </v-chip>
                     </td>
-                    <td class="text-right text-caption font-weight-bold">{{ item.cost }}</td>
+                    <td class="text-right text-caption font-weight-bold">
+                      <v-chip
+                        v-if="item.opener_surcharge === 1"
+                        size="x-small"
+                        variant="flat"
+                        color="state-warn"
+                        class="mr-1"
+                        data-testid="opener-surcharge-mark"
+                        :aria-label="t('activeRoster.openerSurcharge')"
+                        >+1</v-chip
+                      >{{ item.cost }}
+                    </td>
                     <td>
                       <v-tooltip
                         v-if="isKeyPlayer(item)"
@@ -556,7 +567,18 @@
                       {{ t(`baseball.construction.${item.selected_cost_type}`) }}
                     </v-chip>
                   </td>
-                  <td class="text-right text-caption font-weight-bold">{{ item.cost }}</td>
+                  <td class="text-right text-caption font-weight-bold">
+                    <v-chip
+                      v-if="item.opener_surcharge === 1"
+                      size="x-small"
+                      variant="flat"
+                      color="state-warn"
+                      class="mr-1"
+                      data-testid="opener-surcharge-mark"
+                      :aria-label="t('activeRoster.openerSurcharge')"
+                      >+1</v-chip
+                    >{{ item.cost }}
+                  </td>
                   <td>
                     <v-chip
                       v-if="

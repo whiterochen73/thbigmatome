@@ -673,4 +673,54 @@ describe('SeasonRosterTab 1軍の規定判定の記号', () => {
       expect(headers(await mountWith([row(1, { position: 'pitcher' })]))).toEqual(['投手'])
     })
   })
+
+  describe('オープナーの +1 の印', () => {
+    const row = (id: number, over: Partial<RosterPlayer>): RosterPlayer => ({
+      team_membership_id: id,
+      player_id: id,
+      player_name: `選手${id}`,
+      number: `${id}`,
+      squad: 'first',
+      cost: 1,
+      selected_cost_type: 'relief_only_cost',
+      handedness: null,
+      position: 'pitcher',
+      player_types: [],
+      ...over,
+    })
+    const marks = (w: Awaited<ReturnType<typeof mountWith>>) =>
+      w.findAll('[data-testid="opener-surcharge-mark"]')
+
+    it('opener_surcharge が 1 の行にだけ印が出る（0・無い・null では出ない）', async () => {
+      const w = await mountWith([
+        row(1, { opener_surcharge: 1, cost: 5 }),
+        row(2, { opener_surcharge: 0 }),
+        row(3, {}),
+        row(4, { opener_surcharge: null as unknown as undefined }),
+      ])
+      expect(marks(w)).toHaveLength(1)
+      expect(marks(w)[0]!.text()).toBe('+1')
+      const tr = marks(w)[0]!.element.closest('tr')!
+      expect(tr.textContent).toContain('選手1')
+    })
+
+    it('2軍の表の行にも同じ印が出る', async () => {
+      const w = await mountWith([row(1, { squad: 'second', opener_surcharge: 1 })])
+      expect(marks(w)).toHaveLength(1)
+    })
+
+    it('印の有無でコストの合計は変わらない（cost にサーバが +1 を含めて返す）', async () => {
+      const base = Array.from({ length: 25 }, (_, i) =>
+        row(i + 1, { selected_cost_type: 'normal_cost', position: null, cost: 4 }),
+      )
+      const withMark = base.map((r, i) => (i === 0 ? { ...r, opener_surcharge: 1 as const } : r))
+      const a = await mountWith(base)
+      const b = await mountWith(withMark)
+      expect(marks(b)).toHaveLength(1)
+      expect(b.find('[data-testid="cost-status"]').text()).toBe(
+        a.find('[data-testid="cost-status"]').text(),
+      )
+      expect(b.find('[data-testid="cost-status"]').text()).toContain('100 /')
+    })
+  })
 })

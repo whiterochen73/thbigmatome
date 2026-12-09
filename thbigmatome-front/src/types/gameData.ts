@@ -37,4 +37,10 @@ export interface GameData {
   // ノーゲーム（試合が成立しなかった）。投手の休養は KO・ノーゲームの表を使う
   no_game?: boolean
   starting_lineup: LineupItem[] | null
+  // この試合日のルール（GET /game/:id が返す。無い応答では上限を出さない）
+  rule_set?: {
+    year: number | null
+    dh_always: boolean
+    field_cost_limit: number | null
+  }
 }

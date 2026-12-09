@@ -42,7 +42,6 @@
             v-for="(slot, i) in slots"
             :key="i"
             :class="{ 'field-cost__row--swapped': result.swapped[i] }"
-            :data-swapped="result.swapped[i] ? 'true' : 'false'"
           >
             <td>{{ i + 1 }}</td>
             <td>
@@ -326,6 +325,16 @@ onMounted(async () => {
   .field-cost__body {
     grid-template-columns: minmax(0, 1fr);
   }
+  .field-cost__select {
+    min-width: 7em;
+  }
+  .field-cost__table th,
+  .field-cost__table td {
+    padding: 4px 3px;
+  }
+  .field-cost__mound {
+    padding: 2px 6px;
+  }
 }
 .field-cost__table {
   width: 100%;
@@ -344,10 +353,35 @@ onMounted(async () => {
   background: rgba(var(--v-theme-warning), 0.15);
 }
 .field-cost__select {
-  min-width: 9em;
-  padding: 2px 4px;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  min-width: 8em;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 8px;
+  background: transparent;
+  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+  font: inherit;
+  border: 1px solid rgba(var(--v-border-color), var(--v-medium-emphasis-opacity));
   border-radius: 4px;
+}
+.field-cost__select:hover {
+  border-color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+}
+.field-cost__select:focus {
+  outline: none;
+  border-color: rgb(var(--v-theme-primary));
+  box-shadow: 0 0 0 1px rgb(var(--v-theme-primary));
+}
+.field-cost__select option {
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+}
+.field-cost__table th:nth-child(1),
+.field-cost__table td:nth-child(1),
+.field-cost__table th:nth-child(3),
+.field-cost__table td:nth-child(3),
+.field-cost__table th:nth-child(4),
+.field-cost__table td:nth-child(4) {
+  white-space: nowrap;
 }
 .field-cost__chip {
   display: inline-flex;

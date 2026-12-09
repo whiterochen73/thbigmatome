@@ -32,6 +32,12 @@ export interface RosterPlayer {
   /** 外の世界枠の内訳の区分（サーバが決める）。カードが無い選手は null */
   pitcher_fielder_kind?: 'pitcher_only' | 'fielder_only' | 'two_way' | null
   is_starter_pitcher?: boolean
+  /** 2027 のオープナーで出た時点からの加算（0 か 1）。cost はこの加算を含む */
+  opener_surcharge?: 0 | 1
+  /** 野手として出た時のコスト。契約を見ずに決まる。引けなければ null */
+  field_cost?: number | null
+  /** フィールドコストの数え方。pitcher は野手コストが引けない投手カード（印が無ければ 1） */
+  field_role?: 'fielder' | 'pitcher'
   is_relief_only?: boolean
   is_absent?: boolean
   absence_info?: AbsenceInfo | null

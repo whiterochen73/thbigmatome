@@ -41,6 +41,12 @@ module Thbig2026
   }.freeze
   CORRECTION_SOURCE = "Operator 2026-12-11 誤植の訂正"
 
+  # 打撃表・投球表の 1 行の誤植の訂正（Operator 2026-12-11「村紗 水蜜の投球表 13 行目の #3 は誤植で 3」）。
+  # { 背番号 => { 表の名前 => { 行（0 始まり）=> [PDF の値, 訂正後の値] } } }。構造化データ（JSON）は PDF のまま残し、CSV へ写す時に直す。
+  TABLE_CORRECTIONS = {
+    "63" => { "pitching_table" => { 12 => [ "#3", "3" ] } }
+  }.freeze
+
   # 取り込み済みの CSV に既にある値と PDF の値で食い違った時に、PDF を正として書き換える項目
   OVERWRITE = %w[speed bunt steal_start steal_end injury_rate starter_stamina relief_stamina is_relief_only is_closer].freeze
 
@@ -86,6 +92,7 @@ module Thbig2026
         seq = BASE_SEQ + i
         raise "card_seq 不一致: #{card['card_seq']} != #{seq}" unless card["card_seq"] == seq
 
+        apply_table_corrections(card, seq)
         card["mode"] == "copy" ? build_copy(card, seq) : build_new(card, seq)
       end
       self
@@ -183,6 +190,19 @@ module Thbig2026
       children[:traits] = t[:traits].each_with_index.map { |(name, cond, _, role), j| { "card_seq" => seq.to_s, "trait_definition_name" => name, "condition_name" => cond, "role" => role, "sort_order" => j.to_s } }
       children[:abilities] = t[:abilities].each_with_index.map { |name, j| { "card_seq" => seq.to_s, "ability_definition_name" => name, "condition_name" => nil, "role" => nil, "sort_order" => j.to_s } }
       @report << [ seq, "特徴を作り直し: #{card['trait_lines'].inspect}" ]
+    end
+
+    def apply_table_corrections(card, seq)
+      (TABLE_CORRECTIONS[card["number"].to_s] || {}).each do |table, rows|
+        rows.each do |i, (pdf, fixed)|
+          cell = card[table] && card[table][i]
+          raise "表の訂正の前提が崩れた: #{seq} #{table}[#{i}] PDF=#{cell.inspect}" unless [ pdf, fixed ].include?(cell)
+          next if cell == fixed
+
+          @report << [ seq, "訂正 #{table}[#{i}]: PDF #{pdf} → #{fixed}（出典: #{CORRECTION_SOURCE}）" ]
+          card[table] = card[table].dup.tap { |t| t[i] = fixed }
+        end
+      end
     end
 
     def apply_corrections(card, seq, vals)

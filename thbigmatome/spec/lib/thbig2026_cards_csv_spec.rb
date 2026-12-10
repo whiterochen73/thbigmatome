@@ -100,6 +100,15 @@ RSpec.describe "THBIG2026 の取り込み用 CSV" do
     expect(JSON.parse(File.read(IMPORT_T26.join("thbig2026/thbig2026_cards.json"))).select { |c| c["number"] == "41" }.map { |c| c["injury_rate"] }.sort).to eq([ 4, 5 ])
   end
 
+  it "投球表の誤植の訂正（Operator 2026-12-11）: 村紗 水蜜（678）の 13 行目は PDF の「#3」でなく「3」。JSON は PDF のまま" do
+    table = JSON.parse(by_seq[678]["pitching_table"])
+    expect(by_seq[678]["name"]).to eq("村紗 水蜜")
+    expect(table[12]).to eq("3")
+    expect(table.flatten.grep(/\A#/)).to be_empty
+    pdf = json.find { |c| c["number"] == "63" }
+    expect(pdf["pitching_table"][12]).to eq("#3")
+  end
+
   it "疲労 P: メルラン・プリズムリバーは先発 5→6。千亦の投手カードは救援専用 1R。ほか 1 枚の疲労 P は旧のまま" do
     mer = new_rows.find { |r| r["name"] == "メルラン・プリズムリバー" }
     expect(mer.values_at("starter_stamina", "relief_stamina")).to eq([ "6", nil ])

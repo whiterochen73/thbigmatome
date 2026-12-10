@@ -42,7 +42,7 @@ RSpec.shared_examples "カードの構造（能力欄・特例起用・登板時
 
   def db_card(seq)
     row = cards_csv.find { |r| r["card_seq"] == seq.to_s }
-    set = CardSet.find_by(name: { "2025THBIG" => "2025THBIG", "hachinai6.1" => "ハチナイ6.1", "PM2026" => "PM2026", "PM2027" => "PM2027", "tamayomi2" => "球詠2" }[row["card_source"]])
+    set = CardSet.find_by(name: { "2025THBIG" => "2025THBIG", "hachinai6.1" => "ハチナイ6.1", "PM2026" => "PM2026", "PM2027" => "PM2027", "THBIG2026" => "THBIG2026", "tamayomi2" => "球詠2" }[row["card_source"]])
     squash = ->(n) { n.gsub(/[\s　]+/, "") }
     # seeds は variant 列を持ち base_player に付け替える。rake は variant を使わず、印字の名前の別 player に作る
     [ [ row["base_player_name"].presence || row["name"], row["variant"].presence ], [ row["name"], nil ] ].uniq.each do |n, v|
@@ -59,12 +59,12 @@ RSpec.shared_examples "カードの構造（能力欄・特例起用・登板時
   end
 
   # この spec の数え方は cmd_1892 の 432 枚（PM2026 まで）。PM2027（cmd_1893）の分は import_pm2027_spec が数える
-  def legacy_cards = PlayerCard.where.not(card_set_id: CardSet.where(name: "PM2027").select(:id))
+  def legacy_cards = PlayerCard.where.not(card_set_id: CardSet.where(name: %w[PM2027 THBIG2026]).select(:id))
 
-  it "432 枚が入る（途中で止まらない）。PM2027 の 144 枚（11/13 版）と 19 枚（12/10 版・cmd_2007）を足して 595 枚" do
+  it "432 枚が入る（途中で止まらない）。PM2027 の 144 枚（11/13 版）と 19 枚（12/10 版・cmd_2007）と THBIG2026 の 171 枚（cmd_2009）を足して 766 枚" do
     expect(@import_error).to be_nil
     expect(legacy_cards.count).to eq(432)
-    expect(PlayerCard.count).to eq(595)
+    expect(PlayerCard.count).to eq(766)
     expect(legacy_cards.where(official_use_prohibited: true).count).to eq(23)
     expect(PlayerCard.where(official_use_prohibited: true).count).to eq(45) # 23 + 18（11/13 版の注記）+ 4（12/10 版: 旧智夜・おくでら まさし・新カードの 自分 勝手・秋 静葉）
   end
@@ -89,7 +89,7 @@ RSpec.shared_examples "カードの構造（能力欄・特例起用・登板時
 
     it "オープナー可は 6 枚だけ。暫定措置（リリーフで投げられる全員）は終わる" do
       expect(AbilityDefinition.exists?).to be(true)
-      capable = PlayerCard.includes(player_card_abilities: :ability_definition).select(&:opener_capable?)
+      capable = legacy_cards.includes(player_card_abilities: :ability_definition).select(&:opener_capable?) # THBIG2026 は 2025THBIG の写しなので数えない（thbig2026_cards_csv_spec）
       expect(capable.map(&:id).sort).to eq(OPENER_SEQS.map { |s| db_card(s).id }.sort)
       relief_only_not_listed = PlayerCard.where(is_relief_only: true).where.not(id: capable.map(&:id))
       expect(relief_only_not_listed.count).to be > 0
@@ -104,7 +104,7 @@ RSpec.shared_examples "カードの構造（能力欄・特例起用・登板時
 
     it "特例側の特徴に条件が付く（17・25・48・63・128・146・151。63・151 は通常側も別行で残る）" do
       tokurei = TraitCondition.find_by!(name: "特例起用")
-      expect(PlayerCardTrait.where(condition_id: tokurei.id).count).to eq(7)
+      expect(PlayerCardTrait.where(condition_id: tokurei.id, player_card_id: legacy_cards.select(:id)).count).to eq(7)
       expect(cond(db_card(17), :player_card_traits)).to eq([ "特例起用" ])
       expect(cond(db_card(25), :player_card_traits)).to eq([ "特例起用" ])
       expect(cond(db_card(48), :player_card_traits)).to eq([ "特例起用" ])
@@ -272,10 +272,10 @@ RSpec.describe "カードの構造（cmd_1892）" do
 
     include_examples "カードの構造（能力欄・特例起用・登板時守備）"
 
-    it "2 回流しても 595 枚（432 + PM2027 の 144 + 19）・印 45 枚（23 + 18 + 4）・各件数が変わらない（冪等）" do
+    it "2 回流しても 766 枚（432 + PM2027 の 144 + 19 + THBIG2026 の 171）・印 45 枚（23 + 18 + 4）・各件数が変わらない（冪等）" do
       expect(run_seed).to be_nil
       expect([ PlayerCard.count, PlayerCardAbility.count, PlayerCardDefense.count, PlayerCardTrait.count ]).to eq(@counts_after_first)
-      expect(PlayerCard.count).to eq(595)
+      expect(PlayerCard.count).to eq(766)
       expect(PlayerCard.where(official_use_prohibited: true).count).to eq(45)
     end
   end

@@ -33,11 +33,13 @@ RSpec.describe "CardSet の現行の印" do
   end
 
   describe "取り込みの対応表（config/card_set_definitions.yml）" do
-    it "現行は PM2027・2025THBIG・hachinai6.1・tamayomi2、外れるのは PM2026 だけ" do
+    it "現行は PM2027・THBIG2026・hachinai6.1・tamayomi2、外れるのは PM2026 と 2025THBIG（THBIG2026 が出たため。cmd_2009）" do
       defs = CardSet::IMPORT_DEFINITIONS
-      expect(defs.keys).to match_array(%w[2025THBIG hachinai6.1 PM2026 PM2027 tamayomi2])
-      expect(defs.select { |_, d| d[:current] }.keys).to match_array(%w[2025THBIG hachinai6.1 PM2027 tamayomi2])
+      expect(defs.keys).to match_array(%w[2025THBIG THBIG2026 hachinai6.1 PM2026 PM2027 tamayomi2])
+      expect(defs.select { |_, d| d[:current] }.keys).to match_array(%w[THBIG2026 hachinai6.1 PM2027 tamayomi2])
       expect(defs.fetch("PM2026")[:current]).to be(false)
+      expect(defs.fetch("2025THBIG")[:current]).to be(false)
+      expect(defs.fetch("THBIG2026").slice(:name, :year, :set_type, :series)).to eq(name: "THBIG2026", year: 2026, set_type: "annual", series: "touhou")
     end
   end
 end

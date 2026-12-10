@@ -128,6 +128,74 @@ RSpec.describe PmCardSwap do
     end
   end
 
+  # cmd_2009: 年度版が投手カードと野手カードの 2 枚持ちに分かれた選手（THBIG2026 の 9 人）。当て先を契約で決める（by_contract）
+  describe "by_contract（2 枚持ちの当て先を契約で決める）" do
+    let!(:annual25) { create(:card_set, name: "2025THBIG", year: 2025, set_type: "annual", series: "touhou", is_current: false) }
+    let!(:annual26) { create(:card_set, name: "THBIG2026", year: 2026, set_type: "annual", series: "touhou", is_current: true) }
+
+    def pair_player(contract)
+      player = create(:player)
+      old = create(:player_card, player: player, card_set: annual25, card_type: "pitcher")
+      pit = create(:player_card, player: player, card_set: annual26, card_type: "pitcher")
+      bat = create(:player_card, player: player, card_set: annual26, card_type: "batter")
+      tm = membership_with(old)
+      tm.update_columns(selected_cost_type: contract)
+      [ tm, pit, bat ]
+    end
+
+    def plan(by_contract:) = described_class.new(from_sets: [ "2025THBIG" ], to_sets: [ "THBIG2026" ], by_contract: by_contract).plan
+
+    it "野手専念は野手カード、投手専念・救援専任・通常・二刀流（仮）は投手カードへ。契約は変えない。理由（契約名）が行に残る" do
+      expected = { "fielder_only_cost" => :bat, "pitcher_only_cost" => :pit, "relief_only_cost" => :pit, "normal_cost" => :pit, "two_way_cost" => :pit }
+      made = expected.keys.to_h { |c| [ c, pair_player(c) ] }
+
+      rows = plan(by_contract: true).index_by(&:selected_cost_type)
+
+      expected.each do |contract, which|
+        _, pit, bat = made.fetch(contract)
+        row = rows.fetch(contract)
+        expect(row.status).to eq("swap"), contract
+        expect(row.to_card_id).to eq((which == :bat ? bat : pit).id), contract
+        expect(row.target_card_type).to eq(which == :bat ? "batter" : "pitcher")
+        expect(row.target_rule).to eq("contract:#{contract}")
+      end
+      expect(described_class::CONTRACT_CARD_TYPE.keys).to match_array(expected.keys)
+    end
+
+    it "by_contract でなければ従来どおり今のカードと同じ種別（投手カード）へ。野手専念も投手カードに付く（既定は変えない）" do
+      tm, pit, = pair_player("fielder_only_cost")
+
+      row = plan(by_contract: false).sole
+
+      expect([ row.membership_id, row.to_card_id, row.target_rule ]).to eq([ tm.id, pit.id, "same_card_type" ])
+    end
+
+    it "2 枚持ちでない選手（新しいセットに投手カードだけ）の野手専念は、野手カードが無いので投手カードのまま（従来の規則）" do
+      player = create(:player)
+      old = create(:player_card, player: player, card_set: annual25, card_type: "pitcher")
+      pit = create(:player_card, player: player, card_set: annual26, card_type: "pitcher")
+      membership_with(old).update_columns(selected_cost_type: "fielder_only_cost")
+
+      row = plan(by_contract: true).sole
+
+      expect([ row.to_card_id, row.target_rule ]).to eq([ pit.id, "same_card_type" ])
+    end
+
+    it "実行すると野手専念の在籍が野手カードに付き、契約は fielder_only_cost のまま。明細 CSV に契約と当て先の理由の列が出る" do
+      tm, _, bat = pair_player("fielder_only_cost")
+
+      swap = described_class.new(from_sets: [ "2025THBIG" ], to_sets: [ "THBIG2026" ], by_contract: true)
+      rows = swap.apply!(dry_run: false)
+      io = StringIO.new
+      described_class.plan_csv(rows, io)
+
+      expect(rows.sole.status).to eq("applied")
+      expect([ tm.reload.player_card_id, tm.selected_cost_type ]).to eq([ bat.id, "fielder_only_cost" ])
+      csv = CSV.parse(io.string, headers: true).first
+      expect(csv.to_h.slice("selected_cost_type", "target_card_type", "target_rule")).to eq("selected_cost_type" => "fielder_only_cost", "target_card_type" => "batter", "target_rule" => "contract:fielder_only_cost")
+    end
+  end
+
   describe "#apply!" do
     it "dry-run は DB を書かない（変更記録も増えない）" do
       old, = old_and_new

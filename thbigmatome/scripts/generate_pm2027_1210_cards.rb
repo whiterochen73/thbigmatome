@@ -11,7 +11,7 @@
 #   ruby scripts/generate_pm2027_1210_cards.rb            # 5 本の CSV に書く（何度流しても同じ結果）
 #   ruby scripts/generate_pm2027_1210_cards.rb --report   # 書かずに、パッチ・語彙に無い記述の一覧を出す
 #
-# 触るのは card_seq 577 以降の行とパッチの 3 行だけ。433〜576 のその他の行は読み書きともに変えない。
+# 触るのは card_seq 577〜595 の行とパッチの 3 行だけ。433〜576 のその他の行と、596 以降（THBIG2026）は読み書きともに変えない。
 # 旧の generate_pm2027_cards.rb は、CSV に team_label 列が増えた（cmd_1901）後は往復検査で止まるので、そのままでは流れない。
 # 流すと 433〜576 を作り直してこのパッチを消すことにもなるため、流さないこと。
 
@@ -100,8 +100,8 @@ module Pm2027v1210
       row["unique_traits"] = t[:unique].empty? ? nil : t[:unique].join("\n")
       @rows << row
       @builder.defenses(card).each { |d| @children[:defenses] << d.merge("card_seq" => seq.to_s) }
-      t[:traits].each_with_index do |(name, cond, _), j|
-        @children[:traits] << { "card_seq" => seq.to_s, "trait_definition_name" => name, "condition_name" => cond, "role" => nil, "sort_order" => j.to_s }
+      t[:traits].each_with_index do |(name, cond, _, role), j|
+        @children[:traits] << { "card_seq" => seq.to_s, "trait_definition_name" => name, "condition_name" => cond, "role" => role, "sort_order" => j.to_s }
       end
       t[:abilities].each_with_index do |name, j|
         @children[:abilities] << { "card_seq" => seq.to_s, "ability_definition_name" => name, "condition_name" => nil, "role" => nil, "sort_order" => j.to_s }
@@ -141,7 +141,8 @@ module Pm2027v1210
     # 新しい本文。433〜576 は変えず、577 以降を作り直した行に差し替える
     def merged(key)
       header, sep, existing = @tables[key]
-      kept = existing.reject { |r| r["card_seq"].to_i >= @base_seq }
+      # 577〜595 だけを作り直す。596 以降（THBIG2026。scripts/generate_thbig2026_cards.rb）は読み書きともに変えない
+      kept = existing.reject { |r| (@base_seq...(@base_seq + @cards.size)).cover?(r["card_seq"].to_i) }
       added = key == :cards ? @rows : @children.fetch(key)
       body = (kept + added).each_with_index.sort_by { |r, i| [ r["card_seq"].to_i, i ] }.map(&:first)
       CSV.generate_line(header, row_sep: sep) + body.map { |r| Pm2027v1210.line(header, r, sep) }.join

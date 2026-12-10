@@ -48,8 +48,8 @@ RSpec.describe "PM2027 の 12/10 版への追従（CSV）" do
 
   it "新しいカードは 19 枚で、card_seq は今の最大（576）の次の 577 から 595 まで 1 枚ずつ。PM2027 は 163 枚になる" do
     expect(pm27.map { |r| r["card_seq"].to_i }).to eq((433..595).to_a)
-    expect(cards.map { |r| r["card_seq"].to_i }.max).to eq(595)
-    expect(cards.size).to eq(595)
+    expect(cards.map { |r| r["card_seq"].to_i }.select { |s| s <= 595 }.max).to eq(595) # 596 以降は THBIG2026（thbig2026_cards_csv_spec）
+    expect(cards.count { |r| r["card_seq"].to_i <= 595 }).to eq(595)
     expect(NEW_SEQS.map { |s| by_seq[s]["card_source"] }.uniq).to eq([ "PM2027" ])
   end
 
@@ -163,9 +163,12 @@ RSpec.describe "PM2027 の 12/10 版への追従（CSV）" do
     expect((NEW_SEQS - [ 592 ]).map { |s| by_seq[s]["team_label"] }.compact).to eq([])
   end
 
-  it "語彙に無い記述（野:対左・(代打)・(するごと) など）は定義を作らず unique_traits に生テキストで残す。定義の語彙は増えていない" do
-    expect(by_seq[590]["unique_traits"]).to eq("(代打)")
-    expect(by_seq[586]["unique_traits"]).to eq("野:対左\n投:対右")
+  it "語彙に無い記述（(するごと) など）は定義を作らず unique_traits に生テキストで残す。「野:対左 / 投:対右」は role つきの特徴、「(代打)」は condition_name=代打（cmd_2009 で既存の二刀流・107・132 に揃えた）。定義の語彙は増えていない" do
+    expect(by_seq[590]["unique_traits"]).to be_nil
+    expect(by_seq[586]["unique_traits"]).to be_nil
+    traits = table("player_card_traits")
+    expect(traits.select { |t| t["card_seq"] == "586" }.map { |t| t.values_at("trait_definition_name", "role") }).to eq([ %w[対左 batter], %w[対右 pitcher] ])
+    expect(traits.select { |t| t["card_seq"] == "590" }.map { |t| t.values_at("trait_definition_name", "condition_name") }).to eq([ %w[対右 代打] ])
     expect(by_seq[593]["unique_traits"]).to eq("(するごと)")
     expect(by_seq[593]["injury_traits"]).to eq('[{"type": "standard", "days": null, "exemptions": 0, "repeating": true}]')
     expect(table("player_card_traits").map { |r| r["trait_definition_name"] }.uniq - %w[対右 対左 DB チャンス WP ホームラン 内野安打 三振 三振振り逃げ ボーク 1C5 1P5]).to eq([])

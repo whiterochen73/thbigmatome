@@ -33,17 +33,17 @@ RSpec.describe "PM2027 の取り込み" do
       expect(PlayerCard.where(card_set: set).count).to eq(163)
     end
 
-    it "PM2026 は 135 枚のまま、全体は 595 枚（取込から外れたカードは無い）" do
+    it "PM2026 は 135 枚のまま、全体は 766 枚（THBIG2026 の 171 枚を含む。取込から外れたカードは無い）" do
       expect(PlayerCard.where(card_set: CardSet.find_by(name: "PM2026")).count).to eq(135)
-      expect(PlayerCard.count).to eq(595)
+      expect(PlayerCard.count).to eq(766)
     end
 
     it "WARN・Unresolved の行が PM2027 のカードに 0 件（PM2027 の専属捕手は全員 Player に当たる）" do
       lines = @output.lines.grep(/WARN|Unresolved|skipped/).map(&:strip)
       pm27_seqs = rows.select { |r| r["card_source"] == "PM2027" }.map { |r| r["card_seq"] }
       expect(lines.select { |l| pm27_seqs.any? { |s| l.include?("card_seq=#{s} ") } }).to eq([])
-      # 専属捕手の WARN は card_seq を出さない。残るのは PM2027 と無関係な既存の 1 件（2025THBIG の レティ）だけ
-      expect(lines).to eq([ "WARN: catcher 'レティ' not found in players — skipped (import their card first)" ])
+      # 専属捕手の WARN は card_seq を出さない。残るのは PM2027 と無関係な既存の 2 件（2025THBIG と、それを写した THBIG2026 の同じカードの レティ。Player に無い）だけ
+      expect(lines).to eq([ "WARN: catcher 'レティ' not found in players — skipped (import their card first)" ] * 2)
     end
 
     it "Player の数は、カードの持ち主の名前（variant つきは基の選手。空白を除く）の種類の数と一致し、カードを持たない Player は 1 人も作らない（cmd_1898）" do

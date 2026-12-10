@@ -37,8 +37,8 @@ RSpec.describe "import:card_data（公式戦使用不可の印・全 432 枚取�
   end
 
   # この spec は 432 枚（PM2026 まで。cmd_1891）の取込を確かめる。PM2027（cmd_1893）の 144 枚は import_pm2027_spec が数える
-  def rows = @rows ||= CSV.read(File.join(data_dir, "player_cards.csv"), headers: true).reject { |r| r["card_source"] == "PM2027" }
-  def legacy_cards = PlayerCard.where.not(card_set_id: CardSet.where(name: "PM2027").select(:id))
+  def rows = @rows ||= CSV.read(File.join(data_dir, "player_cards.csv"), headers: true).reject { |r| %w[PM2027 THBIG2026].include?(r["card_source"]) }
+  def legacy_cards = PlayerCard.where.not(card_set_id: CardSet.where(name: %w[PM2027 THBIG2026]).select(:id))
   def row_of(seq) = rows.find { |r| r["card_seq"] == seq.to_s }
 
   # 取込は variant 列と base_player_name で変種を基の Player に付け替える（rake・seeds とも。cmd_1893/subtask_1893e）。基の Player に付いた変種、

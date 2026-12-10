@@ -21,6 +21,11 @@ class Season < ApplicationRecord
     current_range&.current_date || super
   end
 
+  # date の日程の行のルール（RuleSet）。行が無い日付は legacy（契約の切り替えの設計 §6.1）
+  def rule_set_on(date)
+    RuleSet.for_year(season_schedules.where(date: date).pick(:rules_year))
+  end
+
   private
 
   def default_name_from_team

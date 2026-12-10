@@ -3,7 +3,9 @@ legacy:
   dh_always: false
   field_cost_limit: null
   opener_surcharge: false
+  normal_contract: true
 2027:
   dh_always: true
   field_cost_limit: 70
   opener_surcharge: true
+  normal_contract: false

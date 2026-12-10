@@ -15,11 +15,13 @@ class Api::V1::TeamPlayersController < Api::V1::BaseController
       state = RosterState.new(@team, memberships: @team.all_team_memberships.preload(:team_membership_changes, :player, player_card: :card_set).to_a)
       entries = state.at(date, phase)
       views = state.memberships.select { |tm| entries.fetch(tm.id).on_team }.index_by(&:player_id).transform_values { |tm| state.view(tm, entries.fetch(tm.id)) }
-      players = Player.where(id: views.keys).includes(:cost_players, player_cards: :player_card_defenses)
-      render json: players, each_serializer: TeamPlayerSerializer, team: @team, cost_list_id: cost_list_id, membership_views: views
+      players = Player.where(id: views.keys).includes(:cost_players, player_cards: [ :player_card_defenses, :card_set ])
+      render json: players, each_serializer: TeamPlayerSerializer, team: @team, cost_list_id: cost_list_id, membership_views: views,
+             rule_set: rule_set_on(date)
     else
-      players = @team.players.includes(:cost_players, player_cards: :player_card_defenses, team_memberships: { player_card: :card_set })
-      render json: players, each_serializer: TeamPlayerSerializer, team: @team, cost_list_id: cost_list_id
+      players = @team.players.includes(:cost_players, player_cards: [ :player_card_defenses, :card_set ], team_memberships: { player_card: :card_set })
+      render json: players, each_serializer: TeamPlayerSerializer, team: @team, cost_list_id: cost_list_id,
+             rule_set: rule_set_on(@team.season&.current_date)
     end
   rescue Date::Error
     render json: { error: "Invalid date format" }, status: :bad_request
@@ -103,6 +105,12 @@ class Api::V1::TeamPlayersController < Api::V1::BaseController
     end
 
     render json: { message: "Team members updated successfully", warnings: commissioner_warnings }, status: :ok
+  end
+
+  # date の日程の行のルール。シーズンの無いチーム・日付の無い時は legacy（契約の切り替えの設計 §6.1）
+  def rule_set_on(date)
+    season = @team.season
+    season && date ? season.rule_set_on(date) : RuleSet.for_year(nil)
   end
 
   def set_team

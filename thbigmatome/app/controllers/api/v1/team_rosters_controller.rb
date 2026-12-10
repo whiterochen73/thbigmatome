@@ -26,6 +26,8 @@ module Api
 
         state = RosterState.new(team, memberships: team_memberships.to_a)
         entries = state.at(target_date, phase)
+        # 契約の呼び名はその時点の日程の行のルールで決める（契約の切り替えの設計 §6.4）
+        rule_set = season.rule_set_on(target_date)
 
         # 1軍の外の世界枠の選手（内訳 outside_world_breakdown の元。画面が 1軍を入れ替えた時に数え直せるよう、各行にも区分を付ける）
         first_squad_outside_world = []
@@ -51,6 +53,8 @@ module Api
             squad: entry.squad,
             player_types: [],
             selected_cost_type: tm.selected_cost_type,
+            contract_kind: tm.contract_kind(rule_set).to_s,
+            contract_named_2027: tm.contract_named_2027?(rule_set),
             cost: membership_cost(tm, current_cost_list),
             field_role: field_role,
             field_cost: field_cost,
@@ -81,6 +85,8 @@ module Api
           key_player_id: season.key_player_id,
           previous_game_date: previous_game_date,
           outside_world_breakdown: Team.outside_world_breakdown(first_squad_outside_world),
+          # 通常契約を選べない時点に、選べない契約が残っている選手（要確認の印。保存は止めない。§6.4.1）
+          contract_warnings: contract_warnings(team, season, state, current_cost_list, target_date, phase),
           roster: roster_data
         }, status: :ok
       rescue ActiveRecord::RecordNotFound
@@ -122,6 +128,12 @@ module Api
       end
 
       private
+
+      # contract_warnings の元（RosterConstraintChecker の contract_not_selectable）。legacy の時点は空
+      def contract_warnings(team, season, state, cost_list, date, phase)
+        checker = RosterConstraintChecker.new(team: team, season: season, cost_list: cost_list)
+        checker.current_contract_violations(state, date, phase).map { |v| { player_id: v.player_id, message: v.message } }
+      end
 
       # Check if a team_membership has an active absence at the given date
       def absence_info_for(team_membership, target_date)

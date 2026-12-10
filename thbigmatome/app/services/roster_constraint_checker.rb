@@ -10,6 +10,10 @@
 #   outside_world_balance  外の世界枠が 4 人なら投手・野手の両方を含む
 #   time_limited_player  時限選手（カードの特徴欄に日付の範囲。PlayerCard#availability_period）は期間内だけ 1軍に登録できる（cmd_1896）
 #   cooldown             降格から 10 日は再登録できない（同日の昇降格は免除）
+#   contract_not_selectable  通常契約を契約として選べない時点（RuleSet#normal_contract が false。2027）に、在籍中の選手の契約がその時点で選べないもの
+#                        （Player#contract_selectable_at?。契約の切り替えの設計 §6.4.1）。1軍に限らず在籍中の全員が対象。
+#                        差分（new_violations）だけで使い、書いた時点そのものの絶対の検査（point_violations）には入れない（残った契約が、ほかの
+#                        選手の昇降格・登録まで止めないため）。画面の要確認の印は current_contract_violations で出す
 #   team_total_cost      チーム全体（コスト除外の選手を除く、在籍中の全員）の合計コストが 200 以下。team_total_cost_list を渡した時だけ検査する
 #                        （チーム編成の保存。昇降格の保存では見ない）
 #
@@ -17,8 +21,9 @@
 # コスト表は過去の値を復元できないので、どの時点も「今のコスト表」で数える（設計書 §5.2・§8）。
 class RosterConstraintChecker
   FIRST_SQUAD_MAX = 29
-  # 後の時点で見つかっても保存を止めず警告にする種類（期間の終わりは先の日付で、終わる前に抹消すれば解消するため）
-  DEFERRED_KINDS = %w[time_limited_player].freeze
+  # 後の時点で見つかっても保存を止めず警告にする種類（期間の終わりは先の日付で、終わる前に抹消すれば解消するため。選べない契約は、後の時点が
+  # 2027 の印の行でも、書いた時点そのものの検査（TeamMembershipWriter#validate_contract!）が止めるので、後の時点では警告にとどめる）
+  DEFERRED_KINDS = %w[time_limited_player contract_not_selectable].freeze
   PHASE_LABELS = { "pre_game" => "試合前", "in_game" => "試合中", "post_game" => "試合後" }.freeze
 
   # severity: 規定をどれだけ外れているか（人数の超過、コストの超過、不足日数など）。0 より大きければ違反
@@ -47,6 +52,13 @@ class RosterConstraintChecker
     @season_start = @schedule_dates.map(&:first).min
     @game_days = @schedule_dates.select { |_, type| SeasonSchedule::GAME_DATE_TYPES.include?(type) }.map(&:first).to_set
     @info = {}
+    @rule_years = season.season_schedules.pluck(:date, :rules_year).to_h
+    @selectable = {}
+  end
+
+  # date の日程の行のルール。行が無い日付は legacy
+  def rule_set_on(date)
+    RuleSet.for_year(@rule_years[date])
   end
 
   # state の (date, phase) 時点の人数・コスト・外の世界枠の違反
@@ -93,6 +105,23 @@ class RosterConstraintChecker
     violations
   end
 
+  # 時点の、在籍中の選手の契約がその時点で選べないものの違反（通常契約を選べない時点だけ。契約の切り替えの設計 §6.4.1）
+  def contract_violations(state, date, phase)
+    rule_set = rule_set_on(date)
+    return [] if rule_set.normal_contract
+
+    state.on_team_views(date, phase).filter_map do |tm|
+      next if contract_selectable?(tm, rule_set)
+
+      violation(date, phase, "contract_not_selectable", contract_message(tm), 1, player_id: tm.player_id)
+    end
+  end
+
+  # state の時点で在籍中の選手の、いま残っている選べない契約（画面の要確認の印。保存を止めない）
+  def current_contract_violations(state, date, phase = RosterState::DEFAULT_PHASE)
+    contract_violations(state, date, phase)
+  end
+
   # 見つかった違反を、保存を止めるもの（書いた時点そのものの違反と、後の時点の通常の違反）と、警告にとどめるもの
   # （後の時点の時限選手の違反。選手ごとに最初の日だけ）に分ける。[blocking, deferred]
   def self.split_deferred(found, date, phase)
@@ -119,7 +148,7 @@ class RosterConstraintChecker
   # from_point 以降（含む）の全時点の違反。時点は state の記録のある時点と、日程の試合日（試合前）
   def violations_from(state, from_point, extra_points: [])
     points = candidate_points(from_point, [ state.record_points, extra_points, time_limited_end_points(state), state.opener_surcharge_points ].flatten(1))
-    violations = points.flat_map { |date, phase| point_violations(state, date, phase) }
+    violations = points.flat_map { |date, phase| point_violations(state, date, phase) + contract_violations(state, date, phase) }
     violations + cooldown_violations(state).select { |v| (v.date <=> from_point[0]) >= 0 }
   end
 
@@ -172,6 +201,22 @@ class RosterConstraintChecker
       violation(promoted_on, phase, "cooldown",
         "#{tm.player.name}は#{detail[:demotion_date]}に降格してから#{RosterState::COOLDOWN_DAYS}日以内（あと#{detail[:days_short]}日）のため、この昇格はできません。",
         detail[:days_short], player_id: tm.player_id)
+    end
+  end
+
+  def contract_selectable?(tm, rule_set)
+    key = [ tm.player_id, tm.selected_cost_type, tm.player_card_id, rule_set.year ]
+    return @selectable[key] if @selectable.key?(key)
+
+    @selectable[key] = tm.player.contract_selectable_at?(rule_set, tm.selected_cost_type, tm.player_card)
+  end
+
+  def contract_message(tm)
+    name = tm.player.name
+    if tm.player.auto_two_way_contract?(tm.player_card)
+      "#{name}は二刀流契約にする必要があります。"
+    else
+      "#{name}は通常契約を選べません。投手契約・野手契約・二刀流契約から選んでください。"
     end
   end
 

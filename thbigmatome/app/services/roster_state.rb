@@ -113,6 +113,12 @@ class RosterState
     first_memberships(date, phase).map { |tm| view(tm, build_entry(tm, key)) }
   end
 
+  # 時点の在籍中の全員の、その時点の契約・カードを反映した TeamMembership（1軍に限らない。契約が選べるものかの検査に使う）
+  def on_team_views(date, phase = DEFAULT_PHASE)
+    key = point_key(date, phase)
+    memberships.select { |tm| on_team_at?(tm, key) }.map { |tm| view(tm, build_entry(tm, key)) }
+  end
+
   # 時点の在籍中の team_membership
   def on_team_memberships(date, phase = DEFAULT_PHASE)
     key = point_key(date, phase)

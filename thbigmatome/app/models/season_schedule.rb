@@ -19,7 +19,7 @@ class SeasonSchedule < ApplicationRecord
 
   validate :date_type_is_not_no_game, if: :will_save_change_to_date_type?
 
-  # ルールの年の印（cmd_2000 / Y27-E03）。null は 2026 までのルール（legacy）。書くのは seasons#create だけ（日程マスタの値を写す）
+  # ルールの年の印（cmd_2000 / Y27-E03）。null は 2026 までのルール（legacy）。書くのは seasons#create（日程マスタの値を写す）と、今のチームの現在日以降の行へ印を付ける rake contract:stamp_rules_year（cmd_2010。RulesYearStamp）
   validates :rules_year, inclusion: { in: ->(_) { RuleSet.years } }, allow_nil: true
   validate :designated_hitter_not_off_when_always, if: :will_save_change_to_designated_hitter_enabled?
 

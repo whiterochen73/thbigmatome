@@ -425,6 +425,11 @@
       "openPitchers": "登板記録を開く",
       "openResult": "結果を開く"
     },
+    "contractWarning": {
+      "message": "選べない契約の選手がいます: {names}",
+      "separator": "、",
+      "open": "チーム編成を開く"
+    },
     "rosterWarning": {
       "message": "1軍にいなかった投手の登板があります: {names}。登板は保存してあります。昇降格の日付か登板の入力を確かめてください。",
       "pitcher": "{name}（{status}）",
@@ -876,6 +881,13 @@
       "pitcher_only_cost": "投手専念",
       "fielder_only_cost": "野手専念",
       "two_way_cost": "二刀流"
+    },
+    "contractNames2027": {
+      "pitcher": "投手契約",
+      "fielder": "野手契約",
+      "relief": "中継ぎ契約",
+      "two_way": "二刀流契約",
+      "normal": "通常"
     },
     "notifications": {
       "fetchTeamFailed": "チーム情報の取得に失敗しました。",

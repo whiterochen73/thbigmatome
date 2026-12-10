@@ -149,7 +149,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 
 ### 2-5. THBIG2026 の取り込みと在籍の付け替え（2025THBIG → THBIG2026。cmd_2009）
 
-コスト会議（2026-12-19）の裏で入れる。順番は PM2027 と同じ: ① 直前ダンプ → ② コードを入れて `db:migrate` → ③ `master_traits.rb` → ④ カード取り込み（`import:card_data`。`config/card_set_definitions.yml` により THBIG2026 が現行・2025THBIG が現行外になる）→ ⑤ 付け替え。
+コスト会議（2026-12-19）の裏で入れる。順番は PM2027 と同じ: ① 直前ダンプ → ② コードを入れて `db:migrate` → ③ `master_traits.rb` → ④ カード取り込み（`import:card_data`。`config/card_set_definitions.yml` により THBIG2026 が現行・2025THBIG が現行外になる）→ ⑤ 付け替え。**⑤ は 2-6 の 4（二刀流選手の契約の切り替え）の後に流す**（先に流すと 2 枚持ちの通常契約を 2027 の時点へ書くことになり、保存の検査で止まる）。
 THBIG2026 のカードはコストの行を持たない（選手ごとの既定の行を引く。コスト行の無いカードは 0 扱いで登録できる）。会議後のコスト更新はこれまでどおり。
 
 ```bash
@@ -161,6 +161,45 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 
 契約（コスト区分）は変えない。契約の切り替えは各チームの次の試合で行う（cmd_2010）。明細 CSV の `selected_cost_type`・`target_card_type`・`target_rule` で当て先の理由が分かる。
 dry-run の `rejected` は理由を見てから実行する。`THBIG2026` の取り込み後は、登録画面で選べるのは THBIG2026 のカードだけになる（2025THBIG は現行外）。
+
+### 2-6. 2027 の契約の切り替え（コスト会議の裏）
+
+通常契約を契約として選べない時点（日程の行の rules_year が 2027）を今のチームの次の試合から始め、二刀流選手の契約を二刀流契約へ切り替える。設計は `context/thbig-dugout-2027-contract-switch-design.md` §6。次の順に流す。順を替えない。
+
+| 順 | 中身 | 理由 |
+|---|---|---|
+| 1 | THBIG2026 の取り込み | 9 人が投手と野手の両方のカードを持つ選手になる |
+| 2 | 新しいコスト表（seed） | 二刀流コストが入らないと、4 が書けない（空の行は書かず一覧に出す）。全員の通常コストの列は残す（2026 までの時点と、有効でないチームの通常契約が読む） |
+| 3 | `contract:stamp_rules_year`（日程の行の印） | 以後の検査と呼び名の境。各チームの現在日以降の行（null のものだけ）へ 2027 の印を付ける。DH 常時あり・オープナー +1 も同じ日から当たる |
+| 4 | `contract:switch_two_way`（二刀流選手の契約） | 5 の前に済ませる |
+| 5 | カードの付け替え 2025THBIG → THBIG2026（2-5 の ⑤、`BY_CONTRACT=1`） | 付け替えは契約を今の値のまま書く。4 より先に流すと、2 枚持ちの通常契約を 2027 の時点へ書くことになり、保存の検査で止まる |
+
+どれも dry-run が既定（同じ経路を流して巻き戻す。DB は変わらない）。`APPLY=1` には戻し用 CSV（`REVERT_OUT`）が必須。
+
+```bash
+# 3. 日程の行の印。dry-run → 実行（戻し用 CSV 必須）。絞る時は TEAM_IDS=1,2 / DATE=YYYY-MM-DD
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e OUT=/tmp/stamp_plan.csv rails bundle exec rake contract:stamp_rules_year < /dev/null
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e APPLY=1 -e REVERT_OUT=/tmp/stamp_revert.csv rails bundle exec rake contract:stamp_rules_year < /dev/null
+# 戻す（REVERT_CSV。dry-run が既定、APPLY=1 で実行）
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e REVERT_CSV=/tmp/stamp_revert.csv -e APPLY=1 rails bundle exec rake contract:revert_rules_year_stamp < /dev/null
+
+# 4. 二刀流選手の契約。dry-run → 実行（戻し用 CSV 必須）。絞る時は TEAM_IDS=1,2 / MEMBERSHIP_IDS=10,11 / DATE=YYYY-MM-DD
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e OUT=/tmp/two_way_plan.csv rails bundle exec rake contract:switch_two_way < /dev/null
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e APPLY=1 -e OUT=/tmp/two_way_plan.csv -e REVERT_OUT=/tmp/two_way_revert.csv rails bundle exec rake contract:switch_two_way < /dev/null
+# 戻す
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e REVERT_CSV=/tmp/two_way_revert.csv -e APPLY=1 rails bundle exec rake contract:revert_two_way < /dev/null
+```
+
+- 3 は各チームの現在日（次の試合日）以降の行だけに印を付ける。現在日より前の行・印以外の列（`designated_hitter_enabled` など）には触れない。会議の最中に結果を入れたチームは現在日が 1 試合先へ進むので、`DATE` でチームごとに指定できる
+- 4 の対象は、天弓 千亦・涼宮 ハルヒ（PM 以外のカードで登録している行）の二刀流以外の契約と、投手・野手の 2 枚持ちの通常契約（THBIG2026 で新たに二刀流になった 古明地 さとり・聖 白蓮・宮出口 瑞霊・玉造 魅須丸・庭渡 久侘歌 に加え、2025 から両方を持っていた 霧雨 魔理沙・比那名居 天子・飯綱丸 龍も。Operator 2026-12-11）。専念契約（投手専念・野手専念）と救援契約は今のまま残し、監督が最初の試合で選ぶ。二刀流コストが空の行は `two_way_cost_missing` で一覧に出して書かない。カードは今のまま（付け替えは 5）
+- 画面に出る呼び名は、2027 の時点で 投手契約・野手契約・中継ぎ契約・二刀流契約。カードが 1 種類の選手の通常契約は値を変えず、呼び名だけ投手契約・野手契約になる。ハチナイの二刀流選手の呼び名・選べる契約は今のまま
+- `/tmp/*.csv` はコンテナの中なので、実行後に `docker compose cp` で取り出す
 
 ---
 

@@ -174,6 +174,30 @@
       </div>
     </v-alert>
 
+    <!-- 要確認の帯（2027 の時点に選べない契約の選手）。保存は止めない。登録の段の状態も要確認（赤）になる -->
+    <v-alert
+      v-if="contractWarningMessage"
+      type="error"
+      color="state-warn"
+      variant="flat"
+      density="compact"
+      class="mt-3 game-day-mismatch"
+      data-testid="contract-banner"
+    >
+      <div class="d-flex flex-wrap align-center ga-2">
+        <span>{{ contractWarningMessage }}</span>
+        <v-spacer />
+        <v-btn
+          size="small"
+          variant="outlined"
+          class="game-day-mismatch__button"
+          @click="focusStep('members')"
+        >
+          {{ t('gameDay.contractWarning.open') }}
+        </v-btn>
+      </div>
+    </v-alert>
+
     <!-- 要確認の帯（1軍にいなかった投手の登板）。登板は保存してある。段の状態も要確認（赤）になる -->
     <v-alert
       v-if="rosterWarningMessage"
@@ -931,6 +955,16 @@ const mismatchMessage = computed(() => {
   return key ? t(key) : ''
 })
 
+// 2027 の時点に選べない契約が残っている選手（GET /teams/:id/roster の contract_warnings。保存は止めず、帯と登録の段の状態に出す）
+const contractWarnings = ref<Array<{ player_id: number; message: string; name?: string }>>([])
+const contractWarningMessage = computed(() => {
+  if (!isGameDay.value || contractWarnings.value.length === 0) return ''
+  const names = contractWarnings.value
+    .map((w) => w.name ?? w.message)
+    .join(t('gameDay.contractWarning.separator'))
+  return t('gameDay.contractWarning.message', { names })
+})
+
 const rosterWarningMessage = computed(() => {
   if (!isGameDay.value || offRosterAppearances.value.length === 0) return ''
   const names = offRosterAppearances.value
@@ -1005,7 +1039,7 @@ const steps = computed<GameDayStep[]>(() => {
       no: 1,
       icon: 'mdi-account-multiple-plus-outline',
       title: t('gameDay.sections.members'),
-      state: 'info',
+      state: contractWarnings.value.length > 0 ? 'warn' : 'info',
       hasBody: true,
       lazy: true,
       link: { to: membersRoute.value, label: t('gameDay.links.members'), testId: 'link-members' },
@@ -1127,6 +1161,8 @@ const refreshEmbedded = (id: string) => {
     embedKey.absences += 1
     fetchAbsenceState()
   }
+  // 登録の段を開くたびに、選べない契約の印を取り直す（直した後に帯と状態が残らないように）
+  if (id === 'members' || id === 'roster') fetchContractWarnings()
 }
 
 const setOpen = (id: string, value: boolean) => {
@@ -1291,6 +1327,34 @@ const fetchAppearanceCount = async () => {
   }
 }
 
+const fetchContractWarnings = async () => {
+  if (!gameData.value.team_id || !gameData.value.game_date) return
+  const requestedId = String(scheduleId.value)
+  try {
+    const response = await axios.get(`/teams/${gameData.value.team_id}/roster`, {
+      params: { target_date: dateKey(gameData.value.game_date) },
+    })
+    if (requestedId !== String(scheduleId.value)) return
+    const warnings = response?.data?.contract_warnings
+    const names = new Map<number, string>(
+      (response?.data?.roster ?? []).map((r: { player_id: number; player_name: string }) => [
+        r.player_id,
+        r.player_name,
+      ]),
+    )
+    contractWarnings.value = Array.isArray(warnings)
+      ? warnings.map((w: { player_id: number; message: string }) => ({
+          ...w,
+          name: names.get(w.player_id),
+        }))
+      : []
+  } catch (error) {
+    if (requestedId !== String(scheduleId.value)) return
+    contractWarnings.value = []
+    console.error('Failed to fetch contract warnings:', error)
+  }
+}
+
 const fetchSeasonInfo = async () => {
   const requestedId = String(scheduleId.value)
   try {
@@ -1344,10 +1408,16 @@ const loadAllInner = async () => {
   currentDateType.value = ''
   appearanceCount.value = null
   offRosterAppearances.value = []
+  contractWarnings.value = []
   absences.value = null
   pitcherDirty.value = false
   await fetchGame()
-  await Promise.all([fetchAppearanceCount(), fetchSeasonInfo(), fetchAbsenceState()])
+  await Promise.all([
+    fetchAppearanceCount(),
+    fetchSeasonInfo(),
+    fetchAbsenceState(),
+    fetchContractWarnings(),
+  ])
   if (!userPicked) applyTab(activeTab.value, false)
   resolveInitialStep()
 }

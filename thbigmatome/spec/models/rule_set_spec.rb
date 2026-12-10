@@ -13,6 +13,11 @@ RSpec.describe RuleSet do
       expect(rs).to have_attributes(year: 2027, dh_always: true, field_cost_limit: 70, opener_surcharge: true)
     end
 
+    it "legacy は通常契約を選べる。2027 は選べない（契約の切り替えの設計 §6.1）" do
+      expect(described_class.for_year(nil).normal_contract).to be(true)
+      expect(described_class.for_year(2027).normal_contract).to be(false)
+    end
+
     it "文字列の年も引ける" do
       expect(described_class.for_year("2027").year).to eq(2027)
     end

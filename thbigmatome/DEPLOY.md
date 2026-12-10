@@ -103,7 +103,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
   rails bundle exec rake import:card_images
 ```
 
-全セットを付けたあとは、セットごとの画像つきカード数が CSV の行数と一致すること（2025THBIG 162・ハチナイ6.1 117・PM2026 135・PM2027 144・球詠2 18）、画像の URL を実際に GET して 200 の image/png が返ることを確かめる（cmd_1901）。
+全セットを付けたあとは、セットごとの画像つきカード数が CSV の行数と一致すること（2025THBIG 162・ハチナイ6.1 117・PM2026 135・PM2027 144（12/10 版の追加 19 枚は画像が付くまで数えない。cmd_2007）・球詠2 18）、画像の URL を実際に GET して 200 の image/png が返ることを確かめる（cmd_1901）。
 画像の URL（`/rails/active_storage/.../p3_c2.png`）は `.png` で終わるため、`thbigmatome-front/nginx.prod.conf` の `location ^~ /rails/active_storage/` が無いと静的ファイル用の regex に当たって Rails に届かず 404 になる。
 
 `CARD_CSV_PATH` の既定は `db/import/player_cards.csv`（`import:card_data`・`db/seeds/import_cards.rb` と同じ CSV）。別の CSV を使う時だけ `-e CARD_CSV_PATH=...` を付ける。
@@ -134,6 +134,11 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 # 実行（戻し用 CSV が必須）。絞る時は TEAM_IDS=1,2 / MEMBERSHIP_IDS=10,11
 docker compose -f docker-compose.prod.yml --env-file .env.production \
   exec -T -e APPLY=1 -e OUT=/tmp/swap_plan.csv -e REVERT_OUT=/tmp/swap_revert.csv rails bundle exec rake cards:swap_to_current < /dev/null
+
+# PM2027 の 12/10 版（cmd_2007）: 智夜の旧版（440）の在籍を新版（577）へ替える。同じセットの中の差し替えなので card_seq の対で指定する
+# （558:  のように新を空にした対は替えず、在籍の一覧だけを出す）。dry-run が既定、実行は APPLY=1 OUT=… REVERT_OUT=… を足す
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e REPLACE=440:577,558: -e OUT=/tmp/swap_replace_plan.csv rails bundle exec rake cards:swap_to_current < /dev/null
 
 # 戻す（dry-run が既定、APPLY=1 で実行）
 docker compose -f docker-compose.prod.yml --env-file .env.production \

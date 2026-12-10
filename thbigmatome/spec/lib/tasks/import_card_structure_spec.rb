@@ -61,12 +61,12 @@ RSpec.shared_examples "カードの構造（能力欄・特例起用・登板時
   # この spec の数え方は cmd_1892 の 432 枚（PM2026 まで）。PM2027（cmd_1893）の分は import_pm2027_spec が数える
   def legacy_cards = PlayerCard.where.not(card_set_id: CardSet.where(name: "PM2027").select(:id))
 
-  it "432 枚が入る（途中で止まらない）。PM2027 の 144 枚を足して 576 枚" do
+  it "432 枚が入る（途中で止まらない）。PM2027 の 144 枚（11/13 版）と 19 枚（12/10 版・cmd_2007）を足して 595 枚" do
     expect(@import_error).to be_nil
     expect(legacy_cards.count).to eq(432)
-    expect(PlayerCard.count).to eq(576)
+    expect(PlayerCard.count).to eq(595)
     expect(legacy_cards.where(official_use_prohibited: true).count).to eq(23)
-    expect(PlayerCard.where(official_use_prohibited: true).count).to eq(41)
+    expect(PlayerCard.where(official_use_prohibited: true).count).to eq(45) # 23 + 18（11/13 版の注記）+ 4（12/10 版: 旧智夜・おくでら まさし・新カードの 自分 勝手・秋 静葉）
   end
 
   describe "能力欄" do
@@ -272,11 +272,11 @@ RSpec.describe "カードの構造（cmd_1892）" do
 
     include_examples "カードの構造（能力欄・特例起用・登板時守備）"
 
-    it "2 回流しても 576 枚（432 + PM2027 の 144）・印 41 枚（23 + 18）・各件数が変わらない（冪等）" do
+    it "2 回流しても 595 枚（432 + PM2027 の 144 + 19）・印 45 枚（23 + 18 + 4）・各件数が変わらない（冪等）" do
       expect(run_seed).to be_nil
       expect([ PlayerCard.count, PlayerCardAbility.count, PlayerCardDefense.count, PlayerCardTrait.count ]).to eq(@counts_after_first)
-      expect(PlayerCard.count).to eq(576)
-      expect(PlayerCard.where(official_use_prohibited: true).count).to eq(41)
+      expect(PlayerCard.count).to eq(595)
+      expect(PlayerCard.where(official_use_prohibited: true).count).to eq(45)
     end
   end
 end

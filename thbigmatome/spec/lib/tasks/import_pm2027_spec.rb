@@ -24,18 +24,18 @@ RSpec.describe "PM2027 の取り込み" do
   end
 
   shared_examples "PM2027 が入る" do
-    it "PM2027 のカードセットは year 2027・set_type pm2027・series original で、PlayerCard が 144 枚" do
+    it "PM2027 のカードセットは year 2027・set_type pm2027・series original で、PlayerCard が 163 枚（11/13 版の 144 + 12/10 版の 19。cmd_2007）" do
       set = CardSet.find_by(name: "PM2027")
       expect(set).to be_present
       expect(set.year).to eq(2027)
       expect(set.set_type).to eq("pm2027")
       expect(set.series).to eq("original")
-      expect(PlayerCard.where(card_set: set).count).to eq(144)
+      expect(PlayerCard.where(card_set: set).count).to eq(163)
     end
 
-    it "PM2026 は 135 枚のまま、全体は 576 枚（取込から外れたカードは無い）" do
+    it "PM2026 は 135 枚のまま、全体は 595 枚（取込から外れたカードは無い）" do
       expect(PlayerCard.where(card_set: CardSet.find_by(name: "PM2026")).count).to eq(135)
-      expect(PlayerCard.count).to eq(576)
+      expect(PlayerCard.count).to eq(595)
     end
 
     it "WARN・Unresolved の行が PM2027 のカードに 0 件（PM2027 の専属捕手は全員 Player に当たる）" do
@@ -66,6 +66,34 @@ RSpec.describe "PM2027 の取り込み" do
       %w[冴月\ 麟\ (野手) 冴月\ 麟\ (投手)].each do |name|
         expect(Player.find_by!(name: name).available_cost_types).to eq([ "normal_cost" ]), name
       end
+    end
+
+    # 12/10 版への追従（cmd_2007）。Operator の裁定: 「ここにないカードは廃止ということになり、コスト会議以降は使えない」
+    it "12/10 版: 智夜の新版（577）は旧版（440）と同じ Player に付く別カード。旧版・おくでら まさし（558）・新カードの 自分 勝手（592）・秋 静葉（595）は印つきで、registrable に出ない" do
+      old = PlayerCard.find_by!(card_seq: 440)
+      new = PlayerCard.find_by!(card_seq: 577)
+      expect(new.id).not_to eq(old.id)
+      expect(new.player_id).to eq(old.player_id)
+      expect(new.player.name).to eq("智夜")
+      expect(old.reload.player.name).to eq("智夜") # 旧版は variant「旧」で基の Player に付いたまま
+      expect([ old.variant, new.variant, new.card_type, old.card_type ]).to eq([ "旧", nil, "batter", "batter" ])
+      expect(PlayerCard.where(card_seq: [ 440, 558, 592, 595 ]).pluck(:official_use_prohibited)).to eq([ true ] * 4)
+      expect(PlayerCard.registrable.where(card_seq: [ 440, 558, 592, 595 ])).to be_empty
+      expect(PlayerCard.where(card_seq: [ 440, 558 ]).count).to eq(2) # 行は消さない
+      expect(PlayerCard.joins(:card_set).where(card_sets: { name: "PM2027" }, official_use_prohibited: true).count).to eq(22)
+    end
+
+    it "12/10 版: 印の無い新カード（17 枚 + 智夜の新版）と、印の無い既存カード（501 有原 翼・435 マゼラン (2)）は registrable に出る。印のある既存カード（575 真白 玲 UR）は出ない（境界）" do
+      fresh = (577..595).to_a - [ 592, 595 ]
+      expect(PlayerCard.registrable.where(card_seq: fresh).count).to eq(fresh.size)
+      expect(PlayerCard.registrable.where(card_seq: [ 501, 435 ]).count).to eq(2)
+      expect(PlayerCard.registrable.where(card_seq: 575)).to be_empty
+    end
+
+    it "12/10 版: 有原 翼（里ヶ浜）（501）の背番号は 6（IRC マクロ名）。新カード 19 枚は全て持ち主の Player に付く" do
+      expect(PlayerCard.find_by!(card_seq: 501).irc_macro_name).to eq("6")
+      expect(PlayerCard.where(card_seq: 577..595).count).to eq(19)
+      expect(PlayerCard.where(card_seq: 577..595).map(&:player_id)).to all(be_present)
     end
 
     it "追加 15 枚の持ち主はすべて、PM2026 より前のセットにもカードを持つ選手（PM2027 だけの選手は居ない）。PM2027 だけの選手の判定は player_spec の工場データで確かめる" do

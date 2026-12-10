@@ -153,7 +153,7 @@ RSpec.describe CardImporter do
       expect(old.irc_macro_name).to eq("8")
     end
 
-    it "在籍のある行の持ち主・種別・背番号が CSV と食い違う時は、更新せず conflict として止める" do
+    it "在籍のある行の持ち主・種別が CSV と食い違う時は、更新せず conflict として止める" do
       a = create(:player, name: "在籍あり")
       old = legacy(a, macro: "7")
       write_all([ card_row(seq: 10, name: "在籍あり", macro: "7") ])
@@ -164,6 +164,35 @@ RSpec.describe CardImporter do
       expect(old.reload.card_type).to eq("batter")
       expect(importer.report.map { |r| r["kind"] }).to include("conflict")
       expect(out).to include("referenced")
+    end
+
+    it "背番号と variant の両方が CSV と違う時（別の版の行かもしれない）は、在籍があれば更新せず conflict として止める（背番号の訂正の緩和の境界。cmd_2007）" do
+      a = create(:player, name: "版違い")
+      old = legacy(a, macro: "10", variant: "里")
+      write_all([ card_row(seq: 10, name: "版違い (里)", variant: "里", base: "版違い", macro: "10") ])
+      run_import
+      member(old)
+      write_all([ card_row(seq: 10, name: "版違い (森)", variant: "森", base: "版違い", macro: "6") ])
+      importer, out = run_import
+      expect(old.reload.irc_macro_name).to eq("10")
+      expect(old.variant).to eq("里")
+      expect(importer.report.map { |r| r["kind"] }).to include("conflict")
+      expect(out).to include("WARN")
+    end
+
+    it "背番号（irc_macro_name）だけが CSV と違う時は、在籍があっても更新する（持ち主・種別は変わらない訂正）。conflict にしない（cmd_2007）" do
+      a = create(:player, name: "背番号訂正")
+      old = legacy(a, macro: "10")
+      write_all([ card_row(seq: 10, name: "背番号訂正", macro: "10") ])
+      run_import
+      member(old)
+      write_all([ card_row(seq: 10, name: "背番号訂正", macro: "6") ])
+      importer, out = run_import
+      expect(old.reload.irc_macro_name).to eq("6")
+      expect(importer.report.map { |r| r["kind"] }).not_to include("conflict")
+      changed = importer.report.find { |r| r["kind"] == "matched_changed" }
+      expect(changed["detail"]).to include("irc_macro_name")
+      expect(out).not_to include("WARN")
     end
 
     it "card_seq が別のカードセットの行に付いている時は更新せず conflict" do

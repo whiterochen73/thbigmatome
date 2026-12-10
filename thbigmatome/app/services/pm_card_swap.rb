@@ -3,6 +3,10 @@ require "csv"
 # 在籍中の所属のカードを、現行外の PM 系セット（PM2026）のカードから現行の PM 系セット（PM2027）の同じカードへ付け替える（cmd_1898 / subtask_1898b）。
 #
 # 当て先は「同じ Player・同じ種別（card_type）・同じ variant」のカード 1 枚だけ。0 枚・2 枚以上・公式戦使用不可のものは付け替えず、理由つきで一覧に出す。
+# 同じセットの中の差し替え（cmd_2007）: PM2027 の 12/10 版で智夜の旧版が廃止になり、新版が別カードで足された。旧版は現行セットの中で印が付くだけなので
+# 上の「現行外 → 現行」には当たらない。`replacements: { 旧の card_seq => 新の card_seq }` を渡すと、その旧カードの在籍だけを、指定した新カードへ替える
+# （同じ Player・同じ種別は必須。variant は違ってよい。新しい方が印つきなら替えない）。新を nil にした対は替えず、在籍の一覧（no_replacement）だけを出す。
+# この時、from_sets / to_sets は使わない。
 # 付け替えは TeamMembershipWriter を通す（画面の保存と同じ経路）。カード変更の検査（現行・使用不可）、同キャラ、コスト、時限、各時点の検査し直しも同じ。
 #   - 日付は各チームのシーズンの現在日（season.current_date）・phase は pre_game。契約（コスト区分）・コスト除外・表示名は今の値のまま
 #   - 1 人ずつ書く。検査で止まった（Rejected・RecordInvalid）所属はその理由を一覧に出して飛ばし、ほかの所属は続ける
@@ -33,13 +37,14 @@ class PmCardSwap
   ].freeze
 
   # team_ids / membership_ids: 絞り込み（nil なら全部）。from_sets / to_sets: カードセット名（nil なら 現行外の PM 系 → 現行の PM 系）
-  def initialize(team_ids: nil, membership_ids: nil, from_sets: nil, to_sets: nil, date: nil, commissioner: false)
+  def initialize(team_ids: nil, membership_ids: nil, from_sets: nil, to_sets: nil, date: nil, commissioner: false, replacements: nil)
     @team_ids = Array(team_ids).presence&.map(&:to_i)
     @membership_ids = Array(membership_ids).presence&.map(&:to_i)
     @from_sets = from_sets
     @to_sets = to_sets
     @date = date&.to_date
     @commissioner = commissioner
+    @replacements = replacements&.to_h { |from, to| [ from.to_i, to.presence&.to_i ] }
   end
 
   # 何を何に替えるか（読むだけ）。Row の配列。status は "swap"（付け替える）か "skip"（理由つき）
@@ -47,8 +52,9 @@ class PmCardSwap
     cost_list = Cost.current_cost
     from_ids = card_set_ids(@from_sets, current: false)
     to_ids = card_set_ids(@to_sets, current: true)
+    source_cards = @replacements ? PlayerCard.where(card_seq: @replacements.keys) : PlayerCard.where(card_set_id: from_ids)
     memberships = TeamMembership.active.includes(:team, :player, player_card: :card_set)
-                                .where(player_card_id: PlayerCard.where(card_set_id: from_ids).select(:id))
+                                .where(player_card_id: source_cards.select(:id))
     memberships = memberships.where(team_id: @team_ids) if @team_ids
     memberships = memberships.where(id: @membership_ids) if @membership_ids
 
@@ -148,8 +154,14 @@ class PmCardSwap
       from_card_id: from.id, from_set: from.card_set.name, cost_before: tm.selected_cost_value(cost_list), warnings: [], change_ids: []
     )
 
-    targets = PlayerCard.where(card_set_id: to_ids, player_id: tm.player_id, card_type: from.card_type)
-                        .select { |c| c.variant.to_s == from.variant.to_s }
+    if @replacements
+      return skip(row, "no_replacement") unless @replacements[from.card_seq]
+
+      targets = PlayerCard.where(card_seq: @replacements[from.card_seq], player_id: tm.player_id, card_type: from.card_type).to_a
+    else
+      targets = PlayerCard.where(card_set_id: to_ids, player_id: tm.player_id, card_type: from.card_type)
+                          .select { |c| c.variant.to_s == from.variant.to_s }
+    end
     if targets.empty?
       return skip(row, "no_target#{twin_hint(tm, to_ids, from)}")
     elsif targets.size > 1

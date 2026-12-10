@@ -29,9 +29,9 @@ RSpec.describe "現行カードセットの印と同キャラ（取り込み）"
   end
 
   shared_examples "現行の印と同キャラ" do
-    it "現行の印は PM2026 だけ外れ、ほかの 4 セットは現行" do
+    it "現行の印は PM2026 と 2025THBIG（THBIG2026 が出たため）が外れ、ほかの 4 セットは現行" do
       expect(CardSet.pluck(:name, :is_current).to_h).to eq(
-        "2025THBIG" => true, "ハチナイ6.1" => true, "PM2026" => false, "PM2027" => true, "球詠2" => true
+        "2025THBIG" => false, "THBIG2026" => true, "ハチナイ6.1" => true, "PM2026" => false, "PM2027" => true, "球詠2" => true
       )
     end
 

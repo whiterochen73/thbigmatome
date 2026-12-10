@@ -103,7 +103,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
   rails bundle exec rake import:card_images
 ```
 
-全セットを付けたあとは、セットごとの画像つきカード数が CSV の行数と一致すること（2025THBIG 162・ハチナイ6.1 117・PM2026 135・PM2027 144（12/10 版の追加 19 枚は画像が付くまで数えない。cmd_2007）・球詠2 18）、画像の URL を実際に GET して 200 の image/png が返ることを確かめる（cmd_1901）。
+全セットを付けたあとは、セットごとの画像つきカード数が CSV の行数と一致すること（2025THBIG 162・ハチナイ6.1 117・PM2026 135・PM2027 144（12/10 版の追加 19 枚は画像が付くまで数えない。cmd_2007）・球詠2 18。THBIG2026 の 171 枚は画像が付くまで数えない。cmd_2009）、画像の URL を実際に GET して 200 の image/png が返ることを確かめる（cmd_1901）。
 画像の URL（`/rails/active_storage/.../p3_c2.png`）は `.png` で終わるため、`thbigmatome-front/nginx.prod.conf` の `location ^~ /rails/active_storage/` が無いと静的ファイル用の regex に当たって Rails に届かず 404 になる。
 
 `CARD_CSV_PATH` の既定は `db/import/player_cards.csv`（`import:card_data`・`db/seeds/import_cards.rb` と同じ CSV）。別の CSV を使う時だけ `-e CARD_CSV_PATH=...` を付ける。
@@ -146,6 +146,21 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 ```
 
 付け替えは画面の保存と同じ経路（TeamMembershipWriter）で、各チームのシーズンの現在日に contract の変更記録を足す。検査で止まった所属は理由つきで一覧に出して飛ばす。`/tmp/swap_*.csv` はコンテナの中なので、実行後に `docker compose cp` で取り出す。
+
+### 2-5. THBIG2026 の取り込みと在籍の付け替え（2025THBIG → THBIG2026。cmd_2009）
+
+コスト会議（2026-12-19）の裏で入れる。順番は PM2027 と同じ: ① 直前ダンプ → ② コードを入れて `db:migrate` → ③ `master_traits.rb` → ④ カード取り込み（`import:card_data`。`config/card_set_definitions.yml` により THBIG2026 が現行・2025THBIG が現行外になる）→ ⑤ 付け替え。
+THBIG2026 のカードはコストの行を持たない（選手ごとの既定の行を引く。コスト行の無いカードは 0 扱いで登録できる）。会議後のコスト更新はこれまでどおり。
+
+```bash
+# ⑤ 在籍の付け替え。dry-run が既定。BY_CONTRACT=1 で 2 枚持ちの 9 人の当て先を契約で決める（野手専念 → 野手カード、それ以外 → 投手カード）
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e FROM_SETS=2025THBIG -e TO_SETS=THBIG2026 -e BY_CONTRACT=1 -e OUT=/tmp/swap_t26_plan.csv rails bundle exec rake cards:swap_to_current < /dev/null
+# 実行は -e APPLY=1 -e REVERT_OUT=/tmp/swap_t26_revert.csv を足す。戻すのは cards:revert_card_swap（上と同じ）
+```
+
+契約（コスト区分）は変えない。契約の切り替えは各チームの次の試合で行う（cmd_2010）。明細 CSV の `selected_cost_type`・`target_card_type`・`target_rule` で当て先の理由が分かる。
+dry-run の `rejected` は理由を見てから実行する。`THBIG2026` の取り込み後は、登録画面で選べるのは THBIG2026 のカードだけになる（2025THBIG は現行外）。
 
 ---
 

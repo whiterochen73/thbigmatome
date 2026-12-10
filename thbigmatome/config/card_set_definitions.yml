@@ -10,6 +10,12 @@
   year: 2025
   set_type: "annual"
   series: "touhou"
+  current: false # THBIG2026 が出たので現行から外す（cmd_2009）。カードは消さない（試合・在籍が参照する）
+"THBIG2026":
+  name: "THBIG2026"
+  year: 2026
+  set_type: "annual"
+  series: "touhou"
   current: true
 "hachinai6.1":
   name: "ハチナイ6.1"

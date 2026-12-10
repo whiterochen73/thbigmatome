@@ -17,14 +17,24 @@ require "csv"
 # 戻す（revert）: 付け替えが足した変更記録を消して写しを作り直す。その変更が最新で、現在のカードが付け替え後のままの所属だけ戻す。
 class PmCardSwap
   Row = Struct.new(
-    :team_id, :team_name, :membership_id, :squad, :player_id, :player_name, :card_type, :variant,
+    :team_id, :team_name, :membership_id, :squad, :player_id, :player_name, :card_type, :variant, :selected_cost_type, :target_card_type, :target_rule,
     :from_card_id, :from_set, :to_card_id, :to_set, :status, :reason,
     :cost_before, :cost_after, :cost_changed, :content_changed, :time_limited, :warnings, :change_ids, :date, :phase,
     keyword_init: true
   )
 
+  # 契約（selected_cost_type）で当て先の card_type を決める（by_contract: true の時。cmd_2009 / cmd_2010 の設計）。
+  # 年度版が投手カードと野手カードの 2 枚持ちに分かれた選手（THBIG2026 の 9 人）のための表で、決め打ちはここ 1 か所。
+  #   fielder_only_cost → 野手カード / pitcher_only_cost・relief_only_cost → 投手カード
+  #   normal_cost・two_way_cost → 投手カード（仮。Operator の確認待ち）
+  # 当て先の種別のカードが無い選手（2 枚持ちでない選手）は、従来どおり今のカードの card_type で探す。
+  CONTRACT_CARD_TYPE = {
+    "fielder_only_cost" => "batter", "pitcher_only_cost" => "pitcher", "relief_only_cost" => "pitcher",
+    "normal_cost" => "pitcher", "two_way_cost" => "pitcher"
+  }.freeze
+
   PLAN_HEADERS = %w[
-    team_id team membership_id squad player_id player card_type variant
+    team_id team membership_id squad player_id player card_type variant selected_cost_type target_card_type target_rule
     from_card_id from_set to_card_id to_set status reason
     cost_before cost_after cost_changed content_changed time_limited warnings change_ids date phase
   ].freeze
@@ -37,7 +47,8 @@ class PmCardSwap
   ].freeze
 
   # team_ids / membership_ids: 絞り込み（nil なら全部）。from_sets / to_sets: カードセット名（nil なら 現行外の PM 系 → 現行の PM 系）
-  def initialize(team_ids: nil, membership_ids: nil, from_sets: nil, to_sets: nil, date: nil, commissioner: false, replacements: nil)
+  def initialize(team_ids: nil, membership_ids: nil, from_sets: nil, to_sets: nil, date: nil, commissioner: false, replacements: nil, by_contract: false)
+    @by_contract = by_contract
     @team_ids = Array(team_ids).presence&.map(&:to_i)
     @membership_ids = Array(membership_ids).presence&.map(&:to_i)
     @from_sets = from_sets
@@ -86,7 +97,7 @@ class PmCardSwap
     csv = CSV.new(io)
     csv << PLAN_HEADERS
     rows.each do |r|
-      csv << [ r.team_id, r.team_name, r.membership_id, r.squad, r.player_id, r.player_name, r.card_type, r.variant,
+      csv << [ r.team_id, r.team_name, r.membership_id, r.squad, r.player_id, r.player_name, r.card_type, r.variant, r.selected_cost_type, r.target_card_type, r.target_rule,
                r.from_card_id, r.from_set, r.to_card_id, r.to_set, r.status, r.reason,
                r.cost_before, r.cost_after, r.cost_changed, r.content_changed, r.time_limited, Array(r.warnings).join(" / "),
                Array(r.change_ids).join(" "), r.date, r.phase ]
@@ -151,6 +162,7 @@ class PmCardSwap
     row = Row.new(
       team_id: tm.team_id, team_name: tm.team.name, membership_id: tm.id, squad: tm.squad,
       player_id: tm.player_id, player_name: tm.player.name, card_type: from.card_type, variant: from.variant,
+      selected_cost_type: tm.selected_cost_type, target_card_type: from.card_type, target_rule: "same_card_type",
       from_card_id: from.id, from_set: from.card_set.name, cost_before: tm.selected_cost_value(cost_list), warnings: [], change_ids: []
     )
 
@@ -159,8 +171,18 @@ class PmCardSwap
 
       targets = PlayerCard.where(card_seq: @replacements[from.card_seq], player_id: tm.player_id, card_type: from.card_type).to_a
     else
-      targets = PlayerCard.where(card_set_id: to_ids, player_id: tm.player_id, card_type: from.card_type)
-                          .select { |c| c.variant.to_s == from.variant.to_s }
+      targets = []
+      if @by_contract && (want = CONTRACT_CARD_TYPE[tm.selected_cost_type])
+        targets = PlayerCard.where(card_set_id: to_ids, player_id: tm.player_id, card_type: want).select { |c| c.variant.to_s == from.variant.to_s }
+        if targets.any?
+          row.target_card_type = want
+          row.target_rule = "contract:#{tm.selected_cost_type}"
+        end
+      end
+      if targets.empty?
+        targets = PlayerCard.where(card_set_id: to_ids, player_id: tm.player_id, card_type: from.card_type)
+                            .select { |c| c.variant.to_s == from.variant.to_s }
+      end
     end
     if targets.empty?
       return skip(row, "no_target#{twin_hint(tm, to_ids, from)}")

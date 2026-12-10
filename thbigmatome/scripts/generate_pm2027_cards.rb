@@ -158,10 +158,23 @@ module Pm2027
           @notes << "idx=#{card['idx']}: 「#{l}」は PM2026 の既存行と同じく CSV に持たない"
           next
         end
+        # 「(代打)」は直前の特徴の条件（既存の 107・132 と同じ condition_name=代打）
+        if l == "(代打)" && (prev = (mode == :other ? other_first : traits).last) && prev[1].nil?
+          prev[1] = "代打"
+          next
+        end
+        # 「野:対右」「投:対左」は role つきの特徴（既存の二刀流 20・29・33・240・564・565 と同じ）
+        if (m = l.match(/\A(野|投):(.+)\z/)) && TRAIT_NAMES.include?(m[2])
+          role = m[1] == "野" ? "batter" : "pitcher"
+          entry = [ m[2], cond, nil, role ]
+          mode == :other ? other_first << entry : traits << entry
+          cond = nil
+          next
+        end
         if ABILITY_NAMES.include?(l)
           abilities << l
         elsif TRAIT_NAMES.include?(l)
-          entry = [ l, cond, nil ]
+          entry = [ l, cond, nil, nil ]
           if mode == :other
             other_first << entry
           else

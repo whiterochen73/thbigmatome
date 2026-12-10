@@ -4,6 +4,14 @@ export interface LineupItem {
   order: number
 }
 
+export type StadiumKind = 'home' | 'sub_home' | 'gensokyo' | 'local'
+
+export interface StadiumChoice {
+  code: string
+  name: string
+  kind: StadiumKind
+}
+
 export type GameVenue = 'ch1' | 'ch2' | 'ch3' | 'ch4' | 'ch5' | 'tlb'
 
 export interface GameData {
@@ -14,7 +22,12 @@ export interface GameData {
   game_number: number
   announced_starter_id: number | null
   competition_id?: number | null
-  // ゲーム内の球場（甲子園・神宮など）。開催球場（venue）とは別
+  // ゲーム内の球場の選択。stadium_code は選んだ球場のコード、local_stadium_name は地方球場の時だけの名前。
+  // 一覧（stadium_choices）はサーバが返す。開催球場（venue）とは別
+  stadium_code: string | null
+  local_stadium_name: string | null
+  stadium_choices?: StadiumChoice[]
+  // 入力された元の自由記述（読むだけ。画面からは書かない）。stadium_code が空の行の placeholder に出す
   stadium: string
   // 試合をするリアルの日付（YYYY-MM-DD）・大まかな開始時刻（30 分刻みの HH:MM）・開催球場（IRC のチャンネル）。いずれも任意
   real_date: string | null

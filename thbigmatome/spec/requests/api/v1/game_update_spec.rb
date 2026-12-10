@@ -77,7 +77,7 @@ RSpec.describe "PUT /api/v1/game/:id（得点保存と投手判定の作り直�
   context "得点以外の更新" do
     it "判定の作り直しは動かない（失敗の警告も出ない）" do
       stub_rebuild_failure(RuntimeError.new("should not run"))
-      put "/api/v1/game/#{schedule.id}", params: { stadium: "どこか" }, as: :json
+      put "/api/v1/game/#{schedule.id}", params: { stadium_code: "koshien" }, as: :json
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body["warnings"]).to eq([])
     end
@@ -139,15 +139,15 @@ RSpec.describe "PUT /api/v1/game/:id（得点保存と投手判定の作り直�
     end
 
     it "PUT で保存した 3 列が、GET /game/:id で同じ値で返る（stadium とは別に保存される）" do
-      put_game(real_date: "2026-11-03", real_start_time: "21:30", venue: "ch3", stadium: "甲子園")
+      put_game(real_date: "2026-11-03", real_start_time: "21:30", venue: "ch3", stadium_code: "koshien")
       expect(response).to have_http_status(:ok)
       expect(schedule.reload).to have_attributes(
-        real_date: Date.new(2026, 11, 3), real_start_time: "21:30", venue: "ch3", stadium: "甲子園"
+        real_date: Date.new(2026, 11, 3), real_start_time: "21:30", venue: "ch3", stadium_code: "koshien"
       )
 
       get "/api/v1/game/#{schedule.id}"
       expect(response.parsed_body).to include(
-        "real_date" => "2026-11-03", "real_start_time" => "21:30", "venue" => "ch3", "stadium" => "甲子園"
+        "real_date" => "2026-11-03", "real_start_time" => "21:30", "venue" => "ch3", "stadium_code" => "koshien"
       )
     end
 

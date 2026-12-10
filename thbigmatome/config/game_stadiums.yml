@@ -1,0 +1,86 @@
+# 試合ルールのマクロが出す球場。表示名は試合ログ（season_schedules.game_log）に出るマクロの「球場【名前(芝) 1112：… 1314：…】」の名前そのまま
+# （全角半角・括弧・旧名と現名の並びまで写す。芝の括弧は含めない。Operator 2026-12-11）。並びは製作者の記事「トホビクの球場設定」（2026-12-10）の順。
+# キーは球場のコード。選べる球場は 17 件（本拠地 12・準本拠地 3・幻想郷スタジアム・地方球場）。GameStadium が読む（cmd_2006）。
+#   name             選択欄に出す名前（ログの表記）
+#   kind             home（本拠地）/ sub_home（準本拠地）/ gensokyo / local（地方球場）
+#   club             枠の球団名（地方球場は無し）
+#   aliases          既存の自由記述の名前・略称・球団名・記事の名前・旧い表記（既存行の埋め直しとマクロの名前の照合で引く。name も同じ扱い）
+#   inferred_aliases 都市名など、書いた人の意図を推定して引くもの（埋め直しの CSV で区別する）
+#   local_names      （地方球場だけ）名前だけで書かれた地方球場。そのまま地方球場名になる
+tokyo_dome:       { name: 東京ドーム,                                 kind: home,     club: 巨人,         aliases: [東京D],                                          inferred_aliases: [東京] }
+koshien:          { name: 阪神甲子園球場,                             kind: home,     club: 阪神,         aliases: [甲子園, 甲子園球場, 阪神甲子園, 阪神] }
+nagoya_dome:      { name: バンテリンドームナゴヤ（名古屋ドーム）,     kind: home,     club: 中日,         aliases: [名古屋ドーム, バンテリンドーム, バンテリンドームナゴヤ, バンテリン, ナゴヤドーム, ナゴヤD], inferred_aliases: [名古屋, ナゴヤ] }
+mazda:            { name: MAZDA Zoom-Zoom スタジアム広島,             kind: home,     club: 広島,         aliases: [マツダスタジアム, マツダ, MAZDAスタジアム, MAZDA],  inferred_aliases: [広島] }
+hiroshima_shimin: { name: 旧広島市民球場,                             kind: sub_home, club: 広島,         aliases: [広島市民球場, 広島市民, 旧広島市民, 旧広島],     inferred_aliases: [市民] }
+yokohama:         { name: 横浜スタジアム,                             kind: home,     club: 横浜,         aliases: [ハマスタ],                                       inferred_aliases: [横浜] }
+jingu:            { name: 明治神宮野球場,                             kind: home,     club: ヤクルト,     aliases: [明治神宮球場, 神宮, 神宮球場, 明治神宮, 明治] }
+fukuoka_dome:     { name: みずほPayPayドーム福岡（福岡ドーム）,       kind: home,     club: ソフトバンク, aliases: [福岡ドーム, みずほPayPayドーム福岡, みずほPayPayドーム, みずほPayPay, PayPay, PayPayドーム, 福岡D, PayPayD, 福岡PayPayドーム], inferred_aliases: [福岡] }
+osaka_dome:       { name: 京セラドーム大阪,                           kind: home,     club: オリックス,   aliases: [大阪ドーム, 京セラ, 京セラドーム],               inferred_aliases: [大阪] }
+kobe:             { name: ほっともっとフィールド神戸,                 kind: sub_home, club: オリックス,   aliases: [ほっともっと神戸, ほっともっとフィールド, ほっともっと, ほもフィ], inferred_aliases: [神戸] }
+chiba_marine:     { name: 千葉マリンスタジアム（ZOZOマリンスタジアム）, kind: home,    club: ロッテ,       aliases: [千葉マリンスタジアム, ZOZOマリンスタジアム, ZOZOマリン, ZOZO, 千葉マリン], inferred_aliases: [千葉, マリン] }
+rakuten:          { name: 楽天モバイル 最強パーク宮城,                 kind: home,     club: 楽天,         aliases: [楽天モバイルパーク宮城, 楽天モバイル, 楽天最強パーク, 最強パーク, 最強, 楽天最強, 楽天パーク, 宮城球場, 楽天モバイル最強パーク, 楽天, 楽天P], inferred_aliases: [仙台, 宮城] }
+seibu_dome:       { name: 西武ドーム（ベルーナドーム）,               kind: home,     club: 西武,         aliases: [西武ドーム, ベルーナ, ベルーナドーム, 西武, ベルド, 西武D] }
+escon:            { name: エスコンフィールドHOKKAIDO,                 kind: home,     club: 日本ハム,     aliases: [エスコンフィールド, エスコン, 北広島] }
+sapporo_dome:     { name: 札幌ドーム（大和ハウス プレミストドーム）,  kind: sub_home, club: 日本ハム,     aliases: [札幌ドーム, 札幌D, 大和ハウス],                  inferred_aliases: [札幌] }
+gensokyo:         { name: 幻想郷スタジアム,                           kind: gensokyo, club: タートルズ,   aliases: [幻想郷, 幻想郷タートルズ] }
+local:
+  name: 地方球場
+  kind: local
+  aliases: [地方]
+  local_names:
+    - 牛久
+    - 小牧
+    - 姫路
+    - 弘前
+    - シアトル
+    - 大宮
+    - 平塚
+    - 雁ノ巣
+    - 雁の巣
+    - 鹿児島
+    - 保土ヶ谷
+    - 山形
+    - 越谷
+    - 長良川
+    - いわき
+    - 岩手
+    - 富山
+    - 豊橋
+    - はるか
+    - はるか夢
+    - みよし
+    - サンマリンスタジアム宮崎
+    - スタルヒン
+    - マスカットスタジアム
+    - 倉敷
+    - 富山市民
+    - 小牧市民球場
+    - 川崎
+    - 敷島
+    - 横須賀
+    - 沖縄
+    - 盛岡
+    - 米子
+    - 豊橋市民球場
+    - 越谷市民球場
+    - 郡山
+    - Tモバイルパーク
+    - あじさい
+    - いわきグリーンスタジアム
+    - ひたちなか球場
+    - スタルヒン球場
+    - セルラー
+    - ヨークいわきスタジアム
+    - 上毛新聞敷島球場
+    - 京都
+    - 保土ヶ谷球場
+    - 北神戸田園球場
+    - 姫路球場
+    - 小牧市民
+    - 川崎球場
+    - 新潟
+    - 松山
+    - 牛久運動公園野球場
+    - 郡山総合運動場
+    - 長崎
+    - 長崎ビッグN

@@ -17,7 +17,7 @@ class ExtraGameDayFixer
 
   # 入力の痕跡とみなすシーズン側の列。1 つでも入っている行は直さない（no_game は真の時だけ。pitcher_game_states は別に数える）
   RECORD_COLUMNS = %i[score opponent_score opponent_team_id announced_starter_id winning_pitcher_id losing_pitcher_id save_pitcher_id
-                      game_log scoreboard starting_lineup opponent_starting_lineup real_date real_start_time venue stadium home_away
+                      game_log scoreboard starting_lineup opponent_starting_lineup real_date real_start_time venue stadium stadium_code local_stadium_name home_away
                       designated_hitter_enabled].freeze
 
   # kind: "master"（schedule_details）/ "season"（season_schedules）。status: :fix / :keep（入力の痕跡があるので直さない）

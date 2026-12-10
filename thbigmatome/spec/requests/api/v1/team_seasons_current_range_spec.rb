@@ -163,10 +163,10 @@ RSpec.describe "現在日の自動化", type: :request do
       first_playoff = SeasonSchedule.find_by!(season: season, date: d(4))
       # 画面は GET /game/:id の応答をそのまま PUT する。応答に home_away などを足して送り返す
       get "/api/v1/game/#{first_playoff.id}"
-      payload = response.parsed_body.slice(*%w[announced_starter_id stadium real_date real_start_time venue game_log home_away
+      payload = response.parsed_body.slice(*%w[announced_starter_id stadium_code local_stadium_name real_date real_start_time venue game_log home_away
                                                designated_hitter_enabled opponent_team_id score opponent_score no_game
                                                scoreboard starting_lineup opponent_starting_lineup])
-                        .merge("stadium" => "x", "venue" => "ch1", "home_away" => "home", "designated_hitter_enabled" => true)
+                        .merge("stadium_code" => "gensokyo", "venue" => "ch1", "home_away" => "home", "designated_hitter_enabled" => true)
 
       put "/api/v1/game/#{first_playoff.id}", params: payload, as: :json
       expect(response).to have_http_status(:ok)

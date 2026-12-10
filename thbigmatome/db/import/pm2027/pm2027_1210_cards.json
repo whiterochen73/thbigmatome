@@ -1,0 +1,3900 @@
+{
+ "source": "PM2027.pdf 2026-12-10 版（CreationDate 2026-12-10 18:00 JST）の文字層。11/13 版に無かったカード 18 枚と、中身が変わった 智夜 の新版 1 枚（計 19 枚）。位置は 12/10 版の PDF 上の位置（idx = (page-1)*9 + row*3 + col）。card_seq は idx 順に 577 から。",
+ "base_seq": 577,
+ "patches": [
+  {
+   "card_seq": 440,
+   "set": {
+    "official_use_prohibited": "true",
+    "name": "智夜 (旧)",
+    "variant": "旧",
+    "base_player_name": "智夜"
+   },
+   "why": "智夜 の旧版（PMG2026ver.）。12/10 版で別のカードに差し替わった。過去の試合が参照するので行は残し、variant「旧」（依神 女苑 の前例）を付けて使用不可にする。新版 577 が素の名前を持つ",
+   "was": {
+    "official_use_prohibited": "false",
+    "name": "智夜"
+   }
+  },
+  {
+   "card_seq": 558,
+   "set": {
+    "official_use_prohibited": "true"
+   },
+   "why": "069 投手 おくでら まさし。12/10 版に無い。行は残す",
+   "was": {
+    "official_use_prohibited": "false",
+    "name": "おくでら まさし"
+   }
+  },
+  {
+   "card_seq": 501,
+   "set": {
+    "number": "6",
+    "irc_macro_name": "6"
+   },
+   "why": "有原 翼（里ヶ浜）の背番号 10→6（表・右欄は同じ）",
+   "was": {
+    "number": "10",
+    "irc_macro_name": "10",
+    "name": "有原 翼 (里ヶ浜)"
+   }
+  }
+ ],
+ "cards": [
+  {
+   "number": "016",
+   "position": "外野手",
+   "name_raw": "智夜",
+   "reading": "ともや",
+   "strip": "27 GLADIATS オリジナル",
+   "info": [
+    "(生)----・1・6 (出)宮崎 (利)右投左打",
+    "(長)150 (績).274 28本 59点 (試)101(478 席)"
+   ],
+   "steal": [
+    1,
+    1
+   ],
+   "bunt": 1,
+   "speed": 3,
+   "defense": [
+    {
+     "position": "1B",
+     "range": 3,
+     "error_rank": "B",
+     "throwing": null
+    },
+    {
+     "position": "OF",
+     "range": 3,
+     "error_rank": "C",
+     "throwing": "C"
+    }
+   ],
+   "injury_rate": 4,
+   "trait_lines": [
+    "1C5"
+   ],
+   "other_lines": [],
+   "fatigue_raw": null,
+   "fatigue": null,
+   "kind": "batter",
+   "batting_table": [
+    [
+     "HR7",
+     "HR7",
+     "H7/G5a",
+     "G5D",
+     "IH5"
+    ],
+    [
+     "HR7",
+     "2H7",
+     "2B",
+     "G5a",
+     "G6f"
+    ],
+    [
+     "HR7",
+     "H7a",
+     "3B",
+     "G6f",
+     "F8a"
+    ],
+    [
+     "HR9",
+     "H7",
+     "SS",
+     "F8",
+     "PO"
+    ],
+    [
+     "HR8/2H8",
+     "H8a",
+     "G1D",
+     "PO",
+     "K"
+    ],
+    [
+     "2H7",
+     "H9",
+     "G3a",
+     "BB",
+     "K"
+    ],
+    [
+     "H7a",
+     "LF",
+     "G4f",
+     "BB",
+     "K"
+    ],
+    [
+     "H7",
+     "CF",
+     "G4a",
+     "BB",
+     "K"
+    ],
+    [
+     "H8a",
+     "RF",
+     "G5D",
+     "BB",
+     "K"
+    ],
+    [
+     "H8",
+     "G4D",
+     "G6D",
+     "BB",
+     "K"
+    ],
+    [
+     "H8",
+     "G5f",
+     "G6a",
+     "BB",
+     "K"
+    ],
+    [
+     "H9",
+     "G5a",
+     "F7a",
+     "BB",
+     "K"
+    ],
+    [
+     "H9a/G4f",
+     "G6D",
+     "F7",
+     "BB",
+     "K"
+    ],
+    [
+     "3B",
+     "G6f",
+     "F8a",
+     "BB",
+     "K"
+    ],
+    [
+     "SS",
+     "F7a",
+     "F8",
+     "BB",
+     "K"
+    ],
+    [
+     "G6D",
+     "F8",
+     "F9a",
+     "BB",
+     "K"
+    ],
+    [
+     "F9",
+     "F9a",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "DB",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": null,
+   "version": "PMG2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 1,
+   "pos_in_page": [
+    2,
+    1
+   ],
+   "idx": 7,
+   "csv": {
+    "name": "智夜",
+    "variant": null,
+    "base_player_name": null,
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 577
+  },
+  {
+   "number": "017",
+   "position": "投手",
+   "name_raw": "Aal",
+   "reading": "あーる",
+   "strip": "27 GLADIATS オリジナル",
+   "info": [
+    "(生)1993・12・11 (出)帝京大学 (利)右投右打",
+    "(長)183 (績)13勝4敗 2.05 (試)24(162.1)"
+   ],
+   "steal": [
+    1,
+    1
+   ],
+   "bunt": 4,
+   "speed": 1,
+   "defense": [
+    {
+     "position": "P",
+     "range": 3,
+     "error_rank": "B",
+     "throwing": null
+    }
+   ],
+   "injury_rate": 5,
+   "trait_lines": [
+    "DB"
+   ],
+   "other_lines": [
+    "WPしない"
+   ],
+   "fatigue_raw": "6",
+   "fatigue": {
+    "starter": 6,
+    "relief": null,
+    "relief_only": false,
+    "closer": false
+   },
+   "kind": "pitcher",
+   "batting_table": [
+    [
+     "2H7",
+     "H7",
+     "P",
+     "H9"
+    ],
+    [
+     "2H8",
+     "H8",
+     "1B",
+     "G1D"
+    ],
+    [
+     "H7",
+     "H9a/G4a",
+     "3B",
+     "G3D"
+    ],
+    [
+     "H8a",
+     "2B",
+     "G1a",
+     "G4f"
+    ],
+    [
+     "H9",
+     "LF",
+     "G3D",
+     "G5a"
+    ],
+    [
+     "H8/G4D",
+     "RF",
+     "G4D",
+     "G6D"
+    ],
+    [
+     "1B",
+     "G1D",
+     "G5a",
+     "F7"
+    ],
+    [
+     "SS",
+     "G3a",
+     "G6D",
+     "F8a"
+    ],
+    [
+     "G3D",
+     "G4f",
+     "G6f",
+     "F9"
+    ],
+    [
+     "G3f",
+     "G5D",
+     "F7a",
+     "PO"
+    ],
+    [
+     "G4D",
+     "G6D",
+     "F8",
+     "BB"
+    ],
+    [
+     "G6a",
+     "F8a",
+     "F9a",
+     "BB"
+    ],
+    [
+     "F8",
+     "F9",
+     "PO",
+     "BB"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": [
+    "1",
+    "1",
+    "1/3",
+    "2*",
+    "2*",
+    "2",
+    "2",
+    "3*",
+    "3",
+    "3",
+    "3",
+    "3",
+    "3",
+    "4",
+    "4",
+    "4/5",
+    "5",
+    "5",
+    "5",
+    "5"
+   ],
+   "version": "PMG2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 1,
+   "pos_in_page": [
+    2,
+    2
+   ],
+   "idx": 8,
+   "csv": {
+    "name": "Aal (3)",
+    "variant": null,
+    "base_player_name": null,
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 578
+  },
+  {
+   "number": "042",
+   "position": "外野手",
+   "name_raw": "pontiti",
+   "reading": "ぽんちち",
+   "strip": "27 GLADIATS オリジナル",
+   "info": [
+    "(生)1989・6・10 (出)ドミニカ共和国 (利)右投両打",
+    "(長)183 (績).321 15本 76点 (試)132(546 席)"
+   ],
+   "steal": [
+    2,
+    10
+   ],
+   "bunt": 1,
+   "speed": 1,
+   "defense": [
+    {
+     "position": "OF",
+     "range": 2,
+     "error_rank": "C",
+     "throwing": "A"
+    }
+   ],
+   "injury_rate": 4,
+   "trait_lines": [
+    "対左"
+   ],
+   "other_lines": [],
+   "fatigue_raw": null,
+   "fatigue": null,
+   "kind": "batter",
+   "batting_table": [
+    [
+     "HR7/HR9",
+     "2H7",
+     "H9/G6f",
+     "H7",
+     "H8"
+    ],
+    [
+     "HR8/HR9",
+     "2H9",
+     "1B",
+     "G3a",
+     "G4D"
+    ],
+    [
+     "HR9",
+     "H7",
+     "2B",
+     "G4D",
+     "G4a"
+    ],
+    [
+     "2H7a",
+     "H8a",
+     "SS",
+     "G5a",
+     "G6D"
+    ],
+    [
+     "2H9",
+     "H8",
+     "G1D",
+     "G6D",
+     "F7a"
+    ],
+    [
+     "H7/2H7",
+     "H9a",
+     "G1a",
+     "G6f",
+     "PO"
+    ],
+    [
+     "H8/2H8a",
+     "H9",
+     "G3f",
+     "F7a",
+     "K"
+    ],
+    [
+     "H7a",
+     "LF",
+     "G4D",
+     "F8a",
+     "K"
+    ],
+    [
+     "H7",
+     "CF",
+     "G4a",
+     "F9",
+     "K"
+    ],
+    [
+     "H8a",
+     "RF",
+     "G5D",
+     "PO",
+     "K"
+    ],
+    [
+     "H8",
+     "G3D",
+     "G6D",
+     "BB",
+     "K"
+    ],
+    [
+     "H8",
+     "G4D",
+     "G6a",
+     "BB",
+     "K"
+    ],
+    [
+     "H9a",
+     "G4f",
+     "F7",
+     "BB",
+     "K"
+    ],
+    [
+     "H9",
+     "G5a",
+     "F8a",
+     "BB",
+     "K"
+    ],
+    [
+     "IH6",
+     "G6D",
+     "F8",
+     "BB",
+     "K"
+    ],
+    [
+     "2B",
+     "F7",
+     "F9a",
+     "BB",
+     "K"
+    ],
+    [
+     "3B",
+     "F8a",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "G6D",
+     "PO",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": null,
+   "version": "PMG2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 3,
+   "pos_in_page": [
+    2,
+    2
+   ],
+   "idx": 26,
+   "csv": {
+    "name": "pontiti (2)",
+    "variant": null,
+    "base_player_name": null,
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 579
+  },
+  {
+   "number": "059",
+   "position": "外野手",
+   "name_raw": "メア",
+   "reading": "",
+   "strip": "27 GLADIATS オリジナル",
+   "info": [
+    "(生)1996・8・31 (出)大阪府 (利)右投左打",
+    "(長)179 (績).265 3本 11点 (試)102(173 席)"
+   ],
+   "steal": [
+    6,
+    15
+   ],
+   "bunt": 3,
+   "speed": 4,
+   "defense": [
+    {
+     "position": "OF",
+     "range": 4,
+     "error_rank": "B",
+     "throwing": "B"
+    }
+   ],
+   "injury_rate": 4,
+   "trait_lines": [
+    "1C5"
+   ],
+   "other_lines": [],
+   "fatigue_raw": null,
+   "fatigue": null,
+   "kind": "batter",
+   "batting_table": [
+    [
+     "HR9",
+     "2H9",
+     "G4D/IH4",
+     "H8",
+     "H8"
+    ],
+    [
+     "3H9/HR7",
+     "H7",
+     "1B",
+     "H9",
+     "G3D"
+    ],
+    [
+     "2H9",
+     "H8a",
+     "2B",
+     "G1a",
+     "K"
+    ],
+    [
+     "H7/2H7",
+     "H8",
+     "SS",
+     "G3f",
+     "K"
+    ],
+    [
+     "H7a",
+     "H9a",
+     "G1D",
+     "G3a",
+     "K"
+    ],
+    [
+     "H7",
+     "F8/H8",
+     "G3f",
+     "G4D",
+     "K"
+    ],
+    [
+     "H8a",
+     "LF",
+     "G3a",
+     "G6D",
+     "K"
+    ],
+    [
+     "H8",
+     "CF",
+     "G4D",
+     "G6a",
+     "K"
+    ],
+    [
+     "H9a",
+     "RF",
+     "G4f",
+     "F7a",
+     "K"
+    ],
+    [
+     "H9",
+     "G3D",
+     "G5a",
+     "F9",
+     "K"
+    ],
+    [
+     "G3f/H9",
+     "G4D",
+     "G6D",
+     "PO",
+     "K"
+    ],
+    [
+     "1B",
+     "G4f",
+     "F7a",
+     "PO",
+     "K"
+    ],
+    [
+     "2B",
+     "G6f",
+     "F7",
+     "PO/BB",
+     "K"
+    ],
+    [
+     "G3a",
+     "F7",
+     "F8a",
+     "BB",
+     "K"
+    ],
+    [
+     "G6D",
+     "F8",
+     "F8",
+     "BB",
+     "K"
+    ],
+    [
+     "F9",
+     "F9a",
+     "F9",
+     "BB",
+     "K"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": null,
+   "version": "PMG2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 4,
+   "pos_in_page": [
+    2,
+    2
+   ],
+   "idx": 35,
+   "csv": {
+    "name": "メア",
+    "variant": null,
+    "base_player_name": null,
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 580
+  },
+  {
+   "number": "087",
+   "position": "外野手",
+   "name_raw": "れもん",
+   "reading": "",
+   "strip": "27 GLADIATS オリジナル",
+   "info": [
+    "(生)1990・4・24 (出)京都府 (利)右投両打",
+    "(長)179 (績).251 3本 33点 (試)133(524 席)"
+   ],
+   "steal": [
+    11,
+    15
+   ],
+   "bunt": 3,
+   "speed": 5,
+   "defense": [
+    {
+     "position": "OF",
+     "range": 5,
+     "error_rank": "B",
+     "throwing": "A"
+    }
+   ],
+   "injury_rate": 4,
+   "trait_lines": [
+    "内野安打"
+   ],
+   "other_lines": [],
+   "fatigue_raw": null,
+   "fatigue": null,
+   "kind": "batter",
+   "batting_table": [
+    [
+     "HR7/2H7",
+     "H7a",
+     "G5D/IH4",
+     "IH6",
+     "IH5"
+    ],
+    [
+     "2H9",
+     "H7",
+     "P",
+     "G1f",
+     "G3f"
+    ],
+    [
+     "H7a",
+     "H8",
+     "2B",
+     "G3f",
+     "G4a"
+    ],
+    [
+     "H7",
+     "H9a",
+     "SS",
+     "G4f",
+     "G5f"
+    ],
+    [
+     "H7",
+     "IH3",
+     "G1f",
+     "G5a",
+     "G6f"
+    ],
+    [
+     "H8a",
+     "LF",
+     "G3f",
+     "G6a",
+     "F7"
+    ],
+    [
+     "H8",
+     "CF",
+     "G4f",
+     "F7a",
+     "F9a"
+    ],
+    [
+     "H8",
+     "RF",
+     "G4a",
+     "F8",
+     "PO"
+    ],
+    [
+     "H9",
+     "G1f",
+     "G5f",
+     "PO",
+     "K"
+    ],
+    [
+     "H9",
+     "G3a",
+     "G6D",
+     "BB",
+     "K"
+    ],
+    [
+     "1B",
+     "G4D",
+     "G6f",
+     "BB",
+     "K"
+    ],
+    [
+     "3B",
+     "G4f",
+     "G6a",
+     "BB",
+     "K"
+    ],
+    [
+     "G1a",
+     "G5a",
+     "F7a",
+     "BB",
+     "K"
+    ],
+    [
+     "G4f",
+     "G6f",
+     "F8",
+     "BB",
+     "K"
+    ],
+    [
+     "G4a",
+     "F7a",
+     "F9a",
+     "BB",
+     "K"
+    ],
+    [
+     "G6f",
+     "F7",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "F8a",
+     "F8a",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": null,
+   "version": "PMG2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 5,
+   "pos_in_page": [
+    2,
+    1
+   ],
+   "idx": 43,
+   "csv": {
+    "name": "れもん (2)",
+    "variant": null,
+    "base_player_name": null,
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 581
+  },
+  {
+   "number": "216",
+   "position": "投手",
+   "name_raw": "soruti",
+   "reading": "そるち",
+   "strip": "27 GLADIATS オリジナル",
+   "info": [
+    "(生)2009・7・9 (出)兵庫県 (利)右投右打",
+    "(長)173 (績)4勝2敗20H 1.97 (試)45(50.1)"
+   ],
+   "steal": [
+    1,
+    1
+   ],
+   "bunt": 1,
+   "speed": 1,
+   "defense": [
+    {
+     "position": "P",
+     "range": 4,
+     "error_rank": "A",
+     "throwing": null
+    }
+   ],
+   "injury_rate": 5,
+   "trait_lines": [
+    "DB"
+   ],
+   "other_lines": [],
+   "fatigue_raw": "1R",
+   "fatigue": {
+    "starter": null,
+    "relief": 1,
+    "relief_only": true,
+    "closer": false
+   },
+   "kind": "pitcher",
+   "batting_table": [
+    [
+     "2H7",
+     "H7",
+     "P",
+     "H9"
+    ],
+    [
+     "2H8",
+     "H8",
+     "1B",
+     "G1D"
+    ],
+    [
+     "H7",
+     "H9a/G4a",
+     "3B",
+     "G3D"
+    ],
+    [
+     "H8a",
+     "2B",
+     "G1a",
+     "G4f"
+    ],
+    [
+     "H9",
+     "LF",
+     "G3D",
+     "G5a"
+    ],
+    [
+     "H8/G4D",
+     "RF",
+     "G4D",
+     "G6D"
+    ],
+    [
+     "1B",
+     "G1D",
+     "G5a",
+     "F7"
+    ],
+    [
+     "SS",
+     "G3a",
+     "G6D",
+     "F8a"
+    ],
+    [
+     "G3D",
+     "G4f",
+     "G6f",
+     "F9"
+    ],
+    [
+     "G3f",
+     "G5D",
+     "F7a",
+     "PO"
+    ],
+    [
+     "G4D",
+     "G6D",
+     "F8",
+     "BB"
+    ],
+    [
+     "G6a",
+     "F8a",
+     "F9a",
+     "BB"
+    ],
+    [
+     "F8",
+     "F9",
+     "PO",
+     "BB"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": [
+    "1",
+    "1",
+    "1",
+    "2*",
+    "2*",
+    "2",
+    "2",
+    "2",
+    "2/3",
+    "3*",
+    "3",
+    "3",
+    "4",
+    "4",
+    "4",
+    "4",
+    "4",
+    "5",
+    "5",
+    "5"
+   ],
+   "version": "PMG2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 6,
+   "pos_in_page": [
+    1,
+    1
+   ],
+   "idx": 49,
+   "csv": {
+    "name": "soruti",
+    "variant": null,
+    "base_player_name": null,
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 582
+  },
+  {
+   "number": "219",
+   "position": "投手",
+   "name_raw": "ひいらぎ",
+   "reading": "",
+   "strip": "27 GLADIATS オリジナル",
+   "info": [
+    "(生)2002.8.9 (出)中京大中京高 (利)右投右打",
+    "(長)186 (績)12勝4敗 1.38 (試)21(143.2)"
+   ],
+   "steal": [
+    1,
+    1
+   ],
+   "bunt": 7,
+   "speed": 1,
+   "defense": [
+    {
+     "position": "P",
+     "range": 4,
+     "error_rank": "C",
+     "throwing": null
+    }
+   ],
+   "injury_rate": 3,
+   "trait_lines": [
+    "DB"
+   ],
+   "other_lines": [],
+   "fatigue_raw": "7",
+   "fatigue": {
+    "starter": 7,
+    "relief": null,
+    "relief_only": false,
+    "closer": false
+   },
+   "kind": "pitcher",
+   "batting_table": [
+    [
+     "2H7",
+     "H7",
+     "P",
+     "H9"
+    ],
+    [
+     "2H8",
+     "H8",
+     "1B",
+     "G1D"
+    ],
+    [
+     "H7",
+     "H9a/G4a",
+     "3B",
+     "G3D"
+    ],
+    [
+     "H8a",
+     "2B",
+     "G1a",
+     "G4f"
+    ],
+    [
+     "H9",
+     "LF",
+     "G3D",
+     "G5a"
+    ],
+    [
+     "H8/G4D",
+     "RF",
+     "G4D",
+     "G6D"
+    ],
+    [
+     "1B",
+     "G1D",
+     "G5a",
+     "F7"
+    ],
+    [
+     "SS",
+     "G3a",
+     "G6D",
+     "F8a"
+    ],
+    [
+     "G3D",
+     "G4f",
+     "G6f",
+     "F9"
+    ],
+    [
+     "G3f",
+     "G5D",
+     "F7a",
+     "PO"
+    ],
+    [
+     "G4D",
+     "G6D",
+     "F8",
+     "BB"
+    ],
+    [
+     "G6a",
+     "F8a",
+     "F9a",
+     "BB"
+    ],
+    [
+     "F8",
+     "F9",
+     "PO",
+     "BB"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": [
+    "1",
+    "2*",
+    "2*",
+    "2",
+    "2",
+    "2",
+    "2",
+    "2",
+    "2",
+    "3*",
+    "3*",
+    "4",
+    "4",
+    "4",
+    "4",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5"
+   ],
+   "version": "PMG2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 6,
+   "pos_in_page": [
+    1,
+    2
+   ],
+   "idx": 50,
+   "csv": {
+    "name": "ひいらぎ (2)",
+    "variant": null,
+    "base_player_name": null,
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 583
+  },
+  {
+   "number": "304",
+   "position": "外野手",
+   "name_raw": "マゼラン",
+   "reading": "",
+   "strip": "27 GLADIATS オリジナル",
+   "info": [
+    "(生)2002・10・4 (出)千葉県 (利)右投左打",
+    "(長)183 (績).274 9本 51点 (試)134(516 席)"
+   ],
+   "steal": [
+    6,
+    10
+   ],
+   "bunt": 1,
+   "speed": 3,
+   "defense": [
+    {
+     "position": "OF",
+     "range": 3,
+     "error_rank": "A",
+     "throwing": "A"
+    },
+    {
+     "position": "3B",
+     "range": 2,
+     "error_rank": "A",
+     "throwing": null
+    }
+   ],
+   "injury_rate": 4,
+   "trait_lines": [
+    "DB"
+   ],
+   "other_lines": [],
+   "fatigue_raw": null,
+   "fatigue": null,
+   "kind": "batter",
+   "batting_table": [
+    [
+     "HR9",
+     "2H9",
+     "G5f/IH5",
+     "IH6",
+     "H8"
+    ],
+    [
+     "2H9/HR9",
+     "H7",
+     "P",
+     "G3f",
+     "G3a"
+    ],
+    [
+     "2H9",
+     "H8a",
+     "2B",
+     "G4f",
+     "G4f"
+    ],
+    [
+     "2H9",
+     "H8",
+     "SS",
+     "G4a",
+     "G4a"
+    ],
+    [
+     "H7a",
+     "H9a",
+     "G1D",
+     "G5D",
+     "G6D"
+    ],
+    [
+     "H7",
+     "H9",
+     "G3f",
+     "G6a",
+     "F7"
+    ],
+    [
+     "H7",
+     "LF",
+     "G3a",
+     "F7a",
+     "F9a"
+    ],
+    [
+     "H8a",
+     "CF",
+     "G4D",
+     "F8",
+     "PO"
+    ],
+    [
+     "H8",
+     "RF",
+     "G4f",
+     "F9",
+     "K"
+    ],
+    [
+     "H8",
+     "G1a",
+     "G4f",
+     "PO",
+     "K"
+    ],
+    [
+     "H8",
+     "G3D",
+     "G5a",
+     "BB",
+     "K"
+    ],
+    [
+     "H9a",
+     "G4D",
+     "G6f",
+     "BB",
+     "K"
+    ],
+    [
+     "H9",
+     "G4a",
+     "F7a",
+     "BB",
+     "K"
+    ],
+    [
+     "3B",
+     "G6f",
+     "F7",
+     "BB",
+     "K"
+    ],
+    [
+     "SS",
+     "F7",
+     "F8",
+     "BB",
+     "K"
+    ],
+    [
+     "G3f",
+     "F8a",
+     "F9a",
+     "BB",
+     "K"
+    ],
+    [
+     "G4a",
+     "F9",
+     "PO",
+     "K/BB",
+     "K"
+    ],
+    [
+     "G6D",
+     "PO",
+     "PO",
+     "DB",
+     "K"
+    ],
+    [
+     "F9",
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": null,
+   "version": "PMG2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 6,
+   "pos_in_page": [
+    2,
+    0
+   ],
+   "idx": 51,
+   "csv": {
+    "name": "マゼラン (3)",
+    "variant": null,
+    "base_player_name": null,
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 584
+  },
+  {
+   "number": "319",
+   "position": "投手",
+   "name_raw": "きゅりさ",
+   "reading": "",
+   "strip": "27 GLADIATS オリジナル",
+   "info": [
+    "(生)1994・4・12 (出)大阪桐蔭高校 (利)右投右打",
+    "(長)197 (績)3勝5敗 3.38 (試)16(66.2)"
+   ],
+   "steal": [
+    1,
+    1
+   ],
+   "bunt": 1,
+   "speed": 1,
+   "defense": [
+    {
+     "position": "P",
+     "range": 3,
+     "error_rank": "E",
+     "throwing": null
+    }
+   ],
+   "injury_rate": 4,
+   "trait_lines": [
+    "DB"
+   ],
+   "other_lines": [],
+   "fatigue_raw": "6/1",
+   "fatigue": {
+    "starter": 6,
+    "relief": 1,
+    "relief_only": false,
+    "closer": false
+   },
+   "kind": "pitcher",
+   "batting_table": [
+    [
+     "HR7",
+     "H7",
+     "P",
+     "H9"
+    ],
+    [
+     "2H7",
+     "H8",
+     "1B",
+     "G1D"
+    ],
+    [
+     "2H8",
+     "H9a/G4a",
+     "3B",
+     "G3D"
+    ],
+    [
+     "H8a",
+     "2B",
+     "G1a",
+     "G4f"
+    ],
+    [
+     "H9",
+     "LF",
+     "G3D",
+     "G5a"
+    ],
+    [
+     "H8/G4D",
+     "RF",
+     "G4D",
+     "G6D"
+    ],
+    [
+     "1B",
+     "G1D",
+     "G5a",
+     "F7"
+    ],
+    [
+     "SS",
+     "G3a",
+     "G6D",
+     "F8a"
+    ],
+    [
+     "G3D",
+     "G4f",
+     "G6f",
+     "F9"
+    ],
+    [
+     "G3f",
+     "G5D",
+     "F7a",
+     "PO"
+    ],
+    [
+     "G4D",
+     "G6D",
+     "F8",
+     "BB"
+    ],
+    [
+     "G6a",
+     "F8a",
+     "F9a",
+     "BB"
+    ],
+    [
+     "F8",
+     "F9",
+     "PO",
+     "BB"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": [
+    "1",
+    "1",
+    "1",
+    "1P4",
+    "1/3",
+    "2*",
+    "2",
+    "2",
+    "3*",
+    "3*",
+    "3",
+    "4",
+    "4",
+    "4",
+    "4",
+    "5*",
+    "5",
+    "5",
+    "5",
+    "5"
+   ],
+   "version": "PMG2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 6,
+   "pos_in_page": [
+    2,
+    1
+   ],
+   "idx": 52,
+   "csv": {
+    "name": "きゅりさ",
+    "variant": null,
+    "base_player_name": null,
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 585
+  },
+  {
+   "number": "13",
+   "position": "外野手",
+   "name_raw": "九十九 伽奈",
+   "reading": "つ く も か な",
+   "strip": "27 五島 オリジナル",
+   "info": [
+    "(誕)3・10 (出)五島エクリブリア (利)右投右打",
+    "(長) 166 85/63/82 (績) .285 11本 46打点 (試)138(536 席)"
+   ],
+   "steal": [
+    5,
+    13
+   ],
+   "bunt": 1,
+   "speed": 4,
+   "defense": [
+    {
+     "position": "RF",
+     "range": 3,
+     "error_rank": "A",
+     "throwing": "A"
+    },
+    {
+     "position": "LF",
+     "range": 2,
+     "error_rank": "B",
+     "throwing": "A"
+    },
+    {
+     "position": "CF",
+     "range": 2,
+     "error_rank": "B",
+     "throwing": "A"
+    },
+    {
+     "position": "SS",
+     "range": 1,
+     "error_rank": "A",
+     "throwing": null
+    },
+    {
+     "position": "P",
+     "range": 3,
+     "error_rank": "B",
+     "throwing": null
+    }
+   ],
+   "injury_rate": 5,
+   "trait_lines": [
+    "野:対左",
+    "投:対右"
+   ],
+   "other_lines": [],
+   "fatigue_raw": "5",
+   "fatigue": {
+    "starter": 5,
+    "relief": null,
+    "relief_only": false,
+    "closer": false
+   },
+   "kind": "twoway",
+   "batting_table": [
+    [
+     "HR7",
+     "2H7",
+     "IH1/G1D",
+     "IH5",
+     "IH5"
+    ],
+    [
+     "HR8",
+     "H7a",
+     "P",
+     "G1f",
+     "G3f"
+    ],
+    [
+     "3H8",
+     "H7",
+     "2B",
+     "G3a",
+     "G4f"
+    ],
+    [
+     "2H7",
+     "H8a",
+     "SS",
+     "G4f",
+     "G4a"
+    ],
+    [
+     "2H9",
+     "H8",
+     "G1a",
+     "G4a",
+     "G5a"
+    ],
+    [
+     "H7a",
+     "H9",
+     "G3f",
+     "G5a",
+     "G6f"
+    ],
+    [
+     "H7",
+     "H9",
+     "G4f",
+     "G6D",
+     "G6a"
+    ],
+    [
+     "H7",
+     "LF",
+     "G4f",
+     "G6a",
+     ""
+    ],
+    [
+     "H8",
+     "CF",
+     "G4a",
+     "F8",
+     ""
+    ],
+    [
+     "H8",
+     "RF",
+     "G5f",
+     "F9",
+     ""
+    ],
+    [
+     "H9a",
+     "G1f",
+     "G6D",
+     "BB",
+     ""
+    ],
+    [
+     "H9",
+     "G3a",
+     "G6f",
+     "BB",
+     ""
+    ],
+    [
+     "H9",
+     "G4D",
+     "G6f",
+     "BB",
+     ""
+    ],
+    [
+     "IH6",
+     "G4f",
+     "G6a",
+     "BB",
+     ""
+    ],
+    [
+     "2B",
+     "G6f",
+     "F7",
+     "BB",
+     ""
+    ],
+    [
+     "SS",
+     "G6a",
+     "F8",
+     "BB",
+     ""
+    ],
+    [
+     "G4a",
+     "F7",
+     "F9a",
+     "BB",
+     ""
+    ],
+    [
+     "G6f",
+     "F8",
+     "F9",
+     "BB",
+     ""
+    ],
+    [
+     "F9",
+     "F9a",
+     "F9",
+     "BB",
+     ""
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": [
+    "1",
+    "1",
+    "1",
+    "2*",
+    "2*",
+    "2",
+    "2",
+    "2P3",
+    "3*",
+    "3*",
+    "3",
+    "4/3",
+    "4",
+    "4",
+    "4",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5"
+   ],
+   "version": "original2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 12,
+   "pos_in_page": [
+    2,
+    0
+   ],
+   "idx": 105,
+   "csv": {
+    "name": "九十九 伽奈",
+    "variant": "五島",
+    "base_player_name": "九十九 伽奈",
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 586
+  },
+  {
+   "number": "104",
+   "position": "内野手",
+   "name_raw": "わかさぎ姫",
+   "reading": "ひめ",
+   "strip": "27 命懸 オリジナル",
+   "info": [
+    "(生)----・7・23 (出)琵琶湖ジーシュイ 命懸 (利)右投右打",
+    "(長)--- (績).186 15本 62点 (試)143(644 席)"
+   ],
+   "steal": [
+    3,
+    15
+   ],
+   "bunt": 1,
+   "speed": 2,
+   "defense": [
+    {
+     "position": "1B",
+     "range": 3,
+     "error_rank": "A",
+     "throwing": null
+    },
+    {
+     "position": "OF",
+     "range": 3,
+     "error_rank": "B",
+     "throwing": "C"
+    },
+    {
+     "position": "C",
+     "range": 2,
+     "error_rank": "A",
+     "throwing": "-2"
+    },
+    {
+     "position": "3B",
+     "range": 2,
+     "error_rank": "B",
+     "throwing": null
+    }
+   ],
+   "injury_rate": null,
+   "trait_lines": [
+    "フルイニング",
+    "対左",
+    "安打を打ったら",
+    "寿司ネタを言う"
+   ],
+   "other_lines": [],
+   "fatigue_raw": null,
+   "fatigue": null,
+   "kind": "batter",
+   "batting_table": [
+    [
+     "HR7",
+     "2H7",
+     "P",
+     "H7",
+     "IH6"
+    ],
+    [
+     "HR7",
+     "H7a",
+     "SS",
+     "G3D",
+     "G4f"
+    ],
+    [
+     "HR9",
+     "H8",
+     "LF",
+     "G4f",
+     "F7a"
+    ],
+    [
+     "2H7a",
+     "H9a",
+     "G1a",
+     "G5f",
+     "F7"
+    ],
+    [
+     "2H7",
+     "SS",
+     "G4D",
+     "G6a",
+     "F8a"
+    ],
+    [
+     "2H8",
+     "LF",
+     "G5a",
+     "F7a",
+     "F9"
+    ],
+    [
+     "H7",
+     "CF",
+     "G6f",
+     "F7a",
+     "PO"
+    ],
+    [
+     "H8a",
+     "G1f",
+     "F7a",
+     "F7",
+     "PO"
+    ],
+    [
+     "2B",
+     "G5D",
+     "F7a",
+     "F8",
+     "PO"
+    ],
+    [
+     "LF",
+     "G6f",
+     "F7a",
+     "F9a",
+     "K"
+    ],
+    [
+     "G4a",
+     "F7a",
+     "F7",
+     "F9",
+     "K"
+    ],
+    [
+     "G5f",
+     "F7a",
+     "F8a",
+     "PO",
+     "K"
+    ],
+    [
+     "G6D",
+     "F7",
+     "F8",
+     "PO",
+     "K"
+    ],
+    [
+     "F7a",
+     "F7",
+     "F9",
+     "PO",
+     "K"
+    ],
+    [
+     "F7",
+     "F8a",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "F8",
+     "F9",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": null,
+   "version": "original2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 14,
+   "pos_in_page": [
+    1,
+    0
+   ],
+   "idx": 120,
+   "csv": {
+    "name": "わかさぎ姫",
+    "variant": "命懸",
+    "base_player_name": "わかさぎ姫",
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 587
+  },
+  {
+   "number": "25",
+   "position": "外野手",
+   "name_raw": "火焔猫 燐",
+   "reading": "かえんびょう りん",
+   "strip": "27 長与 オリジナル",
+   "info": [
+    "(生)----・2・22 (出)長与シトラスジャックス (利)右投右打",
+    "(長)--- (績).272 11本 49点 (試)140(523 席)"
+   ],
+   "steal": [
+    11,
+    15
+   ],
+   "bunt": 1,
+   "speed": 5,
+   "defense": [
+    {
+     "position": "OF",
+     "range": 4,
+     "error_rank": "A",
+     "throwing": "A"
+    }
+   ],
+   "injury_rate": 5,
+   "trait_lines": [
+    "チャンス"
+   ],
+   "other_lines": [],
+   "fatigue_raw": null,
+   "fatigue": null,
+   "kind": "batter",
+   "batting_table": [
+    [
+     "HR7",
+     "2H7",
+     "H9/G3f",
+     "IH6",
+     "IH5"
+    ],
+    [
+     "HR7",
+     "H7a",
+     "P",
+     "G4D",
+     "G5a"
+    ],
+    [
+     "3H8",
+     "H7",
+     "2B",
+     "G6f",
+     "F7"
+    ],
+    [
+     "2H8",
+     "H8a",
+     "SS",
+     "F7",
+     "PO"
+    ],
+    [
+     "H7a",
+     "H8",
+     "G1f",
+     "PO",
+     "K"
+    ],
+    [
+     "H7",
+     "H9",
+     "G3a",
+     "PO",
+     "K"
+    ],
+    [
+     "H7",
+     "LF",
+     "G4f",
+     "BB",
+     "K"
+    ],
+    [
+     "H8a",
+     "CF",
+     "G4a",
+     "BB",
+     "K"
+    ],
+    [
+     "H8",
+     "RF",
+     "G5f",
+     "BB",
+     "K"
+    ],
+    [
+     "H8",
+     "G1a",
+     "G6D",
+     "BB",
+     "K"
+    ],
+    [
+     "H9a",
+     "G3f",
+     "G6f",
+     "BB",
+     "K"
+    ],
+    [
+     "H9",
+     "G4D",
+     "G6a",
+     "BB",
+     "K"
+    ],
+    [
+     "H8/F8",
+     "G5f",
+     "F7a",
+     "BB",
+     "K"
+    ],
+    [
+     "3B",
+     "G6a",
+     "F8",
+     "BB",
+     "K"
+    ],
+    [
+     "SS",
+     "F7",
+     "F9",
+     "BB",
+     "K"
+    ],
+    [
+     "G4a",
+     "F8a",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "G6f",
+     "F9",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": null,
+   "version": "original2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 14,
+   "pos_in_page": [
+    2,
+    1
+   ],
+   "idx": 124,
+   "csv": {
+    "name": "火焔猫 燐",
+    "variant": "長与",
+    "base_player_name": "火焔猫 燐",
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 588
+  },
+  {
+   "number": "109",
+   "position": "捕手",
+   "name_raw": "純狐(純子)",
+   "reading": "じゅんこ",
+   "strip": "27 杠葉 オリジナル",
+   "info": [
+    "(生)----・8・25 (出)杠葉フランソワーズ (利)右投左打",
+    "(長)--- (績).292 31本 107点 (試)136(610 席)"
+   ],
+   "steal": [
+    7,
+    15
+   ],
+   "bunt": 1,
+   "speed": 4,
+   "defense": [
+    {
+     "position": "C",
+     "range": 4,
+     "error_rank": "C",
+     "throwing": "-1"
+    },
+    {
+     "position": "1B",
+     "range": 2,
+     "error_rank": "A",
+     "throwing": null
+    },
+    {
+     "position": "OF",
+     "range": 2,
+     "error_rank": "C",
+     "throwing": "B"
+    }
+   ],
+   "injury_rate": null,
+   "trait_lines": [
+    "フルイニング",
+    "相手投手の",
+    "失点数を",
+    "確認する。",
+    "(無失点)",
+    "5の列",
+    "(有失点)",
+    "1の列"
+   ],
+   "other_lines": [],
+   "fatigue_raw": null,
+   "fatigue": null,
+   "kind": "batter",
+   "batting_table": [
+    [
+     "HR8",
+     "HR9",
+     "G6D/IH6",
+     "H7",
+     "H9"
+    ],
+    [
+     "HR9",
+     "2H8",
+     "2B",
+     "H8",
+     "G4f"
+    ],
+    [
+     "HR9",
+     "2H9",
+     "SS",
+     "H9",
+     "G4a"
+    ],
+    [
+     "2H7/HR7",
+     "H7",
+     "CF",
+     "G3a",
+     "G5f"
+    ],
+    [
+     "2H7a",
+     "H8",
+     "G1f",
+     "G4D",
+     "G6f"
+    ],
+    [
+     "2H8",
+     "H9a",
+     "G1a",
+     "G5a",
+     "G6a"
+    ],
+    [
+     "2H9",
+     "H9",
+     "G3f",
+     "G6f",
+     "F7"
+    ],
+    [
+     "H7a",
+     "G6f/H8a",
+     "G4D",
+     "G6a",
+     "F8a"
+    ],
+    [
+     "H7",
+     "LF",
+     "G4a",
+     "F7",
+     "F8"
+    ],
+    [
+     "H7",
+     "CF",
+     "G6f",
+     "F8a",
+     "F9"
+    ],
+    [
+     "H8a",
+     "RF",
+     "F7a",
+     "F8",
+     "PO"
+    ],
+    [
+     "H8",
+     "G4D",
+     "F7",
+     "F9a",
+     "K"
+    ],
+    [
+     "H9a",
+     "G5f",
+     "F8a",
+     "F9",
+     "K"
+    ],
+    [
+     "H9",
+     "G6a",
+     "F8",
+     "PO",
+     "K"
+    ],
+    [
+     "H9",
+     "F7",
+     "F9",
+     "PO",
+     "K"
+    ],
+    [
+     "2B",
+     "F8a",
+     "F9",
+     "BB",
+     "K"
+    ],
+    [
+     "SS",
+     "F9",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "G3f",
+     "PO",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "F8",
+     "PO",
+     "PO",
+     "K/BB",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": null,
+   "version": "original2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 14,
+   "pos_in_page": [
+    2,
+    2
+   ],
+   "idx": 125,
+   "csv": {
+    "name": "純狐 (杠葉)",
+    "variant": "杠葉",
+    "base_player_name": "純狐",
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 589
+  },
+  {
+   "number": "10",
+   "position": "外野手",
+   "name_raw": "ルーミア",
+   "reading": "Rumia",
+   "strip": "27 磐田 オリジナル",
+   "info": [
+    "(生)----・6・11 (出)磐田アレグリア (利)右投左打",
+    "(長)--- (績).234 2本 18点 (試)68(153 席)"
+   ],
+   "steal": [
+    2,
+    15
+   ],
+   "bunt": 1,
+   "speed": 2,
+   "defense": [
+    {
+     "position": "OF",
+     "range": 3,
+     "error_rank": "E",
+     "throwing": "B"
+    },
+    {
+     "position": "SS",
+     "range": 3,
+     "error_rank": "E",
+     "throwing": null
+    }
+   ],
+   "injury_rate": 2,
+   "trait_lines": [
+    "対右",
+    "(代打)"
+   ],
+   "other_lines": [],
+   "fatigue_raw": null,
+   "fatigue": null,
+   "kind": "batter",
+   "batting_table": [
+    [
+     "HR9",
+     "3H9",
+     "K/H9",
+     "G3D",
+     "K"
+    ],
+    [
+     "3H9/HR9",
+     "H7",
+     "P",
+     "G4a",
+     "K"
+    ],
+    [
+     "3H9",
+     "H8a",
+     "2B",
+     "G6f",
+     "K"
+    ],
+    [
+     "3H9",
+     "H9a",
+     "RF",
+     "F8a",
+     "K"
+    ],
+    [
+     "2H9",
+     "H9",
+     "G3f",
+     "F9",
+     "K"
+    ],
+    [
+     "H7",
+     "LF",
+     "G4D",
+     "PO",
+     "K"
+    ],
+    [
+     "H8",
+     "CF",
+     "G4f",
+     "BB",
+     "K"
+    ],
+    [
+     "H9a",
+     "RF",
+     "G4a",
+     "BB",
+     "K"
+    ],
+    [
+     "IH4",
+     "G3a",
+     "G5f",
+     "BB",
+     "K"
+    ],
+    [
+     "K/H9",
+     "G4D",
+     "G6D",
+     "BB",
+     "K"
+    ],
+    [
+     "1B",
+     "G5f",
+     "G6a",
+     "BB",
+     "K"
+    ],
+    [
+     "2B",
+     "G6a",
+     "F7",
+     "BB",
+     "K"
+    ],
+    [
+     "G3f",
+     "F7a",
+     "F8",
+     "BB",
+     "K"
+    ],
+    [
+     "G4a",
+     "F8",
+     "F9a",
+     "BB",
+     "K"
+    ],
+    [
+     "F9a",
+     "F9",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "PO",
+     "PO",
+     "K",
+     "K/BB",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP",
+     "K"
+    ]
+   ],
+   "pitching_table": null,
+   "version": "original2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 15,
+   "pos_in_page": [
+    1,
+    2
+   ],
+   "idx": 131,
+   "csv": {
+    "name": "ルーミア",
+    "variant": "磐田",
+    "base_player_name": "ルーミア",
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 590
+  },
+  {
+   "number": "124",
+   "position": "投手",
+   "name_raw": "依神 女苑",
+   "reading": "よりがみ じょおん",
+   "strip": "27 洗苫 オリジナル",
+   "info": [
+    "(生)----・4・30 (出)洗苫ヘリアンタス (利)右投右打",
+    "(長)--- (績)6勝17敗 4.63 (試)26(188.2)"
+   ],
+   "steal": [
+    1,
+    1
+   ],
+   "bunt": 3,
+   "speed": 1,
+   "defense": [
+    {
+     "position": "P",
+     "range": 4,
+     "error_rank": "C",
+     "throwing": null
+    }
+   ],
+   "injury_rate": 5,
+   "trait_lines": [
+    "自チームの得点",
+    "を確認する。",
+    "(4得点以上)",
+    "5の球",
+    "(4得点未満)",
+    "1の球"
+   ],
+   "other_lines": [],
+   "fatigue_raw": "7",
+   "fatigue": {
+    "starter": 7,
+    "relief": null,
+    "relief_only": false,
+    "closer": false
+   },
+   "kind": "pitcher",
+   "batting_table": [
+    [
+     "2H7",
+     "H7",
+     "P",
+     "H9"
+    ],
+    [
+     "2H8",
+     "H8",
+     "1B",
+     "G1D"
+    ],
+    [
+     "H7",
+     "H9a/G4a",
+     "3B",
+     "G3D"
+    ],
+    [
+     "H8a",
+     "2B",
+     "G1a",
+     "G4f"
+    ],
+    [
+     "H9",
+     "LF",
+     "G3D",
+     "G5a"
+    ],
+    [
+     "H8/G4D",
+     "RF",
+     "G4D",
+     "G6D"
+    ],
+    [
+     "1B",
+     "G1D",
+     "G5a",
+     "F7"
+    ],
+    [
+     "SS",
+     "G3a",
+     "G6D",
+     "F8a"
+    ],
+    [
+     "G3D",
+     "G4f",
+     "G6f",
+     "F9"
+    ],
+    [
+     "G3f",
+     "G5D",
+     "F7a",
+     "PO"
+    ],
+    [
+     "G4D",
+     "G6D",
+     "F8",
+     "BB"
+    ],
+    [
+     "G6a",
+     "F8a",
+     "F9a",
+     "BB"
+    ],
+    [
+     "F8",
+     "F9",
+     "PO",
+     "BB"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": [
+    "1",
+    "1",
+    "2P1",
+    "2P1",
+    "2*",
+    "2",
+    "2",
+    "5P2",
+    "3*",
+    "3",
+    "3",
+    "4/3",
+    "4",
+    "4",
+    "4",
+    "4",
+    "5",
+    "5",
+    "5",
+    "5"
+   ],
+   "version": "original2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 15,
+   "pos_in_page": [
+    2,
+    1
+   ],
+   "idx": 133,
+   "csv": {
+    "name": "依神 女苑 (洗苫)",
+    "variant": "洗苫",
+    "base_player_name": "依神 女苑",
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 591
+  },
+  {
+   "number": "15",
+   "position": "大関",
+   "name_raw": "自分 勝手",
+   "reading": "う き た あ か ね",
+   "strip": "24 戦犯番付 オリジナル",
+   "info": [
+    "(生)----・10・7 (出)伏見ブルーアース (利)右投右打",
+    "(長)--- (績).194 2本 28点 (試)143(562 席)"
+   ],
+   "steal": [
+    4,
+    15
+   ],
+   "bunt": 1,
+   "speed": 3,
+   "defense": [
+    {
+     "position": "RF",
+     "range": 3,
+     "error_rank": "C",
+     "throwing": "B"
+    }
+   ],
+   "injury_rate": null,
+   "trait_lines": [
+    "フルイニング",
+    "対左"
+   ],
+   "other_lines": [],
+   "fatigue_raw": null,
+   "fatigue": null,
+   "kind": "batter",
+   "batting_table": [
+    [
+     "3H8/2H8",
+     "H7",
+     "P",
+     "G4D",
+     "IH1"
+    ],
+    [
+     "2H7",
+     "H8a",
+     "2B",
+     "G6D",
+     "G5D"
+    ],
+    [
+     "H7a",
+     "H9",
+     "SS",
+     "F8",
+     "G6a"
+    ],
+    [
+     "H7",
+     "IH4",
+     "G1D",
+     "F9a",
+     "F7"
+    ],
+    [
+     "H7",
+     "H7/G6D",
+     "G1f",
+     "PO",
+     "PO"
+    ],
+    [
+     "H8a",
+     "LF",
+     "G3D",
+     "PO",
+     "K"
+    ],
+    [
+     "H8",
+     "CF",
+     "G4D",
+     "BB",
+     "K"
+    ],
+    [
+     "H9",
+     "RF",
+     "G4a",
+     "BB",
+     "K"
+    ],
+    [
+     "IH6",
+     "G1f",
+     "G5f",
+     "BB",
+     "K"
+    ],
+    [
+     "2B",
+     "G4D",
+     "G6D",
+     "BB",
+     "K"
+    ],
+    [
+     "3B",
+     "G5D",
+     "G6a",
+     "BB",
+     "K"
+    ],
+    [
+     "G3D",
+     "G5a",
+     "F7a",
+     "BB",
+     "K"
+    ],
+    [
+     "G4D",
+     "G6f",
+     "F7",
+     "BB",
+     "K"
+    ],
+    [
+     "G4f",
+     "F7",
+     "F8a",
+     "BB",
+     "K"
+    ],
+    [
+     "G5a",
+     "F8",
+     "F9",
+     "BB",
+     "K"
+    ],
+    [
+     "G6D",
+     "F9a",
+     "PO",
+     "BB",
+     "K"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "DB",
+     "K"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": null,
+   "version": "※公式戦で使用できません 。 original2024ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 16,
+   "pos_in_page": [
+    1,
+    2
+   ],
+   "idx": 140,
+   "csv": {
+    "name": "自分 勝手",
+    "variant": null,
+    "base_player_name": null,
+    "team_label": "戦犯番付",
+    "official_use_prohibited": true
+   },
+   "card_seq": 592
+  },
+  {
+   "number": "029",
+   "position": "投手",
+   "name_raw": "takky",
+   "reading": "たっきー",
+   "strip": "27 GLADIATS オリジナル",
+   "info": [
+    "(生)1988・7・22 (出)SKワイバーンズ (利)左投左打",
+    "(長)188 (績)7勝7敗1S 3.46 (試)27(106.2)"
+   ],
+   "steal": [
+    1,
+    1
+   ],
+   "bunt": 1,
+   "speed": 1,
+   "defense": [
+    {
+     "position": "P",
+     "range": 4,
+     "error_rank": "B",
+     "throwing": null
+    }
+   ],
+   "injury_rate": 5,
+   "trait_lines": [
+    "(するごと)"
+   ],
+   "other_lines": [],
+   "fatigue_raw": "5/1",
+   "fatigue": {
+    "starter": 5,
+    "relief": 1,
+    "relief_only": false,
+    "closer": false
+   },
+   "kind": "pitcher",
+   "batting_table": [
+    [
+     "2H8",
+     "H8",
+     "2B",
+     "H7"
+    ],
+    [
+     "2H9",
+     "H9",
+     "3B",
+     "G1f"
+    ],
+    [
+     "H7",
+     "G6f/H8a",
+     "SS",
+     "G3D"
+    ],
+    [
+     "H8a",
+     "1B",
+     "G1D",
+     "G4D"
+    ],
+    [
+     "H9",
+     "2B",
+     "G3D",
+     "G5a"
+    ],
+    [
+     "G6D/H8",
+     "LF",
+     "G4f",
+     "G6D"
+    ],
+    [
+     "1B",
+     "G1a",
+     "G4a",
+     "F7a"
+    ],
+    [
+     "SS",
+     "G3D",
+     "G5a",
+     "F8"
+    ],
+    [
+     "G3D",
+     "G3f",
+     "G6D",
+     "F9a"
+    ],
+    [
+     "G3a",
+     "G4D",
+     "G6f",
+     "PO"
+    ],
+    [
+     "G4f",
+     "G5D",
+     "F7a",
+     "BB"
+    ],
+    [
+     "G6D",
+     "G6a",
+     "F8a",
+     "BB"
+    ],
+    [
+     "F7",
+     "F7",
+     "F9",
+     "BB"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": [
+    "1",
+    "1",
+    "2/1",
+    "3/1",
+    "2*",
+    "2*",
+    "2",
+    "3/2",
+    "3*",
+    "3*",
+    "3",
+    "3",
+    "4P3",
+    "4",
+    "4",
+    "4",
+    "5",
+    "5",
+    "5",
+    "5"
+   ],
+   "version": "PMG2027ver.",
+   "biorhythm": null,
+   "injury_traits": [
+    {
+     "type": "standard",
+     "days": null,
+     "exemptions": 0,
+     "repeating": true
+    }
+   ],
+   "page": 17,
+   "pos_in_page": [
+    0,
+    0
+   ],
+   "idx": 144,
+   "csv": {
+    "name": "takky (2)",
+    "variant": null,
+    "base_player_name": null,
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 593
+  },
+  {
+   "number": "130",
+   "position": "投手",
+   "name_raw": "武田 詠深",
+   "reading": "たけだ よ み",
+   "strip": "27 貴船 オリジナル",
+   "info": [
+    "(誕) 6・4(出)えいでん貴船きららリリーズ (利)右投右打",
+    "(長)160 (績)14勝7敗 2.42 (試)26(193.2)"
+   ],
+   "steal": [
+    1,
+    1
+   ],
+   "bunt": 3,
+   "speed": 1,
+   "defense": [
+    {
+     "position": "P",
+     "range": 3,
+     "error_rank": "B",
+     "throwing": null
+    }
+   ],
+   "injury_rate": 6,
+   "trait_lines": [
+    "【捕手珠姫】",
+    "(走者なし)",
+    "三振振り逃げ",
+    "(走者あり)",
+    "WP",
+    "【それ以外】",
+    "ホームラン"
+   ],
+   "other_lines": [],
+   "fatigue_raw": "7",
+   "fatigue": {
+    "starter": 7,
+    "relief": null,
+    "relief_only": false,
+    "closer": false
+   },
+   "kind": "pitcher",
+   "batting_table": [
+    [
+     "2H7",
+     "H7",
+     "P",
+     "H9"
+    ],
+    [
+     "2H8",
+     "H8",
+     "1B",
+     "G1D"
+    ],
+    [
+     "H7",
+     "H9a/G4a",
+     "3B",
+     "G3D"
+    ],
+    [
+     "H8a",
+     "2B",
+     "G1a",
+     "G4f"
+    ],
+    [
+     "H9",
+     "LF",
+     "G3D",
+     "G5a"
+    ],
+    [
+     "H8/G4D",
+     "RF",
+     "G4D",
+     "G6D"
+    ],
+    [
+     "1B",
+     "G1D",
+     "G5a",
+     "F7"
+    ],
+    [
+     "SS",
+     "G3a",
+     "G6D",
+     "F8a"
+    ],
+    [
+     "G3D",
+     "G4f",
+     "G6f",
+     "F9"
+    ],
+    [
+     "G3f",
+     "G5D",
+     "F7a",
+     "PO"
+    ],
+    [
+     "G4D",
+     "G6D",
+     "F8",
+     "BB"
+    ],
+    [
+     "G6a",
+     "F8a",
+     "F9a",
+     "BB"
+    ],
+    [
+     "F8",
+     "F9",
+     "PO",
+     "BB"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": [
+    "1",
+    "2*",
+    "2*",
+    "2",
+    "2",
+    "2",
+    "2",
+    "2",
+    "2",
+    "3P2",
+    "3*",
+    "3",
+    "3",
+    "4",
+    "4",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5"
+   ],
+   "version": "original2027ver.",
+   "biorhythm": null,
+   "injury_traits": null,
+   "page": 17,
+   "pos_in_page": [
+    0,
+    1
+   ],
+   "idx": 145,
+   "csv": {
+    "name": "武田 詠深 (貴船)",
+    "variant": "貴船",
+    "base_player_name": "武田 詠深",
+    "team_label": null,
+    "official_use_prohibited": false
+   },
+   "card_seq": 594
+  },
+  {
+   "number": "21",
+   "position": "投手",
+   "name_raw": "秋 静葉",
+   "reading": "あき し ず は",
+   "strip": "22 湘南 オリジナル",
+   "info": [
+    "(生)----・10・1 (出)湘南34ers (利)右投右打",
+    "(長)--- (績)2勝1敗1H18S 3.18 (試)32(28.1)"
+   ],
+   "steal": [
+    1,
+    1
+   ],
+   "bunt": 1,
+   "speed": 1,
+   "defense": [
+    {
+     "position": "P",
+     "range": 3,
+     "error_rank": "B",
+     "throwing": null
+    }
+   ],
+   "injury_rate": 4,
+   "trait_lines": [
+    "(無走者)",
+    "対右",
+    "(有走者)",
+    "WP"
+   ],
+   "other_lines": [],
+   "fatigue_raw": "1R",
+   "fatigue": {
+    "starter": null,
+    "relief": 1,
+    "relief_only": true,
+    "closer": false
+   },
+   "kind": "pitcher",
+   "batting_table": [
+    [
+     "2H7",
+     "H7",
+     "P",
+     "H9"
+    ],
+    [
+     "2H8",
+     "H8",
+     "1B",
+     "G1D"
+    ],
+    [
+     "H7",
+     "H9a/G4a",
+     "3B",
+     "G3D"
+    ],
+    [
+     "H8a",
+     "2B",
+     "G1a",
+     "G4f"
+    ],
+    [
+     "H9",
+     "LF",
+     "G3D",
+     "G5a"
+    ],
+    [
+     "H8/G4D",
+     "RF",
+     "G4D",
+     "G6D"
+    ],
+    [
+     "1B",
+     "G1D",
+     "G5a",
+     "F7"
+    ],
+    [
+     "SS",
+     "G3a",
+     "G6D",
+     "F8a"
+    ],
+    [
+     "G3D",
+     "G4f",
+     "G6f",
+     "F9"
+    ],
+    [
+     "G3f",
+     "G5D",
+     "F7a",
+     "PO"
+    ],
+    [
+     "G4D",
+     "G6D",
+     "F8",
+     "BB"
+    ],
+    [
+     "G6a",
+     "F8a",
+     "F9a",
+     "BB"
+    ],
+    [
+     "F8",
+     "F9",
+     "PO",
+     "BB"
+    ],
+    [
+     "PO",
+     "PO",
+     "PO",
+     "BB"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "K",
+     "K",
+     "K",
+     "K"
+    ],
+    [
+     "UP",
+     "UP",
+     "UP",
+     "UP"
+    ]
+   ],
+   "pitching_table": [
+    "1",
+    "1",
+    "1",
+    "1",
+    "2*",
+    "2*",
+    "3*",
+    "3",
+    "3",
+    "3",
+    "3",
+    "4/3",
+    "4",
+    "4",
+    "4",
+    "4",
+    "5*",
+    "5",
+    "5",
+    "5"
+   ],
+   "version": "※公式戦で使用できません 。 ",
+   "biorhythm": {
+    "period": "白露・秋分",
+    "ranges": [
+     "9/7~10/7"
+    ]
+   },
+   "injury_traits": null,
+   "page": 17,
+   "pos_in_page": [
+    0,
+    2
+   ],
+   "idx": 146,
+   "csv": {
+    "name": "秋 静葉",
+    "variant": "湘南",
+    "base_player_name": "秋 静葉",
+    "team_label": null,
+    "official_use_prohibited": true
+   },
+   "card_seq": 595
+  }
+ ]
+}

@@ -22,7 +22,7 @@ RSpec.describe "PM2027 の CSV 行" do
   def pm2027_json(name) = JSON.parse(File.read(PM27_IMPORT_DIR.join("pm2027/#{name}")))
 
   let(:cards) { table("player_cards") }
-  let(:pm27) { cards.select { |r| r["card_source"] == "PM2027" } }
+  let(:pm27) { cards.select { |r| r["card_source"] == "PM2027" && r["card_seq"].to_i <= 576 } } # 11/13 版の 144 枚（12/10 版の追加は別の spec）
   let(:pm26) { cards.select { |r| r["card_source"] == "PM2026" } }
   let(:summary) { pm2027_json("pm2027_diff_summary.json") }
   let(:matches) { summary["matches"].to_h { |k, v| [ k.to_i, v ] } } # PM2027 の並び(0 始まり) => PM2026 の card_seq
@@ -31,10 +31,13 @@ RSpec.describe "PM2027 の CSV 行" do
 
   def child_rows(name, seq) = table(name).select { |r| r["card_seq"] == seq.to_s }.map(&:to_h)
   def strip_seq(h) = h.reject { |k, _| %w[card_seq card_source].include?(k) }
+  # 12/10 版（cmd_2007）で、11/13 版の行に対して変えた列（pm2027_1210_cards_csv_spec が確かめる）
+  PATCHES_1210 = { 440 => { "official_use_prohibited" => "true", "name" => "智夜 (旧)", "variant" => "旧", "base_player_name" => "智夜" }, 501 => { "number" => "6", "irc_macro_name" => "6" }, 558 => { "official_use_prohibited" => "true" } }.freeze
 
-  it "PM2027 は 144 枚で card_seq は 433〜576 が 1 枚ずつ（ページ・位置順）" do
+  # 12/10 版（cmd_2007）の 19 枚は 577 以降（pm2027_1210_cards_csv_spec が確かめる）。ここは 11/13 版の 144 枚（433〜576）を見る
+  it "PM2027 の 11/13 版は 144 枚で card_seq は 433〜576 が 1 枚ずつ（ページ・位置順）。12/10 版の 19 枚（577〜595）がその後ろに続く" do
+    expect(cards.select { |r| r["card_source"] == "PM2027" }.map { |r| r["card_seq"].to_i }).to eq((433..595).to_a)
     expect(pm27.size).to eq(144)
-    expect(pm27.map { |r| r["card_seq"].to_i }).to eq((433..576).to_a)
   end
 
   it "ページ・位置から card_seq が決まる（433 + (ページ-1)*9 + 行*3 + 列）" do
@@ -58,10 +61,11 @@ RSpec.describe "PM2027 の CSV 行" do
     340 => "東方PROJECT", 341 => "東方PROJECT", 343 => "東方PROJECT", 345 => "東方PROJECT", 350 => "東方PROJECT",
     353 => "東方PROJECT", 358 => "東方PROJECT", 392 => "北堀江",
     478 => "東方PROJECT", 480 => "東方PROJECT", 485 => "東方PROJECT", 488 => "東方PROJECT", 493 => "東方PROJECT",
-    503 => "北堀江", 539 => "永山", 556 => "東方PROJECT", 557 => "東方PROJECT", 559 => "戦犯番付", 560 => "戦犯番付", 561 => "戦犯番付"
+    503 => "北堀江", 539 => "永山", 556 => "東方PROJECT", 557 => "東方PROJECT", 559 => "戦犯番付", 560 => "戦犯番付", 561 => "戦犯番付",
+    592 => "戦犯番付" # 12/10 版で足した 自分 勝手（cmd_2007）
   }.freeze
 
-  it "team_label は variant が空で帯が GLADIATS 以外の 25 行にだけ入っている（variant は鍵なので触っていない）" do
+  it "team_label は variant が空で帯が GLADIATS 以外の 26 行にだけ（25 行 + 12/10 版の 自分 勝手）入っている（variant は鍵なので触っていない）" do
     expect(cards.headers).to include("team_label")
     labelled = cards.select { |r| r["team_label"].present? }
     expect(labelled.to_h { |r| [ r["card_seq"].to_i, r["team_label"] ] }).to eq(TEAM_LABELS)
@@ -88,7 +92,7 @@ RSpec.describe "PM2027 の CSV 行" do
         new_seq = 433 + idx
         a = pm26.find { |r| r["card_seq"].to_i == old }.to_h
         b = pm27.find { |r| r["card_seq"].to_i == new_seq }.to_h
-        expect(strip_seq(b)).to eq(strip_seq(a)), "card_seq #{old} -> #{new_seq} の行が違う"
+        expect(strip_seq(b)).to eq(strip_seq(a).merge(PATCHES_1210.fetch(new_seq, {}))), "card_seq #{old} -> #{new_seq} の行が違う"
         expect(b["card_source"]).to eq("PM2027")
         children.each do |name|
           expect(child_rows(name, new_seq).map { |h| strip_seq(h) }).to eq(child_rows(name, old).map { |h| strip_seq(h) }), "#{name} #{old} -> #{new_seq}"
@@ -176,8 +180,8 @@ RSpec.describe "PM2027 の CSV 行" do
       expect(names - known).to eq([])
     end
 
-    it "公式戦で使用できない印は PDF の注記どおり（PM2027 全体で 18 枚。追加では 潮見 凪沙 UR だけ）" do
-      expect(pm27.count { |r| r["official_use_prohibited"] == "true" }).to eq(18)
+    it "公式戦で使用できない印は PDF の注記どおり（11/13 版の 144 枚で 18 枚 + 12/10 版で廃止された 440・558 の 2 枚。追加では 潮見 凪沙 UR だけ）" do
+      expect(pm27.count { |r| r["official_use_prohibited"] == "true" }).to eq(20)
       expect(added.select { |r| r["official_use_prohibited"] == "true" }.map { |r| r["name"] }).to eq([ "潮見 凪沙 (UR)" ])
     end
 

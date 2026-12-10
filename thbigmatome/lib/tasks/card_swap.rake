@@ -9,6 +9,7 @@ namespace :cards do
       APPLY=1 OUT=/path/plan.csv REVERT_OUT=/path/revert.csv bundle exec rake cards:swap_to_current   # 実行。戻し用 CSV（REVERT_OUT）が必須
     絞り込み（どれも任意）: TEAM_IDS=1,2,3  MEMBERSHIP_IDS=10,11  FROM_SETS=PM2026  TO_SETS=PM2027  DATE=YYYY-MM-DD（既定は各チームのシーズンの現在日）
     COMMISSIONER=1: 検査で止まらず警告つきで通す（既定は止めて理由を一覧に出す）
+    REPLACE=440:577,558:   同じセットの中の差し替え（旧の card_seq:新の card_seq。新を空にした対は替えず在籍を一覧に出すだけ）。FROM_SETS・TO_SETS は使わない（cmd_2007）
     戻す: bundle exec rake cards:revert_card_swap   （REVERT_CSV=戻し用 CSV。APPLY=1 で実行、無ければ dry-run）
   DESC
   task swap_to_current: :environment do
@@ -21,7 +22,8 @@ namespace :cards do
     swap = PmCardSwap.new(
       team_ids: list.call("TEAM_IDS"), membership_ids: list.call("MEMBERSHIP_IDS"),
       from_sets: list.call("FROM_SETS"), to_sets: list.call("TO_SETS"),
-      date: ENV["DATE"].presence, commissioner: ENV["COMMISSIONER"] == "1"
+      date: ENV["DATE"].presence, commissioner: ENV["COMMISSIONER"] == "1",
+      replacements: list.call("REPLACE")&.to_h { |pair| pair.split(":", 2).then { |from, to| [ from, to ] } }
     )
     rows = swap.apply!(dry_run: !apply)
 

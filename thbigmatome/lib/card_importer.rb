@@ -336,10 +336,13 @@ class CardImporter
     end
 
     wanted_pid = player_id_for(row)
-    identity_change = pc.card_type != row.card_type || pc.irc_macro_name.to_s != row.macro.to_s || pc.player_id != wanted_pid
+    # 背番号（irc_macro_name）が違っても、持ち主・種別・variant が同じなら同じカードの背番号の訂正なので、参照があっても止めない
+    # （cmd_2007: 有原 翼（里ヶ浜）の 10→6）。variant まで違う時は別の版の行かもしれないので従来どおり止める。macro の変更は matched_changed として detail に出る
+    macro_and_variant_differ = pc.irc_macro_name.to_s != row.macro.to_s && pc.variant.to_s != row.variant.to_s
+    identity_change = pc.card_type != row.card_type || pc.player_id != wanted_pid || macro_and_variant_differ
     if tier == :card_seq && identity_change && refs_total(refs, pc) > 0
       @report << rep("conflict", row, pc: pc, memberships: mem,
-                     detail: "card_seq の行の持ち主・種別・背番号が CSV と違うが、在籍・出場などの参照がある（#{refs_total(refs, pc)} 件）。更新せず飛ばした")
+                     detail: "card_seq の行の持ち主・種別・（背番号と variant の両方）が CSV と違うが、在籍・出場などの参照がある（#{refs_total(refs, pc)} 件）。更新せず飛ばした")
       say "  WARN: card_seq=#{row.seq} (#{row.name}) identity differs from player_card=#{pc.id} and it is referenced — skipped"
       return nil
     end

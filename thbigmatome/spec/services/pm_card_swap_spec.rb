@@ -290,4 +290,81 @@ RSpec.describe PmCardSwap do
       expect(tm.reload.player_card_id).to eq(old.id)
     end
   end
+
+  # 同じセット内の差し替え（cmd_2007）。PM2027 の 12/10 版で、智夜は旧版（440）が廃止になり新版（577）が足された。
+  # 旧版は現行セットの中で印だけが付く（PM2026 → PM2027 の付け替えの対象外）ので、card_seq の対で明示する。
+  describe "replacements（card_seq の対。同じセットの中の差し替え）" do
+    # [印つきの旧版, 新版]。旧版は variant「旧」・新版は素（同じ Player・種別・variant は 1 枚だけという鍵のため）
+    def prohibited_and_replacement(player: create(:player), old_seq: 440, new_seq: 577)
+      old = create(:player_card, player: player, card_set: pm2027, card_seq: old_seq, variant: "旧")
+      new = create(:player_card, player: player, card_set: pm2027, card_seq: new_seq)
+      [ old, new ]
+    end
+
+    def membership_then_prohibit(card, **attrs)
+      tm = create(:team_membership, team: team, player: card.player, player_card: card, **attrs)
+      card.update_column(:official_use_prohibited, true)
+      tm
+    end
+
+    it "指定した旧版の在籍だけを、指定した新版へ替える対象にする（variant が違っても。同じ Player・同じ種別は必須）" do
+      old, new = prohibited_and_replacement
+      tm = membership_then_prohibit(old)
+      other = create(:team_membership, team: create(:team), player_card: create(:player_card, card_set: pm2027, card_seq: 450))
+
+      rows = described_class.new(replacements: { 440 => 577 }).plan
+
+      expect(rows.map(&:membership_id)).to eq([ tm.id ]) # 対に無いカードの在籍（other）は出ない
+      expect(rows.sole.status).to eq("swap")
+      expect([ rows.sole.from_card_id, rows.sole.to_card_id, rows.sole.from_set, rows.sole.to_set ]).to eq([ old.id, new.id, "PM2027", "PM2027" ])
+      expect(other).to be_present
+    end
+
+    it "既定（replacements なし）の付け替えは、同じセット内の印つきカードを対象にしない（従来どおり）" do
+      old, = prohibited_and_replacement
+      membership_then_prohibit(old)
+
+      expect(described_class.new.plan).to be_empty
+    end
+
+    it "新版を nil にした対（おくでら まさし のような廃止だけのカード）は付け替えず、在籍の一覧として理由 no_replacement を出す" do
+      lone = create(:player_card, card_set: pm2027, card_seq: 558)
+      tm = membership_then_prohibit(lone)
+
+      row = described_class.new(replacements: { 558 => nil }).plan.sole
+
+      expect([ row.membership_id, row.status, row.reason, row.player_id ]).to eq([ tm.id, "skip", "no_replacement", lone.player_id ])
+    end
+
+    it "別の Player のカードや、別の種別のカードには替えない（no_target）。印つきの新版にも替えない" do
+      old, = prohibited_and_replacement
+      membership_then_prohibit(old)
+      create(:player_card, card_set: pm2027, card_seq: 600) # 別の Player
+      expect(described_class.new(replacements: { 440 => 600 }).plan.sole.reason).to start_with("no_target")
+
+      create(:player_card, player: old.player, card_set: pm2027, card_seq: 601, card_type: "pitcher", variant: "別種別")
+      expect(described_class.new(replacements: { 440 => 601 }).plan.sole.reason).to start_with("no_target")
+
+      PlayerCard.find_by!(card_seq: 577).update_column(:official_use_prohibited, true)
+      expect(described_class.new(replacements: { 440 => 577 }).plan.sole.reason).to eq("target_official_use_prohibited")
+    end
+
+    it "実行すると所属のカードが新版に替わり、変更記録が足され、戻し用 CSV で戻せる。dry-run は書かない" do
+      old, new = prohibited_and_replacement
+      tm = membership_then_prohibit(old, selected_cost_type: "fielder_only_cost")
+      swap = -> { described_class.new(replacements: { 440 => 577 }) }
+
+      expect { swap.call.apply!(dry_run: true) }.not_to change { [ TeamMembershipChange.count, tm.reload.player_card_id ] }
+      row = swap.call.apply!(dry_run: false).sole
+
+      expect(row.status).to eq("applied")
+      expect(tm.reload.player_card_id).to eq(new.id)
+      expect(tm.selected_cost_type).to eq("fielder_only_cost")
+      io = StringIO.new
+      described_class.revert_csv([ row ], io)
+      entries = CSV.parse(io.string, headers: true).map(&:to_h)
+      expect(described_class.revert!(entries, dry_run: false).sole[:status]).to eq("restored")
+      expect(tm.reload.player_card_id).to eq(old.id)
+    end
+  end
 end

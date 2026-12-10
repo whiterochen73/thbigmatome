@@ -290,6 +290,7 @@
       "away": "ビジター"
     },
     "stadium": "球場",
+    "localStadiumName": "地方球場名",
     "realDate": "試合日（リアルの日付）",
     "realStartTime": "開始時刻（目安）",
     "venue": {

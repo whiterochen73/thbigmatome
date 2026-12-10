@@ -34,7 +34,7 @@ RSpec.describe "時限選手の起用の記録の警告", type: :request, pitche
   end
 
   it "先発メンバーを更新しない保存では時限の警告を出さない" do
-    put "/api/v1/game/#{schedule.id}", params: { stadium: "どこか" }, as: :json
+    put "/api/v1/game/#{schedule.id}", params: { stadium_code: "koshien" }, as: :json
     expect(response.parsed_body["warnings"]).to eq([])
   end
 

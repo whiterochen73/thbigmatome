@@ -25,7 +25,11 @@ class Api::V1::GameController < Api::V1::BaseController
       game_number: season_schedule.calculated_game_number,
       announced_starter_id: season_schedule.announced_starter&.id,
       competition_id: competition_id,
+      # stadium は入力された元の自由記述（書き換えない。画面からは書かない）。選んだ球場は stadium_code と local_stadium_name
       stadium: season_schedule.stadium,
+      stadium_code: season_schedule.stadium_code,
+      local_stadium_name: season_schedule.local_stadium_name,
+      stadium_choices: GameStadium.choices,
       real_date: season_schedule.real_date,
       real_start_time: season_schedule.real_start_time,
       venue: season_schedule.venue,
@@ -119,7 +123,8 @@ class Api::V1::GameController < Api::V1::BaseController
     # フロントエンドから送られてくるパラメータ
     permitted_params = params.permit(
       :announced_starter_id,
-      :stadium,
+      :stadium_code,
+      :local_stadium_name,
       :real_date,
       :real_start_time,
       :venue,

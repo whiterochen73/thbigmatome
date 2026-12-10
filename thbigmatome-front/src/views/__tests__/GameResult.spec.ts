@@ -106,6 +106,16 @@ const gameResponse = {
   game_number: 5,
   announced_starter_id: null,
   stadium: '',
+  stadium_code: null,
+  local_stadium_name: null,
+  // サーバが返す選択肢（config/game_stadiums.yml の一部。種別は 4 種を 1 件ずつ）
+  stadium_choices: [
+    { code: 'tokyo_dome', name: '東京ドーム', kind: 'home' },
+    { code: 'koshien', name: '阪神甲子園球場', kind: 'home' },
+    { code: 'kobe', name: 'ほっともっとフィールド神戸', kind: 'sub_home' },
+    { code: 'gensokyo', name: '幻想郷スタジアム', kind: 'gensokyo' },
+    { code: 'local', name: '地方球場', kind: 'local' },
+  ],
   home_away: null,
   designated_hitter_enabled: null,
   opponent_team_id: null,
@@ -987,13 +997,6 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
 
   // ───────── 実日付・開始時刻・開催球場（cmd_1783 subtask_1783j 要望 1） ─────────
   describe('実日付・開始時刻・開催球場', () => {
-    const panelSetup = (wrapper: Wrapper) => body(wrapper, 'setup')
-    // ゲーム内の球場の入力欄。ラベル「球場」の完全一致で引く（「TLB球場」など他の欄の表示と取り違えない）
-    const stadiumInput = (wrapper: Wrapper) =>
-      panelSetup(wrapper)
-        .findAll('.v-input')
-        .find((e) => e.find('.v-field-label').text() === '球場')!
-        .find('input')
     const field = (wrapper: Wrapper, id: string) => wrapper.findComponent(`[data-testid="${id}"]`)
     const pick = async (wrapper: Wrapper, id: string, value: string | null) => {
       field(wrapper, id).vm.$emit('update:modelValue', value)
@@ -1113,13 +1116,12 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
       expect(wrapper.vm.setupDirty).toBe(false)
     })
 
-    it('保存の PUT の body に 3 列が入り、ゲーム内の球場も従来どおり送られる', async () => {
+    it('保存の PUT の body に 3 列が入り、ゲーム内の球場（stadium_code）も送られる', async () => {
       const wrapper = await mountDay()
       await wrapper.find('[data-testid="real-date"] input').setValue('2026-11-03')
       await pick(wrapper, 'real-start-time', '00:00')
       await pick(wrapper, 'venue', 'tlb')
-      const stadium = stadiumInput(wrapper)
-      await stadium.setValue('甲子園')
+      await pick(wrapper, 'stadium', 'koshien')
 
       mockPut.mockResolvedValueOnce({ data: { id: 100, warnings: [] } })
       await wrapper.find('[data-testid="save-setup"]').trigger('click')
@@ -1128,7 +1130,8 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
       expect(mockPut).toHaveBeenCalledTimes(1)
       expect(mockPut.mock.calls[0][0]).toBe('/game/100')
       expect(mockPut.mock.calls[0][1]).toMatchObject({
-        stadium: '甲子園',
+        stadium_code: 'koshien',
+        local_stadium_name: null,
         real_date: '2026-11-03',
         real_start_time: '00:00',
         venue: 'tlb',
@@ -1139,17 +1142,118 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
       const wrapper = await mountDay({
         game: { real_date: '2026-11-03', real_start_time: '21:30', venue: 'ch2' },
       })
-      const stadium = stadiumInput(wrapper)
-      await stadium.setValue('神宮')
+      await pick(wrapper, 'stadium', 'tokyo_dome')
       expect(wrapper.vm.hasUnsavedChanges).toBe(true)
 
       mockPut.mockResolvedValueOnce({ data: { id: 100, warnings: [] } })
       await wrapper.vm.saveGame()
       expect(mockPut.mock.calls[0][1]).toMatchObject({
-        stadium: '神宮',
+        stadium_code: 'tokyo_dome',
         real_date: '2026-11-03',
         real_start_time: '21:30',
         venue: 'ch2',
+      })
+    })
+
+    describe('球場の選択（stadium_code・地方球場名）', () => {
+      const localNameField = (wrapper: Wrapper) =>
+        wrapper.find('[data-testid="local-stadium-name"]')
+
+      it('選択肢はサーバの stadium_choices の名前と並び順のまま', async () => {
+        const wrapper = await mountDay()
+        const items = field(wrapper, 'stadium').props('items') as Array<{
+          code: string
+          name: string
+        }>
+        expect(items.map((i) => i.name)).toEqual([
+          '東京ドーム',
+          '阪神甲子園球場',
+          'ほっともっとフィールド神戸',
+          '幻想郷スタジアム',
+          '地方球場',
+        ])
+        expect(field(wrapper, 'stadium').props('itemValue')).toBe('code')
+        expect(field(wrapper, 'stadium').props('itemTitle')).toBe('name')
+      })
+
+      it('選択肢が無い応答（古いサーバ）でも画面は落ちない', async () => {
+        const wrapper = await mountDay({ game: { stadium_choices: undefined } })
+        expect(field(wrapper, 'stadium').props('items')).toEqual([])
+      })
+
+      it('地方球場を選んだ時だけ「地方球場名」の欄が出る', async () => {
+        const wrapper = await mountDay()
+        expect(localNameField(wrapper).exists()).toBe(false)
+        await pick(wrapper, 'stadium', 'koshien')
+        expect(localNameField(wrapper).exists()).toBe(false)
+        await pick(wrapper, 'stadium', 'local')
+        expect(localNameField(wrapper).exists()).toBe(true)
+        expect(body(wrapper, 'setup').text()).toContain('地方球場名')
+      })
+
+      it('地方球場名を入れて保存すると、コードと名前が送られる', async () => {
+        const wrapper = await mountDay()
+        await pick(wrapper, 'stadium', 'local')
+        await localNameField(wrapper).find('input').setValue('牛久')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+
+        mockPut.mockResolvedValueOnce({ data: { id: 100, warnings: [] } })
+        await wrapper.vm.saveGame()
+        expect(mockPut.mock.calls[0][1]).toMatchObject({
+          stadium_code: 'local',
+          local_stadium_name: '牛久',
+        })
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+      })
+
+      it('他の球場に替えると地方球場名が消え、null で送られる。空にしても同じ', async () => {
+        const wrapper = await mountDay({
+          game: { stadium_code: 'local', local_stadium_name: '牛久' },
+        })
+        expect(localNameField(wrapper).exists()).toBe(true)
+        await pick(wrapper, 'stadium', 'koshien')
+        expect(wrapper.vm.gameData.local_stadium_name).toBeNull()
+        expect(localNameField(wrapper).exists()).toBe(false)
+
+        mockPut.mockResolvedValueOnce({ data: { id: 100, warnings: [] } })
+        await wrapper.vm.saveGame()
+        expect(mockPut.mock.calls[0][1]).toMatchObject({
+          stadium_code: 'koshien',
+          local_stadium_name: null,
+        })
+
+        await pick(wrapper, 'stadium', 'local')
+        await localNameField(wrapper).find('input').setValue('小牧')
+        await pick(wrapper, 'stadium', null)
+        expect(wrapper.vm.gameData).toMatchObject({ stadium_code: null, local_stadium_name: null })
+      })
+
+      it('読み込み直後は未保存でない。選び直して元に戻すと未保存でなくなる。名前だけの変更も未保存', async () => {
+        const wrapper = await mountDay({
+          game: { stadium_code: 'local', local_stadium_name: '牛久' },
+        })
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+        await localNameField(wrapper).find('input').setValue('小牧')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+        await localNameField(wrapper).find('input').setValue('牛久')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+        await pick(wrapper, 'stadium', 'koshien')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+      })
+
+      it('stadium_code が空で元の自由記述がある行は、元の文字列を placeholder に出す。選べば出さない', async () => {
+        const wrapper = await mountDay({ game: { stadium: '北海道' } })
+        expect(field(wrapper, 'stadium').props('placeholder')).toBe('北海道')
+        expect(field(wrapper, 'stadium').props('persistentPlaceholder')).toBe(true)
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+        await pick(wrapper, 'stadium', 'koshien')
+        expect(field(wrapper, 'stadium').props('placeholder')).toBeUndefined()
+      })
+
+      it('元の自由記述 stadium は画面から書き換えない（選んでも stadium は元のまま）', async () => {
+        const wrapper = await mountDay({ game: { stadium: '北海道' } })
+        await pick(wrapper, 'stadium', 'tokyo_dome')
+        expect(wrapper.vm.gameData.stadium).toBe('北海道')
       })
     })
 
@@ -2158,11 +2262,10 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
           const wrapper = await mountDay({ appearances: appearanceRows(1) })
           const scoreInput = () => wrapper.find('[data-testid="panel-result"] input[type="number"]')
           await scoreInput().setValue(9)
-          const stadium = wrapper
-            .findAll('[data-testid="panel-setup"] .v-input')
-            .find((e) => e.find('.v-field-label').text() === '球場')!
-            .find('input')
-          await stadium.setValue('東京ドーム')
+          wrapper
+            .findComponent('[data-testid="panel-setup"] [data-testid="stadium"]')
+            .vm.$emit('update:modelValue', 'tokyo_dome')
+          await flushPromises()
           expect(wrapper.vm.hasUnsavedChanges).toBe(true)
 
           await wrapper.find('[data-testid="step-pitchers"]').trigger('click')
@@ -2173,7 +2276,7 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
           expect(document.body.textContent).not.toContain('未保存の変更があります')
           expect((scoreInput().element as HTMLInputElement).value).toBe('9')
           expect(wrapper.vm.gameData.score).toBe(9)
-          expect(wrapper.vm.gameData.stadium).toBe('東京ドーム')
+          expect(wrapper.vm.gameData.stadium_code).toBe('tokyo_dome')
           expect(wrapper.vm.hasUnsavedChanges).toBe(true)
           expect(state(wrapper, 'result')).toBe('editing')
           // ページ離脱のガードは、切り替え後もそのまま効く

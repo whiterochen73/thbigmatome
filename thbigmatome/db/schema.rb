@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -585,6 +585,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
     t.jsonb "starting_lineup"
     t.datetime "updated_at", null: false
     t.string "venue"
+    t.string "stadium_code"
+    t.string "local_stadium_name"
     t.bigint "winning_pitcher_id"
     t.index [ "announced_starter_id" ], name: "index_season_schedules_on_announced_starter_id"
     t.index [ "losing_pitcher_id" ], name: "index_season_schedules_on_losing_pitcher_id"

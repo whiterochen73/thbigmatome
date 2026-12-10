@@ -44,6 +44,19 @@ class SeasonSchedule < ApplicationRecord
   validates :real_start_time, format: { with: REAL_START_TIME_FORMAT }, allow_nil: true
   validates :venue, inclusion: { in: VENUES }, allow_nil: true
 
+  # ゲーム内の球場（cmd_2006）。選んだ球場のコードと、地方球場の時だけ名前。一覧は GameStadium（config/game_stadiums.yml）。
+  # 自由記述の stadium は入力された元の記録として残し、画面からは書かない（permit しない）。空文字・空白だけは nil にする
+  LOCAL_STADIUM_NAME_MAX = 50
+  normalizes :stadium_code, with: ->(value) { value.presence }
+  normalizes :local_stadium_name, with: ->(value) { value.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "").presence }
+
+  validates :stadium_code, inclusion: { in: ->(_) { GameStadium.codes } }, allow_nil: true
+  validates :local_stadium_name, length: { maximum: LOCAL_STADIUM_NAME_MAX }
+  validate :local_stadium_name_only_for_local_stadium
+  # 地方球場から別の球場へ替えた（または空にした）のに名前を一緒に直していない時は、残った名前を落とす
+  before_validation :clear_local_stadium_name,
+                    if: -> { will_save_change_to_stadium_code? && !will_save_change_to_local_stadium_name? && stadium_code != GameStadium::LOCAL_CODE }
+
   # 試合ログの原文（解析はしない。保存するだけ）。上限は 1MB。文字数ではなくバイト数で数える（日本語は 1 文字 3 バイト）。
   # 空文字は null に正規化する（空白だけのログは内容として残すので presence は使わない）
   GAME_LOG_MAX_BYTES = 1_048_576
@@ -109,6 +122,17 @@ class SeasonSchedule < ApplicationRecord
     return unless designated_hitter_enabled == false && RuleSet.years.include?(rules_year) && rule_set.dh_always
 
     errors.add(:designated_hitter_enabled, "は、DH 常時ありのルールの試合では false にできません")
+  end
+
+  # 地方球場名は、選んだ球場が地方球場の時だけ持てる
+  def local_stadium_name_only_for_local_stadium
+    return if local_stadium_name.nil? || stadium_code == GameStadium::LOCAL_CODE
+
+    errors.add(:local_stadium_name, "は、球場に地方球場を選んだ時だけ入力できます")
+  end
+
+  def clear_local_stadium_name
+    self.local_stadium_name = nil
   end
 
   # 種別の変更でだけ検査する（移行前に種別 no_game のまま残っている行の、ほかの列の保存は止めない）

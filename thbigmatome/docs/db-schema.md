@@ -824,7 +824,9 @@
 | home_away | string | YES | — | 主客区分 (home/visitor) |
 | game_number | integer | YES | — | 試合番号 |
 | opponent_team_id | bigint | YES | — | teams FK（対戦チーム） |
-| stadium | string | YES | — | 球場名 |
+| stadium | string | YES | — | 球場名（入力された元の自由記述。cmd_2006 以降は画面から書かず、`stadium_code` を使う） |
+| stadium_code | string | YES | — | 選んだ球場のコード（`config/game_stadiums.yml` の 17 件。`GameStadium`） |
+| local_stadium_name | string | YES | — | 地方球場名（`stadium_code` が `local` の時だけ。50 文字以内） |
 | designated_hitter_enabled | boolean | YES | — | DH制フラグ |
 | score | integer | YES | — | 自チームスコア |
 | opponent_score | integer | YES | — | 対戦チームスコア |

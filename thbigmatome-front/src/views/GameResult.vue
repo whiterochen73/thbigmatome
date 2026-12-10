@@ -281,10 +281,42 @@
             />
           </v-col>
           <v-col cols="12" sm="6" md="4">
-            <v-text-field
-              v-model="gameData.stadium"
+            <v-select
+              :model-value="gameData.stadium_code ?? null"
+              :items="stadiumChoices"
+              item-title="name"
+              item-value="code"
               data-testid="stadium"
               :label="t('gameResult.stadium')"
+              :placeholder="gameData.stadium_code ? undefined : gameData.stadium || undefined"
+              persistent-placeholder
+              clearable
+              @update:model-value="setStadiumCode"
+            >
+              <template #item="{ props: itemProps, item }">
+                <v-list-item v-bind="itemProps" :title="item.name">
+                  <template #prepend>
+                    <v-icon size="small" aria-hidden="true">{{
+                      stadiumKindIcon(item.kind)
+                    }}</v-icon>
+                  </template>
+                </v-list-item>
+              </template>
+              <template #selection="{ item }">
+                <v-icon size="small" class="mr-2" aria-hidden="true">{{
+                  stadiumKindIcon(item.kind)
+                }}</v-icon>
+                <span class="text-truncate">{{ item.name }}</span>
+              </template>
+            </v-select>
+          </v-col>
+          <v-col v-if="gameData.stadium_code === 'local'" cols="12" sm="6" md="4">
+            <v-text-field
+              v-model="gameData.local_stadium_name"
+              data-testid="local-stadium-name"
+              :label="t('gameResult.localStadiumName')"
+              maxlength="50"
+              clearable
             />
           </v-col>
           <v-col cols="12" sm="6" md="4">
@@ -491,7 +523,7 @@ import { useRoute, useRouter, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vu
 import axios from 'axios'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
-import type { GameData } from '@/types/gameData'
+import type { GameData, StadiumKind } from '@/types/gameData'
 import type { Team } from '@/types/team'
 import TeamMemberSelect from '@/components/shared/TeamMemberSelect.vue'
 import TeamSelect from '@/components/shared/TeamSelect.vue'
@@ -560,6 +592,9 @@ const defaultGameData: GameData = {
   game_number: 0,
   announced_starter_id: null,
   stadium: '',
+  stadium_code: null,
+  local_stadium_name: null,
+  stadium_choices: [],
   real_date: null,
   real_start_time: null,
   venue: null,
@@ -613,7 +648,22 @@ const realStartTimeItems = Array.from({ length: 48 }, (_, i) => {
   return `${hour}:${i % 2 === 0 ? '00' : '30'}`
 })
 
-// 開催球場（IRC のチャンネル）。ゲーム内の球場（stadium）とは別
+// ゲーム内の球場の選択肢（GET /game/:id の stadium_choices。一覧はサーバの config/game_stadiums.yml が持つ）
+const stadiumChoices = computed(() => gameData.value.stadium_choices ?? [])
+const stadiumKindIcons: Record<StadiumKind, string> = {
+  home: 'mdi-home',
+  sub_home: 'mdi-home-outline',
+  gensokyo: 'mdi-flower',
+  local: 'mdi-map-marker',
+}
+const stadiumKindIcon = (kind?: StadiumKind) => (kind ? stadiumKindIcons[kind] : '')
+// 地方球場以外へ替えたら、地方球場名は消す（サーバも地方球場以外の名前は受け付けない）
+const setStadiumCode = (code: string | null) => {
+  gameData.value.stadium_code = code || null
+  if (code !== 'local') gameData.value.local_stadium_name = null
+}
+
+// 開催球場（IRC のチャンネル）。ゲーム内の球場（stadium_code）とは別
 const venueItems = (['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'tlb'] as const).map((value) => ({
   name: t(`gameResult.venue.${value}`),
   value,
@@ -660,7 +710,8 @@ const setupSnapshot = (g: GameData) =>
     g.opponent_team_id ?? null,
     g.home_away ?? null,
     g.designated_hitter_enabled ?? null,
-    g.stadium || null,
+    g.stadium_code || null,
+    g.local_stadium_name || null,
     g.real_date || null,
     g.real_start_time || null,
     g.venue || null,

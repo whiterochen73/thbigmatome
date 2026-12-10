@@ -129,7 +129,7 @@ RSpec.describe ExtraGameDayFixer, :pitcher_fatigue do
       expect(fix.rows.find { |r| r.season_id == maebashi.id }).to have_attributes(status: :keep, pitcher_count: 1)
     end
 
-    %i[opponent_team_id announced_starter_id game_log real_date venue].each do |column|
+    %i[opponent_team_id announced_starter_id game_log real_date venue stadium stadium_code].each do |column|
       it "#{column} だけが入っている行も直さない（入力の痕跡を消さない）" do
         value = case column
         when :opponent_team_id then create(:team).id
@@ -137,6 +137,8 @@ RSpec.describe ExtraGameDayFixer, :pitcher_fatigue do
         when :game_log then "ログ"
         when :real_date then date
         when :venue then "ch1"
+        when :stadium then "甲子園"
+        when :stadium_code then "koshien"
         end
         on_926(maebashi).update!(column => value)
 

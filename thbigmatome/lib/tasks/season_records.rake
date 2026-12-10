@@ -363,4 +363,43 @@ namespace :season_records do
       puts "# 検算（AMB-11）日程表 #{schedule.id}「#{schedule.name}」: レギュラーの試合日 #{ScheduleMasterCheck.regular_game_days(schedule)} 日（規定 #{ScheduleMasterCheck::EXPECTED_REGULAR_GAME_DAYS}）#{warnings.empty? ? ' OK' : ' WARN'}"
     end
   end
+
+  desc <<~DESC
+    既存の試合日の stadium_code・local_stadium_name を埋める（cmd_2006。設計: context/thbig-dugout-stadium-selection-design.md §4）。
+    元の stadium（自由記述）は書き換えない。stadium_code が空の行だけが対象で、入っている行には触らない（何度流しても同じ結果）。
+    判定の順: (1) log = game_log にマクロの「球場【…】」の出力があればそれ（対応表に勝つ）、(2) table = 名前・略称・球団名・地方球場名の一覧、
+    (3) inferred = 都市名などからの推定（東京・広島・市民・神戸 …）、(4) skipped = どの一覧にも無い値（北海道・埼玉・未知の名前）は埋めない。
+    既定は試運転（DB を書かない）。APPLY=1 の時だけ書く（update_columns なので updated_at は動かない）。
+      OUT=/path/to/backfill.csv bundle exec rake season_records:backfill_game_stadium           # 試運転。判定を CSV に出す
+      TEAM_ID=3 bundle exec rake season_records:backfill_game_stadium                           # チームのシーズンだけ
+      APPLY=1 OUT=/path/to/backfill.csv bundle exec rake season_records:backfill_game_stadium   # 実際に書く
+    CSV は id, season_id, team_id, date, original(元の stadium), source(log/table/inferred/skipped), stadium_code, local_stadium_name,
+    log_code(ログから読んだ球場), table_code(対応表で引いた球場), conflict(ログと対応表が食い違う行は yes), note の列。
+  DESC
+  task backfill_game_stadium: :environment do
+    apply = ENV["APPLY"] == "1"
+    backfill = GameStadiumBackfill.new(team_id: ENV["TEAM_ID"]).call
+
+    columns = %i[id season_id team_id date original source stadium_code local_stadium_name log_code table_code conflict note]
+    csv = CSV.generate do |out|
+      out << columns
+      backfill.rows.each { |r| h = r.to_csv_h; out << columns.map { |c| h[c] } }
+    end
+    if ENV["OUT"].present?
+      File.write(ENV["OUT"], csv)
+      puts "# CSV written: #{ENV['OUT']}（#{backfill.rows.size} 行）"
+    else
+      puts csv
+    end
+
+    summary = backfill.summary
+    puts "# mode: #{apply ? 'APPLY (DB updated)' : 'DRY-RUN (DB unchanged)'}"
+    puts "# 対象: #{ENV['TEAM_ID'].present? ? "チーム #{ENV['TEAM_ID']}" : '全チーム'} の stadium_code が空の行 #{backfill.rows.size} 行"
+    puts "# 埋める: log #{summary[:log]} / table #{summary[:table]} / inferred #{summary[:inferred]} 行。埋めない（skipped）: #{summary[:skipped]} 行"
+    puts "# ログと対応表が食い違う行（ログを採用）: #{summary[:conflict]} 行"
+    if apply
+      written = backfill.apply!
+      puts "# 書いた: #{written} 行"
+    end
+  end
 end

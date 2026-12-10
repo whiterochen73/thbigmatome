@@ -5,11 +5,9 @@ require "csv"
 # 設計: context/thbig-dugout-2027-contract-switch-design.md §6.5・§6.7 と、Operator の決定（2026-12-11）。
 # 対象は各チームの現在日・試合前の時点で在籍中の、次のどちらかの行（カードは今のまま）。
 #   1. 自動で二刀流にする選手（天弓 千亦・涼宮 ハルヒ。Player#auto_two_way_contract?）の、二刀流以外の契約。PM のカードで登録している行は対象外
-#   2. THBIG2026 で新たに二刀流になった選手（NEW_TWO_WAY_CHARACTER_KEYS の 5 人）の通常契約
-# 魔理沙・天子・飯綱丸は 2025 から投手と野手の両方を持っていた扱いで、現行契約を残す（Operator 2026-12-11「新たにつくわけじゃないので、現行契約があればそれにしておく」）。
-# 対象の決め方を名前（character_key）の一覧にしたのは、「2025THBIG の時点で両方の種別を持っていたか」で決められないため。2025THBIG のカード上は
-# 魔理沙・天子・飯綱丸も、投手カードか野手カードのどちらか 1 種類しか持たない（設計 §1。取り込み前に両方を持つ選手は 0 人）。
-# 魔理沙相当（Player#two_way_contract_required? で、通常契約のまま、一覧の外）は、書かずに「現行契約を残す」として一覧に出す。
+#   2. 投手と野手の 2 枚持ち（Player#two_way_contract_required?）の通常契約。THBIG2026 で新たに二刀流になった 5 人に加え、2025 から両方を持っていた
+#      魔理沙・天子・飯綱丸も含む（Operator 2026-12-11「この２つはそうやっていいよ」。先に決めた「現行契約を残す」は撤回）
+# 専念契約（投手専念・野手専念）と救援契約は今のまま残し、一覧にも出さない（監督が最初の試合で選ぶ）。
 #
 # 書き方は付け替え（PmCardSwap）と同じ。TeamMembershipWriter を通す（コミッショナーとして。検査の違反は警告で通す）。
 #   - 日付は各チームのシーズンの現在日（DATE で上書き）・phase は pre_game。契約以外（カード・コスト除外・表示名）は今の値のまま
@@ -17,8 +15,6 @@ require "csv"
 #   - 1 人ずつ書く。止まった所属は理由を一覧に出して飛ばし、ほかは続ける
 # dry-run は同じ経路を 1 つのトランザクションで流して最後に巻き戻す。戻す（revert）は書いた変更記録を消して写しを作り直す
 class TwoWayContractSwitch
-  # THBIG2026 で新たに投手と野手の両方のカードを持つ（20.01 の二刀流選手になる）5 人。character_key（空白と末尾の括弧を除いた名前）
-  NEW_TWO_WAY_CHARACTER_KEYS = %w[古明地さとり 聖白蓮 宮出口瑞霊 玉造魅須丸 庭渡久侘歌].freeze
   TARGET_TYPE = "two_way_cost".freeze
 
   Row = Struct.new(
@@ -30,11 +26,10 @@ class TwoWayContractSwitch
   PLAN_HEADERS = %w[team_id team membership_id player_id player card_id from to status reason cost_before cost_after warnings change_ids date phase].freeze
   REVERT_HEADERS = %w[team_id membership_id player_id from_cost_type to_cost_type change_ids date phase].freeze
 
-  def initialize(team_ids: nil, membership_ids: nil, date: nil, character_keys: nil, commissioner: true)
+  def initialize(team_ids: nil, membership_ids: nil, date: nil, commissioner: true)
     @team_ids = Array(team_ids).presence&.map(&:to_i)
     @membership_ids = Array(membership_ids).presence&.map(&:to_i)
     @date = date&.to_date
-    @character_keys = Array(character_keys).presence || NEW_TWO_WAY_CHARACTER_KEYS
     @commissioner = commissioner
   end
 
@@ -157,7 +152,6 @@ class TwoWayContractSwitch
       team_id: team.id, team_name: team.name, membership_id: tm.id, player_id: player.id, player_name: player.name, player_card_id: card&.id,
       from_cost_type: from, to_cost_type: TARGET_TYPE, cost_before: tm.selected_cost_value(cost_list), warnings: [], change_ids: [], date: date, phase: phase
     )
-    return skip(row, "existing_two_way_player_keep_current_contract") if kind == :keep_current
 
     probe = TeamMembership.new(player: player, player_card: card, selected_cost_type: TARGET_TYPE)
     row.cost_after = probe.selected_cost_value(cost_list)
@@ -167,14 +161,14 @@ class TwoWayContractSwitch
     row
   end
 
-  # :switch（書く）・:keep_current（魔理沙相当。通常契約が残るので一覧に出すが書かない）・nil（対象外）
+  # :switch（書く）・nil（対象外）
   def classify(player, card, from_type)
     if player.auto_two_way_contract?(card)
       return from_type == TARGET_TYPE ? nil : :switch
     end
     return nil unless from_type == "normal_cost" && player.two_way_contract_required?(card)
 
-    @character_keys.include?(player.character_key) ? :switch : :keep_current
+    :switch
   end
 
   def skip(row, reason)

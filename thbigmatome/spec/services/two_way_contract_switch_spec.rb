@@ -4,7 +4,8 @@ require "stringio"
 
 # Test Basis: context/thbig-dugout-2027-contract-switch-design.md §6.5 と Operator の決定（2026-12-11）。
 #   - 対象: THBIG2026 で新たに二刀流になった 5 人の通常契約と、千亦・ハルヒ（PM 以外のカードで登録）の二刀流以外の契約
-#   - 魔理沙相当（2025 から両方を持つ扱い）は現行契約を残す。二刀流コストが空の行は書かずに一覧へ。ハチナイの二刀流選手は対象外
+#   - Operator の決定（2026-12-11）: 魔理沙・天子・飯綱丸（2025 から両方を持つ）の通常契約も二刀流へ書く。専念契約・救援は今のまま。
+#     二刀流コストが空の行は書かずに一覧へ。ハチナイの二刀流選手は対象外
 RSpec.describe TwoWayContractSwitch do
   let(:team) { create(:team) }
   let!(:season) { build_season_with_boundary(team) }
@@ -30,33 +31,43 @@ RSpec.describe TwoWayContractSwitch do
   end
 
   describe "対象の決め方" do
-    it "新たに二刀流になった 5 人の通常契約は二刀流へ書く（カードは今のまま）" do
-      tms = described_class::NEW_TWO_WAY_CHARACTER_KEYS.map { |key| new_two_way(key).first }
+    it "新たに二刀流になった 5 人と、2025 から両方を持つ 3 人の通常契約は二刀流へ書く（カードは今のまま）" do
+      names = %w[古明地さとり 聖白蓮 宮出口瑞霊 玉造魅須丸 庭渡久侘歌 霧雨魔理沙 比那名居天子 飯綱丸龍]
+      tms = names.map { |key| new_two_way(key).first }
       card_ids = tms.map(&:player_card_id)
 
       rows = run
 
       expect(rows.map(&:status)).to all(eq("applied"))
-      expect(rows.size).to eq(5)
+      expect(rows.size).to eq(8)
       tms.each { |tm| expect(contract_of(tm)).to eq("two_way_cost") }
       expect(tms.map { |tm| tm.reload.player_card_id }).to eq(card_ids)
     end
 
-    it "魔理沙相当（5 人の外の 2 枚持ちの通常契約）は書かず、現行契約を残す対象として一覧に出す" do
+    it "魔理沙相当（2025 から両方を持つ 2 枚持ち）の通常契約は二刀流へ書き、変更記録が残る" do
       tm, = new_two_way("霧雨 魔理沙")
 
       rows = run
 
-      expect(rows.sole).to have_attributes(membership_id: tm.id, status: "skip", reason: "existing_two_way_player_keep_current_contract")
-      expect(contract_of(tm)).to eq("normal_cost")
-      expect(TeamMembershipChange.where(team_membership_id: tm.id)).to be_empty
+      expect(rows.sole).to have_attributes(membership_id: tm.id, status: "applied", from_cost_type: "normal_cost", to_cost_type: "two_way_cost")
+      expect(contract_of(tm)).to eq("two_way_cost")
+      expect(TeamMembershipChange.where(team_membership_id: tm.id)).not_to be_empty
     end
 
-    it "魔理沙相当の通常以外の契約（投手専念・野手専念）は一覧にも出さず、そのまま" do
-      new_two_way("比那名居 天子", cost_type: "pitcher_only_cost")
-      new_two_way("飯綱丸 龍", cost_type: "fielder_only_cost")
+    it "魔理沙相当の専念契約（投手専念・野手専念）は一覧にも出さず、そのまま" do
+      tm1, = new_two_way("比那名居 天子", cost_type: "pitcher_only_cost")
+      tm2, = new_two_way("飯綱丸 龍", cost_type: "fielder_only_cost")
 
       expect(run).to be_empty
+      expect(contract_of(tm1)).to eq("pitcher_only_cost")
+      expect(contract_of(tm2)).to eq("fielder_only_cost")
+    end
+
+    it "魔理沙相当でも二刀流コストが空なら書かず two_way_cost_missing で一覧に出す" do
+      tm, = new_two_way("霧雨 魔理沙", two_way: nil)
+
+      expect(run.sole).to have_attributes(membership_id: tm.id, status: "skip", reason: "two_way_cost_missing")
+      expect(contract_of(tm)).to eq("normal_cost")
     end
 
     it "5 人でも、カードが 1 種類なら（2 枚持ちでないので）対象にしない" do

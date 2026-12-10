@@ -45,14 +45,13 @@ namespace :contract do
 
   desc <<~DESC
     二刀流選手の契約を二刀流契約へ一括で切り替える（各チームの現在日・試合前。カードは今のまま）。
-    対象: 天弓 千亦・涼宮 ハルヒ（PM 以外のカードで登録している行）の二刀流以外の契約と、THBIG2026 で新たに二刀流になった 5 人の通常契約。
-    魔理沙相当（2025 から両方を持つ扱い）の通常契約は書かず、現行契約を残す対象として一覧に出す。二刀流コストが空の行も書かず一覧に出す。
+    対象: 天弓 千亦・涼宮 ハルヒ（PM 以外のカードで登録している行）の二刀流以外の契約と、投手・野手の 2 枚持ち（魔理沙・天子・飯綱丸を含む）の通常契約。
+    専念契約・救援契約は今のまま残す。二刀流コストが空の行は書かず一覧に出す。
     既定は dry-run（同じ経路を流して巻き戻す。DB は変わらない）。
       bundle exec rake contract:switch_two_way
       OUT=/path/plan.csv bundle exec rake contract:switch_two_way
       APPLY=1 OUT=/path/plan.csv REVERT_OUT=/path/revert.csv bundle exec rake contract:switch_two_way   # 実行。戻し用 CSV（REVERT_OUT）が必須
     絞り込み（任意）: TEAM_IDS=1,2,3  MEMBERSHIP_IDS=10,11  DATE=YYYY-MM-DD（既定は各チームのシーズンの現在日）
-                     CHARACTER_KEYS=古明地さとり,聖白蓮,...（新たに二刀流になった選手の一覧を差し替える）
     戻す: bundle exec rake contract:revert_two_way   （REVERT_CSV=戻し用 CSV。APPLY=1 で実行、無ければ dry-run）
   DESC
   task switch_two_way: :environment do
@@ -60,7 +59,7 @@ namespace :contract do
     abort "APPLY=1 には REVERT_OUT=<戻し用 CSV のパス> が必要です（元の契約を残すため）" if apply && ENV["REVERT_OUT"].blank?
 
     rows = TwoWayContractSwitch.new(
-      team_ids: list.call("TEAM_IDS"), membership_ids: list.call("MEMBERSHIP_IDS"), date: ENV["DATE"].presence, character_keys: list.call("CHARACTER_KEYS")
+      team_ids: list.call("TEAM_IDS"), membership_ids: list.call("MEMBERSHIP_IDS"), date: ENV["DATE"].presence
     ).apply!(dry_run: !apply)
     File.open(ENV["REVERT_OUT"], "w") { |f| TwoWayContractSwitch.revert_csv(rows, f) } if apply
     File.open(ENV["OUT"], "w") { |f| TwoWayContractSwitch.plan_csv(rows, f) } if ENV["OUT"].present?

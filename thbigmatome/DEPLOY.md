@@ -147,6 +147,45 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 
 付け替えは画面の保存と同じ経路（TeamMembershipWriter）で、各チームのシーズンの現在日に contract の変更記録を足す。検査で止まった所属は理由つきで一覧に出して飛ばす。`/tmp/swap_*.csv` はコンテナの中なので、実行後に `docker compose cp` で取り出す。
 
+### 2-5. 2027 の契約の切り替え（コスト会議の裏）
+
+通常契約を契約として選べない時点（日程の行の rules_year が 2027）を今のチームの次の試合から始め、二刀流選手の契約を二刀流契約へ切り替える。設計は `context/thbig-dugout-2027-contract-switch-design.md` §6。次の順に流す。順を替えない。
+
+| 順 | 中身 | 理由 |
+|---|---|---|
+| 1 | THBIG2026 の取り込み | 9 人が投手と野手の両方のカードを持つ選手になる |
+| 2 | 新しいコスト表（seed） | 二刀流コストが入らないと、4 が書けない（空の行は書かず一覧に出す）。全員の通常コストの列は残す（2026 までの時点と、有効でないチームの通常契約が読む） |
+| 3 | `contract:stamp_rules_year`（日程の行の印） | 以後の検査と呼び名の境。各チームの現在日以降の行（null のものだけ）へ 2027 の印を付ける。DH 常時あり・オープナー +1 も同じ日から当たる |
+| 4 | `contract:switch_two_way`（二刀流選手の契約） | 5 の前に済ませる |
+| 5 | カードの付け替え 2025THBIG → THBIG2026（`cards:swap_to_current`） | 付け替えは契約を今の値のまま書く。4 より先に流すと、2 枚持ちの通常契約を 2027 の時点へ書くことになり、保存の検査で止まる |
+
+どれも dry-run が既定（同じ経路を流して巻き戻す。DB は変わらない）。`APPLY=1` には戻し用 CSV（`REVERT_OUT`）が必須。
+
+```bash
+# 3. 日程の行の印。dry-run → 実行（戻し用 CSV 必須）。絞る時は TEAM_IDS=1,2 / DATE=YYYY-MM-DD
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e OUT=/tmp/stamp_plan.csv rails bundle exec rake contract:stamp_rules_year < /dev/null
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e APPLY=1 -e REVERT_OUT=/tmp/stamp_revert.csv rails bundle exec rake contract:stamp_rules_year < /dev/null
+# 戻す（REVERT_CSV。dry-run が既定、APPLY=1 で実行）
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e REVERT_CSV=/tmp/stamp_revert.csv -e APPLY=1 rails bundle exec rake contract:revert_rules_year_stamp < /dev/null
+
+# 4. 二刀流選手の契約。dry-run → 実行（戻し用 CSV 必須）。絞る時は TEAM_IDS=1,2 / MEMBERSHIP_IDS=10,11 / DATE=YYYY-MM-DD
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e OUT=/tmp/two_way_plan.csv rails bundle exec rake contract:switch_two_way < /dev/null
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e APPLY=1 -e OUT=/tmp/two_way_plan.csv -e REVERT_OUT=/tmp/two_way_revert.csv rails bundle exec rake contract:switch_two_way < /dev/null
+# 戻す
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e REVERT_CSV=/tmp/two_way_revert.csv -e APPLY=1 rails bundle exec rake contract:revert_two_way < /dev/null
+```
+
+- 3 は各チームの現在日（次の試合日）以降の行だけに印を付ける。現在日より前の行・印以外の列（`designated_hitter_enabled` など）には触れない。会議の最中に結果を入れたチームは現在日が 1 試合先へ進むので、`DATE` でチームごとに指定できる
+- 4 の対象は、天弓 千亦・涼宮 ハルヒ（PM 以外のカードで登録している行）の二刀流以外の契約と、THBIG2026 で新たに二刀流になった 5 人（古明地 さとり・聖 白蓮・宮出口 瑞霊・玉造 魅須丸・庭渡 久侘歌）の通常契約。魔理沙・天子・飯綱丸は現行契約を残す（一覧に `existing_two_way_player_keep_current_contract` で出る。通常契約のまま残る行は、2027 の時点で画面に要確認の帯が出る）。二刀流コストが空の行は `two_way_cost_missing` で一覧に出して書かない。カードは今のまま（付け替えは 5）
+- 画面に出る呼び名は、2027 の時点で 投手契約・野手契約・中継ぎ契約・二刀流契約。カードが 1 種類の選手の通常契約は値を変えず、呼び名だけ投手契約・野手契約になる。ハチナイの二刀流選手の呼び名・選べる契約は今のまま
+- `/tmp/*.csv` はコンテナの中なので、実行後に `docker compose cp` で取り出す
+
 ---
 
 ## 3. アップデート手順

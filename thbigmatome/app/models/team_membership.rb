@@ -111,6 +111,27 @@ class TeamMembership < ApplicationRecord
     player_card&.is_relief_only || false
   end
 
+  # 契約の呼び名の種類（契約の切り替えの設計 §6.4）。値は pitcher / fielder / relief / two_way / normal。
+  # 通常契約を契約として選べる時点（legacy）の通常契約は normal のまま。選べない時点（2027）の通常契約は、登録しているカードで
+  # 投手契約か野手契約になる（カードが 1 種類の選手は選ぶ余地が無い）。カードが無ければ normal。
+  def contract_kind(rule_set)
+    case selected_cost_type
+    when "relief_only_cost" then :relief
+    when "two_way_cost" then :two_way
+    when "pitcher_only_cost" then :pitcher
+    when "fielder_only_cost" then :fielder
+    else
+      return :normal if rule_set.normal_contract || player_card.nil?
+
+      (player_card.card_type == "pitcher" || player_card.is_pitcher) ? :pitcher : :fielder
+    end
+  end
+
+  # 2027 の呼び名（投手契約・野手契約・中継ぎ契約・二刀流契約）で表すか。ハチナイの二刀流選手は今の選べる契約・呼び名のまま（Operator 2026-12-11）
+  def contract_named_2027?(rule_set)
+    !rule_set.normal_contract && !player&.hachinai_two_way?
+  end
+
   def roster_position
     return "pitcher" if pitching_role?
 

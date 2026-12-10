@@ -194,6 +194,11 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
     warnings = []
     warnings << "コスト上限を超過しています" if first_cost_limit && first_cost > first_cost_limit
     warnings << "外の世界枠が上限を超過しています" if outside_world_count > Team::OUTSIDE_WORLD_LIMIT
+    rule_set = rule_set_of(team)
+    unless rule_set.normal_contract
+      unselectable = memberships.count { |tm| !tm.player.contract_selectable_at?(rule_set, tm.selected_cost_type, tm.player_card) }
+      warnings << "選べない契約の選手がいます（#{unselectable}人）" if unselectable.positive?
+    end
 
     {
       team_id: team.id,
@@ -270,7 +275,7 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
             card&.handedness,
             player.series,
             is_outside_world ? "○" : "×",
-            translate_cost_type(tm.selected_cost_type),
+            translate_contract(tm, rule_set_of(team)),
             cost_value,
             translate_absence_type(absence_type),
             cooldown_until
@@ -300,11 +305,26 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
     }[value] || value
   end
 
+  # CSV の契約の呼び名。通常契約を選べない時点（2027）は 2027 の呼び名、それ以外は今の呼び名のまま（契約の切り替えの設計 §6.4）
+  CONTRACT_NAMES_2027 = { pitcher: "投手契約", fielder: "野手契約", relief: "中継ぎ契約", two_way: "二刀流契約", normal: "通常" }.freeze
+
+  def translate_contract(tm, rule_set)
+    return translate_cost_type(tm.selected_cost_type) unless tm.contract_named_2027?(rule_set)
+
+    CONTRACT_NAMES_2027.fetch(tm.contract_kind(rule_set))
+  end
+
+  # チームの現在日（シーズンが無ければ今日）の時点のルール
+  def rule_set_of(team)
+    @rule_sets ||= {}
+    @rule_sets[team.id] ||= team.season ? team.season.rule_set_on(current_date_of(team.season)) : RuleSet.for_year(nil)
+  end
+
   def translate_cost_type(value)
     {
       "normal_cost" => "通常", "relief_only_cost" => "リリーフ専",
       "pitcher_only_cost" => "投手専", "fielder_only_cost" => "野手専",
-      "dual_cost" => "二刀流"
+      "two_way_cost" => "二刀流", "dual_cost" => "二刀流"
     }[value] || value
   end
 

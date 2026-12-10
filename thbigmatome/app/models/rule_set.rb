@@ -3,13 +3,15 @@
 class RuleSet
   CONFIG_PATH = Rails.root.join("config/rule_sets.yml")
 
-  attr_reader :year, :dh_always, :field_cost_limit, :opener_surcharge
+  attr_reader :year, :dh_always, :field_cost_limit, :opener_surcharge, :normal_contract
 
-  def initialize(year:, dh_always:, field_cost_limit:, opener_surcharge:)
+  def initialize(year:, dh_always:, field_cost_limit:, opener_surcharge:, normal_contract:)
     @year = year
     @dh_always = dh_always
     @field_cost_limit = field_cost_limit
     @opener_surcharge = opener_surcharge
+    # 通常契約を契約として選べるか。2027 は false（4.01 に通常の名は無い。契約切り替えの設計 §6.1）
+    @normal_contract = normal_contract
     freeze
   end
 

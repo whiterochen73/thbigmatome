@@ -73,9 +73,12 @@ class TeamMembershipWriter
         elsif contract_differs?(point.fetch(tm.id), values)
           # 既存の所属は、カードを替える時だけカードの制限に当てる（現行外のカードを持ったまま、ほかの値を変えるのは通す）
           validate_card!(values) if point.fetch(tm.id).player_card_id != values[:player_card_id]
+          validate_contract!(values, date) if contract_or_card_changed?(point.fetch(tm.id), values)
           "contract"
         end
         next unless kind
+
+        validate_contract!(values, date) if kind == "join"
 
         ensure_initial_join!(before, tm, date) if kind == "contract"
         # カードが変わると疲労P が変わる（PitcherStarterFatigue はカードの先発疲労P を読む）。契約だけの変更では保存値は変わらない
@@ -121,9 +124,29 @@ class TeamMembershipWriter
 
   def load_state
     memberships = @team.all_team_memberships
-                       .preload(:season_rosters, :team_membership_changes, player: :cost_players, player_card: [ :card_set, :player_card_defenses ])
+                       .preload(:season_rosters, :team_membership_changes, player: [ :cost_players, { player_cards: :card_set } ], player_card: [ :card_set, :player_card_defenses ])
                        .to_a
     RosterState.new(@team, memberships: memberships)
+  end
+
+  def contract_or_card_changed?(entry, values)
+    entry.selected_cost_type != values[:selected_cost_type] || entry.player_card_id != values[:player_card_id]
+  end
+
+  # 通常契約を契約として選べない時点（2027）に、その時点で選べない契約を書く保存を止める（コミッショナーにも当てる。契約の切り替えの設計 §6.3）。
+  # 契約か登録カードを書く行だけを見る。ほかの選手だけを変えた保存や、表示名・コスト除外だけの変更は、残った契約があっても止めない
+  def validate_contract!(values, date)
+    rule_set = @season.rule_set_on(date)
+    return if rule_set.normal_contract
+
+    player = Player.includes(player_cards: :card_set).find_by(id: values[:player_id])
+    return if player.nil?
+
+    card = values[:player_card_id] && PlayerCard.includes(:card_set).find_by(id: values[:player_card_id])
+    return if player.contract_selectable_at?(rule_set, values[:selected_cost_type], card)
+
+    required = player.auto_two_way_contract?(card) ? "二刀流契約にする必要があります" : "通常契約を選べません。投手契約・野手契約・二刀流契約から選んでください"
+    reject_registration!("#{player.name}は#{date}の時点で#{required}。")
   end
 
   def contract_differs?(entry, values)

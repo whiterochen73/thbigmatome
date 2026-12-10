@@ -450,6 +450,10 @@ interface TeamPlayer extends Player {
   player_card_id?: number | null
   player_card_info?: PlayerCardInfo | null
   available_cost_types?: string[]
+  // 2027 の呼び名（投手契約・野手契約・中継ぎ契約・二刀流契約）で表すか。ハチナイの二刀流選手と 2026 までの時点は false（今の呼び名）
+  contract_named_2027?: boolean
+  // 通常契約（normal_cost）を 2027 の呼び名で何と呼ぶか（pitcher / fielder）。2027 の呼び名でない時は normal
+  normal_contract_kind?: string
 }
 
 interface TeamPlayersSaveResponse {
@@ -590,7 +594,8 @@ const headers = computed(() => [
   { title: t('teamMembers.headers.throws'), key: 'throws', minWidth: minW(64) },
   { title: t('teamMembers.headers.bats'), key: 'bats', minWidth: minW(64) },
   { title: 'カードver.', key: 'player_card_info', sortable: false, minWidth: minW(150) },
-  { title: t('teamMembers.headers.cost'), value: 'cost', minWidth: minW(130) },
+  // 契約の呼び名（投手契約 (10) など）が省略されないよう、広い画面でも最小幅を持たせる
+  { title: t('teamMembers.headers.cost'), value: 'cost', minWidth: 200 },
   {
     title: t('teamMembers.headers.costExcluded'),
     key: 'excluded_from_team_total',
@@ -795,7 +800,10 @@ const fetchTeamPlayers = async () => {
       const availableOptions = getAvailableCostTypes(player)
 
       // 1. Try to use the selected_cost_type from backend if it's valid and has a non-null cost
-      if (
+      if (player.contract_named_2027 && player.selected_cost_type) {
+        // 2027 の呼び名の時点は、保存してある契約をそのまま表示する（列が空でも通常へ置き換えない。置き換えると、保存した時に契約が書き換わる）
+        initialSelectedCostType = player.selected_cost_type as CostType
+      } else if (
         player.selected_cost_type &&
         availableOptions.some((opt) => {
           if (!costPlayerForSelectedList) return false
@@ -886,8 +894,23 @@ const fetchPlayerTypes = async () => {
 
 // --- Player & Cost Management ---
 
+// 契約の呼び名。2027 の呼び名の選手は 投手契約・野手契約・中継ぎ契約・二刀流契約（通常契約はカードで投手契約か野手契約）、それ以外は今の呼び名
+const costTypeLabel = (player: Player, type: CostType): string => {
+  const p = player as TeamPlayer
+  if (!p.contract_named_2027) return t('teamMembers.costTypes.' + type)
+
+  const kind = {
+    normal_cost: p.normal_contract_kind ?? 'normal',
+    relief_only_cost: 'relief',
+    pitcher_only_cost: 'pitcher',
+    fielder_only_cost: 'fielder',
+    two_way_cost: 'two_way',
+  }[type]
+  return t('teamMembers.contractNames2027.' + kind)
+}
+
 const getAvailableCostTypes = (player: Player) => {
-  const options: { value: CostType; text: string }[] = []
+  const options: { value: CostType; text: string; props?: { disabled: boolean } }[] = []
   const playerCardId = (player as TeamPlayer).player_card_id
   const costPlayerForSelectedList = findCostPlayer(
     player.cost_players,
@@ -900,7 +923,7 @@ const getAvailableCostTypes = (player: Player) => {
   const addOption = (type: CostType, cost: number | null | undefined) => {
     if (cost !== null && cost !== undefined) {
       if (!player.available_cost_types || player.available_cost_types.includes(type)) {
-        options.push({ value: type, text: `${t('teamMembers.costTypes.' + type)} (${cost})` })
+        options.push({ value: type, text: `${costTypeLabel(player, type)} (${cost})` })
       }
     }
   }
@@ -910,6 +933,21 @@ const getAvailableCostTypes = (player: Player) => {
   addOption('pitcher_only_cost', costPlayerForSelectedList.pitcher_only_cost)
   addOption('fielder_only_cost', costPlayerForSelectedList.fielder_only_cost)
   addOption('two_way_cost', costPlayerForSelectedList.two_way_cost)
+
+  // 2027 の呼び名の時点で、保存してある契約が選べる一覧に無い時（切り替え前の通常契約など）は、表示だけする（選び直せない項目として残す）
+  const stored = (player as TeamPlayer).selected_cost_type
+  if (
+    (player as TeamPlayer).contract_named_2027 &&
+    stored &&
+    !options.some((opt) => opt.value === stored)
+  ) {
+    const storedCost = (costPlayerForSelectedList as Record<CostType, number | null>)[stored]
+    options.push({
+      value: stored,
+      text: `${t('teamMembers.costTypes.' + stored)} (${storedCost ?? 0})`,
+      props: { disabled: true },
+    })
+  }
 
   return options
 }

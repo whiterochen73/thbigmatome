@@ -254,9 +254,14 @@ import { useSquadTextStore } from '@/stores/squadText'
 import { useLineupTemplate } from '@/composables/useLineupTemplate'
 import { useSquadTextGenerator } from '@/composables/useSquadTextGenerator'
 import type { RosterPlayer } from '@/types/rosterPlayer'
+import type { BiorhythmHit, BiorhythmRow } from '@/types/biorhythmDisplay'
 
 const props = defineProps<{
   teamId: number
+  // スタメンテキスト先頭に出す日程の試合日（シーズンの現在日）と、節気・バイオリズムの値（SeasonDetail のもの）
+  gameDate?: string | null
+  biorhythmCalendar?: BiorhythmRow[] | null
+  biorhythmHits?: Record<string, BiorhythmHit[]> | null
 }>()
 
 const store = useSquadTextStore()
@@ -269,7 +274,11 @@ const {
   init: initGenerator,
   saveAsGameLineup,
   fetchRosterChanges,
-} = useSquadTextGenerator(teamIdRef)
+} = useSquadTextGenerator(teamIdRef, {
+  gameDate: toRef(props, 'gameDate'),
+  biorhythmCalendar: toRef(props, 'biorhythmCalendar'),
+  biorhythmHits: toRef(props, 'biorhythmHits'),
+})
 
 const showTemplateSelect = ref(false)
 const selectedTemplateId = ref<number | null>(null)

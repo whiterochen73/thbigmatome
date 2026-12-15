@@ -29,7 +29,7 @@
         >
         <div v-if="currentBioDay" class="now-strip__bio" data-testid="now-biorhythm">
           <BiorhythmTerm :names="currentBioDay.names" />
-          <BiorhythmHits :hits="currentBioHits" show-squad />
+          <BiorhythmHits :hits="currentBioHits" />
         </div>
         <v-spacer />
         <v-btn
@@ -557,7 +557,7 @@
                 :team-id="teamId"
                 :game-date="season?.current_date"
                 :biorhythm-calendar="season?.biorhythm_calendar"
-                :biorhythm-hits="season?.biorhythm_hits"
+                :biorhythm-players="season?.biorhythm_players"
               />
             </v-tabs-window-item>
           </v-tabs-window>
@@ -592,7 +592,7 @@
           </div>
           <template v-if="selectedBioHits.length">
             <div class="text-caption text-medium-emphasis mt-2">{{ t('biorhythm.label') }}</div>
-            <BiorhythmHits :hits="selectedBioHits" show-squad />
+            <BiorhythmHits :hits="selectedBioHits" />
           </template>
         </div>
         <div v-if="selectedDay.schedule">
@@ -725,6 +725,7 @@ import BiorhythmTerm from '@/components/biorhythm/BiorhythmTerm.vue'
 import BiorhythmHits from '@/components/biorhythm/BiorhythmHits.vue'
 import {
   biorhythmDayOf,
+  biorhythmHitsOn,
   biorhythmStartMarks,
   formatBiorhythmPeriod,
 } from '@/components/biorhythm/biorhythm'
@@ -764,7 +765,9 @@ const bioRows = computed(() => season.value?.biorhythm_calendar ?? [])
 const dateKeyOf = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const currentBioDay = computed(() => biorhythmDayOf(bioRows.value, currentDateKey.value))
-const currentBioHits = computed(() => season.value?.biorhythm_hits?.[currentDateKey.value] ?? [])
+const currentBioHits = computed(() =>
+  biorhythmHitsOn(season.value?.biorhythm_players, currentBioDay.value),
+)
 // カレンダーのマスの印は、節気と土用の初日にだけ付ける
 const bioStartMarks = (date: Date) => biorhythmStartMarks(bioRows.value, dateKeyOf(date))
 
@@ -840,9 +843,7 @@ const selectedBioRows = computed(() =>
     : [],
 )
 const selectedBioHits = computed(() =>
-  selectedDay.value
-    ? (season.value?.biorhythm_hits?.[dateKeyOf(selectedDay.value.date)] ?? [])
-    : [],
+  biorhythmHitsOn(season.value?.biorhythm_players, selectedBioDay.value),
 )
 
 const openDayDetail = (day: CalendarDay) => {

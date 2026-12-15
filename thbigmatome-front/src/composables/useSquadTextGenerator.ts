@@ -2,8 +2,8 @@ import { ref, computed, type Ref } from 'vue'
 import axios from 'axios'
 import { useSquadTextStore } from '@/stores/squadText'
 import type { RosterPlayer } from '@/types/rosterPlayer'
-import type { BiorhythmHit, BiorhythmRow } from '@/types/biorhythmDisplay'
-import { biorhythmDayOf } from '@/components/biorhythm/biorhythm'
+import type { BiorhythmPlayer, BiorhythmRow } from '@/types/biorhythmDisplay'
+import { biorhythmDayOf, biorhythmHitsOn } from '@/components/biorhythm/biorhythm'
 
 interface RosterChange {
   type: 'promote' | 'demote'
@@ -104,12 +104,12 @@ interface PitcherPreGameState {
   is_injured: boolean
 }
 
-// 先頭の日付と節気・バイオリズムの行に使うシーズンの値（SeasonDetail の current_date / biorhythm_calendar / biorhythm_hits）。
+// 先頭の日付と節気・バイオリズムの行に使うシーズンの値（SeasonDetail の current_date / biorhythm_calendar / biorhythm_players）。
 // gameDate が無い時（シーズン未取得）は従来どおり実際の今日の日付だけを出す
 export interface SquadTextBiorhythmOptions {
   gameDate?: Ref<string | null | undefined>
   biorhythmCalendar?: Ref<BiorhythmRow[] | null | undefined>
-  biorhythmHits?: Ref<Record<string, BiorhythmHit[]> | null | undefined>
+  biorhythmPlayers?: Ref<BiorhythmPlayer[] | null | undefined>
 }
 
 export function useSquadTextGenerator(
@@ -201,16 +201,17 @@ export function useSquadTextGenerator(
     return `${y}/${m}/${d}`
   }
 
-  // 先頭: 日程の試合日（シーズンの現在日）+ 節気名。その日 1 軍のバイオリズム該当選手がいる時だけ次の行を足す（21.01）。
+  // 先頭: 日程の試合日（シーズンの現在日）+ 節気名。その日に当たるバイオリズムの選手（カードの全員）がいる時だけ次の行を足す（21.01）。
   // 日付は文字列のまま扱う（Date に直すと時差で 1 日ずれる）
   const headerText = computed(() => {
     const dateKey = options.gameDate?.value?.slice(0, 10)
     if (!dateKey) return formatDate(new Date())
     const day = biorhythmDayOf(options.biorhythmCalendar?.value, dateKey)
     const first = dateKey.replace(/-/g, '/') + (day ? ` ${day.label}` : '')
-    const names = (options.biorhythmHits?.value?.[dateKey] ?? [])
-      .filter((h) => h.first)
-      .map((h) => h.player_name)
+    // 版で食い違う選手は別の行だが、名前は 1 回だけ並べる
+    const names = [
+      ...new Set(biorhythmHitsOn(options.biorhythmPlayers?.value, day).map((h) => h.player_name)),
+    ]
     if (names.length === 0) return first
     const label =
       settings.value.section_header_format === 'bracket' ? '【バイオリズム】' : 'バイオリズム：'

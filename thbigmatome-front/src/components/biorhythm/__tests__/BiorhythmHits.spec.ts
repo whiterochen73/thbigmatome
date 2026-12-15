@@ -7,20 +7,18 @@ import { createI18n } from 'vue-i18n'
 import ja from '@/locales/ja.json'
 import BiorhythmHits from '../BiorhythmHits.vue'
 import BiorhythmTerm from '../BiorhythmTerm.vue'
-import type { BiorhythmHit } from '@/types/biorhythmDisplay'
+import type { BiorhythmPlayer } from '@/types/biorhythmDisplay'
 
 // Test Basis: context/thbig-dugout-biorhythm-display-design.md §5.4（該当選手がいない日は選手の欄そのものを出さない）・§5.3（効果の文言のまま。有利・不利の印や説明は出さない）・
-//   裁定 AMB-39（リリーホワイトとリリーブラックは別々に出す）・§5.4 UI-3（1 軍かどうかの印）
+//   裁定 AMB-39（リリーホワイトとリリーブラックは別々に出す）・§7 冒頭（2026-12-15 Operator: 該当はカードの全員・1 軍 2 軍の印は無い・既定の効果は出さない）
 const i18n = createI18n({ legacy: false, locale: 'ja', messages: { ja } })
 const plugins = [createVuetify({ components, directives }), i18n]
 
-const hit = (id: number, name: string, effect: string, first = true): BiorhythmHit => ({
-  team_membership_id: id,
+const hit = (id: number, name: string, effect: string | null): BiorhythmPlayer => ({
   player_id: id,
   player_name: name,
-  card_id: id,
+  terms: ['清明'],
   effect,
-  first,
 })
 
 describe('BiorhythmHits', () => {
@@ -40,7 +38,7 @@ describe('BiorhythmHits', () => {
   it('選手名と効果を 1 人 1 項目で出す。リリーホワイトとリリーブラックは別々', () => {
     const w = mount(BiorhythmHits, {
       props: {
-        hits: [hit(1, 'リリーホワイト', '1の球'), hit(2, 'リリーブラック', '1の球')],
+        hits: [hit(1, 'リリーホワイト', null), hit(2, 'リリーブラック', null)],
       },
       global: { plugins },
     })
@@ -59,23 +57,31 @@ describe('BiorhythmHits', () => {
     expect(w.text()).not.toMatch(/有利|不利|被弾|21\.0/)
   })
 
-  it('並びは 1 軍が先。showSquad の時は 1 軍・2 軍の印を付け、無ければ印を出さない', () => {
-    const hits = [hit(1, '二軍の人', '1の球', false), hit(2, '一軍の人', '5の球', true)]
-    const withSquad = mount(BiorhythmHits, {
-      props: { hits, showSquad: true },
+  it('効果が無い選手は名前だけ。「1の球」「5の球」は出さない', () => {
+    const w = mount(BiorhythmHits, {
+      props: { hits: [hit(1, 'リリーホワイト', null), hit(2, 'チルノ', 'ホームラン(HR9)')] },
       global: { plugins },
     })
-    const names = withSquad
-      .findAll('[data-testid="bio-hit"]')
-      .map((e) => e.find('[data-testid="bio-name"]').text())
-    expect(names).toEqual(['一軍の人', '二軍の人'])
-    expect(withSquad.findAll('[data-testid="bio-squad"]').map((e) => e.text())).toEqual([
-      '1軍',
-      '2軍',
-    ])
+    const items = w.findAll('[data-testid="bio-hit"]')
+    expect(items[0].find('[data-testid="bio-effect"]').exists()).toBe(false)
+    expect(items[1].find('[data-testid="bio-effect"]').text()).toBe('ホームラン(HR9)')
+    expect(w.text()).not.toMatch(/1の球|5の球/)
+  })
 
-    const plain = mount(BiorhythmHits, { props: { hits }, global: { plugins } })
-    expect(plain.find('[data-testid="bio-squad"]').exists()).toBe(false)
+  it('並びは渡された順のまま。1 軍・2 軍の印は出さない。同じ選手の版違いの行も別々に出る', () => {
+    const w = mount(BiorhythmHits, {
+      props: {
+        hits: [hit(2, 'ラルバ', 'ホームラン'), hit(1, 'チルノ', null), hit(2, 'ラルバ', '2H9a')],
+      },
+      global: { plugins },
+    })
+    const items = w.findAll('[data-testid="bio-hit"]')
+    expect(items.map((e) => e.find('[data-testid="bio-name"]').text())).toEqual([
+      'ラルバ',
+      'チルノ',
+      'ラルバ',
+    ])
+    expect(w.find('[data-testid="bio-squad"]').exists()).toBe(false)
   })
 })
 

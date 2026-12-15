@@ -6,14 +6,13 @@ export interface BiorhythmRow {
   end_date: string
 }
 
-// 自チームの該当選手 1 件。effect は結果の文言（カードの記載のまま。無ければ野手「1の球」・投手「5の球」）
-export interface BiorhythmHit {
-  team_membership_id: number
+// バイオリズムを持つ選手の 1 行（API: SeasonDetail.biorhythm_players / 試合日ページの hits）。所属・軍は無い。
+// terms はカードの節気名の並び（「春夏秋の土用」は 3 つに展開済み）。effect は結果の記載のあるカードだけ（無ければ null。既定の 1 の球・5 の球は出さない）
+export interface BiorhythmPlayer {
   player_id: number
   player_name: string
-  card_id: number
+  terms: string[]
   effect: string | null
-  first: boolean
 }
 
 // 試合日ページの応答（GET /game/:id の biorhythm）。表の範囲外の日は null
@@ -21,5 +20,5 @@ export interface BiorhythmDayPayload {
   sekki: { name: string; start_date: string; end_date: string } | null
   doyo: { name: string; start_date: string; end_date: string } | null
   names: string[]
-  hits: BiorhythmHit[]
+  hits: BiorhythmPlayer[]
 }

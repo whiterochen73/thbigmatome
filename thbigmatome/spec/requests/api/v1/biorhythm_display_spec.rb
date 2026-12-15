@@ -1,9 +1,9 @@
 require "rails_helper"
 
-# Test Basis: context/thbig-dugout-biorhythm-display-design.md（承認 2026-12-15）§5.4 末尾「データの渡し方」・§6 段 2
-#   INV-B03 判定の日付は自チームの season_schedules.date / INV-B04 カードの節気名と日の名前の一致 / INV-B05 表の範囲外は「節気なし」（欄を出さない）/
-#   §5.4 該当選手がいない日は選手の欄を出さない・土用と重なる日は節気と土用を並べる / 裁定 AMB-38（結果の記載が無ければ野手 1 の球・投手 5 の球）/
-#   裁定 AMB-39（リリーホワイトとリリーブラックは別カードのまま）/ §5.3 隠岐奈の効果は「ホームラン」の文言のまま
+# Test Basis: context/thbig-dugout-biorhythm-display-design.md §7 冒頭「画面を見た後の見直し（2026-12-15 Operator）」（cmd_2023）
+#   範囲は「カードの全員」（チームの所属・1 軍 2 軍を問わない。版で重なる選手は 1 人にまとめる）/ 効果は結果の記載があるカードだけ（既定の 1 の球・5 の球は出さない）
+#   INV-B03 判定の日付は見ているチームの season_schedules.date / INV-B04 カードの節気名と日の名前の一致 / INV-B05 表の範囲外は「節気なし」（欄を出さない）/
+#   §5.4 土用と重なる日は節気と土用を並べる / 裁定 AMB-39（リリーホワイトとリリーブラックは別の選手のまま）/ §5.3 隠岐奈の効果は「ホームラン」の文言のまま
 RSpec.describe "バイオリズムの表示用データ", type: :request do
   include_context "authenticated user"
 
@@ -21,30 +21,18 @@ RSpec.describe "バイオリズムの表示用データ", type: :request do
     bio("春の土用", "doyo", 2026, "2026-04-17", "2026-05-04")
   end
 
-  def card_member(team, name, period, type: "batter", effect: nil, first_since: nil)
-    player = create(:player, name: name)
-    card = create(:player_card, player: player, card_type: type, biorhythm_period: period, biorhythm_effect: effect)
-    create(:team_membership, team: team, player: player, player_card: card, first_since: first_since)
+  # カードを持つ選手を作る（チームへの所属は付けない。所属は表示に関係しない）
+  def card_player(name, period, type: "batter", effect: nil, player: nil, card_set: nil)
+    player ||= create(:player, name: name)
+    attrs = { player: player, card_type: type, biorhythm_period: period, biorhythm_effect: effect }
+    attrs[:card_set] = card_set if card_set
+    create(:player_card, **attrs)
   end
-
-  # 契約変更・放出・途中加入（team_membership_changes）を持つ所属。changes は [[種別, 日付, カード], ...]。
-  # 所属の「今のカード」は current_card。履歴の読み（その日のカード・その日の在籍）を確かめるための道具
-  def history_member(team, name, current_card:, changes:, first: true)
-    player = create(:player, name: name)
-    tm = create(:team_membership, team: team, player: player, player_card: current_card)
-    changes.each do |kind, date, card|
-      create(:team_membership_change, team_membership: tm, season: season, kind: kind, effective_on: Date.parse(date), player_card: card)
-    end
-    create(:season_roster, season: season, team_membership: tm, squad: "first", registered_on: Date.parse("2016-04-01"), phase: "pre_game") if first
-    tm
-  end
-
-  def bio_card(period, name: "カード") = create(:player_card, player: create(:player, name: name), biorhythm_period: period)
 
   let(:team) { create(:team, user: user) }
   let(:season) { create(:season, team: team, current_date: Date.new(2016, 4, 4)) }
 
-  before { season } # first_since がチームのシーズンを要る
+  before { season }
 
   def schedule_on(date, season: self.season) = create(:season_schedule, season: season, date: date)
 
@@ -54,6 +42,9 @@ RSpec.describe "バイオリズムの表示用データ", type: :request do
       expect(response).to have_http_status(:ok)
       response.parsed_body
     end
+
+    def players = season_json["biorhythm_players"]
+    def names = players.map { |p| p["player_name"] }
 
     it "日程の範囲に当たる暦の行（名前・種別・期間）を返す。別の暦の行・範囲外の行は入れない" do
       schedule_on("2016-04-04")
@@ -77,144 +68,102 @@ RSpec.describe "バイオリズムの表示用データ", type: :request do
       )
     end
 
-    it "表の範囲外の日だけの日程は、暦の行も該当も空（近い行で埋めない）" do
-      schedule_on("2016-09-01")
-      card_member(team, "リリーホワイト", "春分・清明")
-
-      json = season_json
-
-      expect(json["biorhythm_calendar"]).to eq([])
-      expect(json["biorhythm_hits"]).to eq({})
-    end
-
-    it "節気の初日と、その前日: 前日は表の範囲外で該当が出ず、初日から出る。終わりの日までは出て、次の日は出ない" do
-      %w[2016-04-03 2016-04-04 2016-04-20 2016-04-21].each { |d| schedule_on(d) }
-      card_member(team, "リリーホワイト", "春分・清明")
-
-      hits = season_json["biorhythm_hits"]
-
-      expect(hits.keys).to contain_exactly("2016-04-04", "2016-04-20")
-      expect(hits["2016-04-04"].map { |h| h["player_name"] }).to eq([ "リリーホワイト" ])
-    end
-
-    it "土用と重なる日は、節気の選手と土用の選手の両方が出る" do
-      schedule_on("2016-04-18")
-      card_member(team, "リリーホワイト", "春分・清明")
-      card_member(team, "摩多羅 隠岐奈", "春夏秋の土用", type: "pitcher", effect: "ホームラン")
-      card_member(team, "幽々子", "穀雨・立夏")
-
-      names = season_json["biorhythm_hits"]["2016-04-18"].map { |h| h["player_name"] }
-
-      expect(names).to contain_exactly("リリーホワイト", "摩多羅 隠岐奈")
-    end
-
-    it "該当選手が 0 人の日は、暦の行はあっても該当のキー自体が無い（欄を出さない）" do
+    it "日ごとの該当（biorhythm_hits）はもう返さない" do
       schedule_on("2016-04-04")
-      card_member(team, "幽々子", "穀雨・立夏")
-      card_member(team, "記載なし", nil)
+      card_player("リリーホワイト", "春分・清明")
 
-      json = season_json
-
-      expect(json["biorhythm_calendar"]).not_to be_empty
-      expect(json["biorhythm_hits"]).to eq({})
+      expect(season_json).not_to have_key("biorhythm_hits")
     end
 
-    it "1 軍と 2 軍が混ざる日は、1 軍の選手が先に並び、first で区別する。昇格の前の日は 2 軍として出る" do
+    it "どのチームにも所属していない選手・別のチームの選手・自チームの 2 軍の選手も、同じ形で一覧に入る（所属も軍も見ない）" do
       schedule_on("2016-04-04")
-      schedule_on("2016-04-10")
-      card_member(team, "二軍の人", "春分・清明")
-      card_member(team, "一軍の人", "春分・清明", first_since: Date.new(2016, 4, 10))
+      card_player("所属なし", "春分・清明")
+      other = create(:team)
+      p2 = create(:player, name: "相手の選手")
+      c2 = card_player("x", "春分・清明", player: p2)
+      create(:team_membership, team: other, player: p2, player_card: c2)
+      p3 = create(:player, name: "二軍の人")
+      c3 = card_player("x", "春分・清明", player: p3)
+      create(:team_membership, team: team, player: p3, player_card: c3)
 
-      hits = season_json["biorhythm_hits"]
-
-      expect(hits["2016-04-04"].map { |h| [ h["player_name"], h["first"] ] }).to contain_exactly([ "二軍の人", false ], [ "一軍の人", false ])
-      expect(hits["2016-04-10"].map { |h| [ h["player_name"], h["first"] ] }).to eq([ [ "一軍の人", true ], [ "二軍の人", false ] ])
+      expect(names).to contain_exactly("所属なし", "相手の選手", "二軍の人")
+      expect(players.first.keys).to contain_exactly("player_id", "player_name", "terms", "effect")
     end
 
-    it "効果: 結果の記載があればその文言、無ければ野手は「1の球」・投手は「5の球」。隠岐奈は「ホームラン」のまま" do
-      schedule_on("2016-04-18")
-      card_member(team, "野手", "清明")
-      card_member(team, "投手", "清明", type: "pitcher")
-      card_member(team, "摩多羅 隠岐奈", "春夏秋の土用", type: "pitcher", effect: "ホームラン")
+    it "節気名の並び（terms）は「・」区切りの記載を展開した名前で、「春夏秋の土用」は 3 つの土用になる" do
+      card_player("リリーホワイト", "春分・清明")
+      card_player("摩多羅 隠岐奈", "春夏秋の土用", type: "pitcher", effect: "ホームラン")
 
-      effects = season_json["biorhythm_hits"]["2016-04-18"].to_h { |h| [ h["player_name"], h["effect"] ] }
+      by_name = players.to_h { |p| [ p["player_name"], p ] }
 
-      expect(effects).to eq("野手" => "1の球", "投手" => "5の球", "摩多羅 隠岐奈" => "ホームラン")
+      expect(by_name["リリーホワイト"]["terms"]).to eq(%w[春分 清明])
+      expect(by_name["摩多羅 隠岐奈"]["terms"]).to eq(%w[春の土用 夏の土用 秋の土用])
+    end
+
+    it "効果は結果の記載があるカードだけ出し、記載の無いカード（野手の 1 の球・投手の 5 の球）は null" do
+      card_player("野手", "清明")
+      card_player("投手", "清明", type: "pitcher")
+      card_player("摩多羅 隠岐奈", "春夏秋の土用", type: "pitcher", effect: "ホームラン")
+      card_player("空文字", "清明", effect: "")
+
+      effects = players.to_h { |p| [ p["player_name"], p["effect"] ] }
+
+      expect(effects).to eq("野手" => nil, "投手" => nil, "摩多羅 隠岐奈" => "ホームラン", "空文字" => nil)
+      expect(players.map { |p| p["effect"] }.compact).not_to include("1の球", "5の球")
+    end
+
+    it "同じ選手が複数の版のカードを持ち、節気と効果が同じなら 1 人にまとめる" do
+      chirno = create(:player, name: "チルノ")
+      %w[A B C D].each { |s| card_player("x", "春分・清明", player: chirno, card_set: create(:card_set, name: "版#{s}"), effect: "ホームラン") }
+
+      expect(players.size).to eq(1)
+      expect(players.first).to include("player_name" => "チルノ", "terms" => %w[春分 清明], "effect" => "ホームラン")
+    end
+
+    it "版で節気か効果が食い違う選手は、版ごとに別の行で出す（黙ってどれかを選ばない）" do
+      chirno = create(:player, name: "チルノ")
+      card_player("x", "春分・清明", player: chirno, card_set: create(:card_set), effect: "ホームラン")
+      card_player("x", "春分・清明", player: chirno, card_set: create(:card_set), effect: "2H9a")
+      card_player("x", "穀雨", player: chirno, card_set: create(:card_set), effect: "ホームラン")
+
+      expect(players.map { |p| [ p["terms"], p["effect"] ] }).to contain_exactly(
+        [ %w[春分 清明], "ホームラン" ], [ %w[春分 清明], "2H9a" ], [ %w[穀雨], "ホームラン" ]
+      )
+      expect(players.map { |p| p["player_id"] }.uniq).to eq([ chirno.id ])
     end
 
     it "リリーホワイトとリリーブラックは別々の行で出る（AMB-39。まとめない）" do
-      schedule_on("2016-04-04")
-      card_member(team, "リリーホワイト", "春分・清明")
-      card_member(team, "リリーブラック", "春分・清明")
-
-      names = season_json["biorhythm_hits"]["2016-04-04"].map { |h| h["player_name"] }
+      card_player("リリーホワイト", "春分・清明")
+      card_player("リリーブラック", "春分・清明")
 
       expect(names).to contain_exactly("リリーホワイト", "リリーブラック")
     end
 
-    it "判定は自チームの日程の日付で行う: 新日程のチームでは 4/20 は穀雨の日で、清明の選手は当たらない" do
-      schedule_on("2026-04-19")
-      schedule_on("2026-04-20")
-      card_member(team, "リリーホワイト", "春分・清明")
-
-      hits = season_json["biorhythm_hits"]
-
-      expect(hits.keys).to eq([ "2026-04-19" ])
-    end
-
-    it "読めない記載のカードがあっても落ちず、その選手は出さない（ほかの選手は出る）" do
-      schedule_on("2016-04-04")
-      card_member(team, "読めない", "春分・謎の節気")
-      card_member(team, "リリーホワイト", "春分・清明")
-
-      names = season_json["biorhythm_hits"]["2016-04-04"].map { |h| h["player_name"] }
+    it "記載なし・読めない記載のカードは一覧に入れない（落ちない。ほかの選手は出る）" do
+      card_player("記載なし", nil)
+      card_player("空白", "  ")
+      card_player("読めない", "春分・謎の節気")
+      card_player("リリーホワイト", "春分・清明")
 
       expect(names).to eq([ "リリーホワイト" ])
     end
 
-    it "相手チームの選手は出さない" do
-      schedule_on("2016-04-04")
-      other = create(:team)
-      card_member(other, "相手の選手", "春分・清明")
+    it "並びは card_seq の小さい順（card_seq の無いカードは後ろ・同じなら id 順）。版をまとめた行は最初のカードの位置" do
+      late = create(:player, name: "後")
+      card_player("x", "清明", player: late, card_set: create(:card_set)).update!(card_seq: 900)
+      early = create(:player, name: "先")
+      card_player("x", "清明", player: early).update!(card_seq: 5)
+      card_player("x", "清明", player: late, card_set: create(:card_set)).update!(card_seq: 3)
+      card_player("番号なし", "清明")
 
-      expect(season_json["biorhythm_hits"]).to eq({})
+      expect(names).to eq(%w[後 先 番号なし])
     end
 
-    # 所属の履歴（契約変更・放出・途中加入）を日ごとに読む。境界日は前日と当日の両方を確かめる
-    describe "所属の履歴" do
-      before { %w[2016-04-07 2016-04-08 2016-04-09 2016-04-10 2016-04-11 2016-04-12].each { |d| schedule_on(d) } }
+    it "日程が無くても一覧は返る（日ごとの引きは画面が暦の行と突き合わせる）" do
+      card_player("リリーホワイト", "春分・清明")
 
-      def hit_dates = season_json["biorhythm_hits"].select { |_, v| v.any? { |h| h["player_name"] == "履歴の人" } }.keys
-
-      it "4/10 の契約変更で記載ありのカード → 記載なしのカード: 4/9 まで該当、4/10 から該当なし（その日のカードで判定する）" do
-        a = bio_card("春分・清明", name: "旧カード")
-        b = bio_card(nil, name: "新カード")
-        history_member(team, "履歴の人", current_card: b, changes: [ [ "join", "2016-04-01", a ], [ "contract", "2016-04-10", b ] ])
-
-        expect(hit_dates).to eq(%w[2016-04-07 2016-04-08 2016-04-09])
-      end
-
-      it "逆向き（記載なし → 記載あり）: 4/9 まで該当なし、4/10 から該当。今のカードが記載ありでも過去の日には出ない" do
-        a = bio_card(nil, name: "旧カード")
-        b = bio_card("春分・清明", name: "新カード")
-        history_member(team, "履歴の人", current_card: b, changes: [ [ "join", "2016-04-01", a ], [ "contract", "2016-04-10", b ] ])
-
-        expect(hit_dates).to eq(%w[2016-04-10 2016-04-11 2016-04-12])
-      end
-
-      it "4/12 の放出: 4/11 まで該当、4/12 から該当なし（在籍していない日は出さない）" do
-        a = bio_card("春分・清明")
-        history_member(team, "履歴の人", current_card: a, changes: [ [ "join", "2016-04-01", a ], [ "release", "2016-04-12", a ] ])
-
-        expect(hit_dates).to eq(%w[2016-04-07 2016-04-08 2016-04-09 2016-04-10 2016-04-11])
-      end
-
-      it "4/8 の途中加入: 4/7 は該当なし、4/8 から該当" do
-        a = bio_card("春分・清明")
-        history_member(team, "履歴の人", current_card: a, changes: [ [ "join", "2016-04-08", a ] ])
-
-        expect(hit_dates).to eq(%w[2016-04-08 2016-04-09 2016-04-10 2016-04-11 2016-04-12])
-      end
+      expect(season_json["biorhythm_calendar"]).to eq([])
+      expect(names).to eq([ "リリーホワイト" ])
     end
   end
 
@@ -225,7 +174,9 @@ RSpec.describe "バイオリズムの表示用データ", type: :request do
       response.parsed_body
     end
 
-    it "節気だけの日: 名前と期間を返し、土用は nil" do
+    def hit_names(date) = game_json(schedule_on(date))["biorhythm"]["hits"].map { |h| h["player_name"] }
+
+    it "節気だけの日: 名前と期間を返し、土用は nil。該当が 0 人なら hits は空" do
       json = game_json(schedule_on("2016-04-10"))["biorhythm"]
 
       expect(json["sekki"]).to eq("name" => "清明", "start_date" => "2016-04-04", "end_date" => "2016-04-20")
@@ -234,80 +185,100 @@ RSpec.describe "バイオリズムの表示用データ", type: :request do
       expect(json["hits"]).to eq([])
     end
 
-    it "土用と重なる日: 節気と土用を並べ、両方の該当選手を 1 軍だけ返す（2 軍は含めない）" do
-      card_member(team, "リリーホワイト", "春分・清明", first_since: Date.new(2016, 4, 1))
-      card_member(team, "摩多羅 隠岐奈", "春夏秋の土用", type: "pitcher", effect: "ホームラン", first_since: Date.new(2016, 4, 1))
-      card_member(team, "二軍の人", "春分・清明")
+    it "土用と重なる日: 節気と土用を並べ、両方の該当選手を全員返す（所属なし・別のチーム・2 軍も）。形は player_id・player_name・terms・effect" do
+      card_player("リリーホワイト", "春分・清明")
+      card_player("摩多羅 隠岐奈", "春夏秋の土用", type: "pitcher", effect: "ホームラン")
+      other = create(:team)
+      p2 = create(:player, name: "相手の選手")
+      c2 = card_player("x", "春分・清明", player: p2)
+      create(:team_membership, team: other, player: p2, player_card: c2)
+      p3 = create(:player, name: "二軍の人")
+      c3 = card_player("x", "春分・清明", player: p3)
+      create(:team_membership, team: team, player: p3, player_card: c3)
+      card_player("穀雨の人", "穀雨")
 
       json = game_json(schedule_on("2016-04-18"))["biorhythm"]
 
       expect(json["names"]).to eq([ "清明", "春の土用" ])
       expect(json["doyo"]).to eq("name" => "春の土用", "start_date" => "2016-04-17", "end_date" => "2016-05-04")
       expect(json["hits"]).to contain_exactly(
-        a_hash_including("player_name" => "リリーホワイト", "effect" => "1の球", "first" => true),
-        a_hash_including("player_name" => "摩多羅 隠岐奈", "effect" => "ホームラン", "first" => true)
+        a_hash_including("player_name" => "リリーホワイト", "effect" => nil),
+        a_hash_including("player_name" => "摩多羅 隠岐奈", "effect" => "ホームラン"),
+        a_hash_including("player_name" => "相手の選手"),
+        a_hash_including("player_name" => "二軍の人")
       )
-      expect(json["hits"].first.keys).to include("team_membership_id", "player_id", "card_id")
+      expect(json["hits"].first.keys).to contain_exactly("player_id", "player_name", "terms", "effect")
     end
 
-    it "節気の初日の前日は表の範囲外で biorhythm が nil、初日は出る" do
+    it "記載の無いカードは effect が null（1 の球・5 の球を出さない）" do
+      card_player("野手", "清明")
+      card_player("投手", "清明", type: "pitcher")
+
+      hits = game_json(schedule_on("2016-04-10"))["biorhythm"]["hits"]
+
+      expect(hits.map { |h| h["effect"] }).to eq([ nil, nil ])
+    end
+
+    it "版が複数ある選手は 1 人。版で効果が食い違う選手は版ごとに出る" do
+      a = create(:player, name: "チルノ")
+      2.times { card_player("x", "春分・清明", player: a, card_set: create(:card_set), effect: "ホームラン") }
+      b = create(:player, name: "ラルバ")
+      card_player("x", "春分・清明", player: b, card_set: create(:card_set), effect: "ホームラン")
+      card_player("x", "春分・清明", player: b, card_set: create(:card_set), effect: "2H9a")
+
+      hits = game_json(schedule_on("2016-04-10"))["biorhythm"]["hits"]
+
+      expect(hits.map { |h| [ h["player_name"], h["effect"] ] }).to contain_exactly(
+        [ "チルノ", "ホームラン" ], [ "ラルバ", "ホームラン" ], [ "ラルバ", "2H9a" ]
+      )
+    end
+
+    it "リリーホワイトとリリーブラックは別々に出る（AMB-39）" do
+      card_player("リリーホワイト", "春分・清明")
+      card_player("リリーブラック", "春分・清明")
+
+      expect(hit_names("2016-04-10")).to contain_exactly("リリーホワイト", "リリーブラック")
+    end
+
+    it "読めない記載のカードは出さない（落ちない）" do
+      card_player("読めない", "春分・謎の節気")
+      card_player("リリーホワイト", "春分・清明")
+
+      expect(hit_names("2016-04-10")).to eq([ "リリーホワイト" ])
+    end
+
+    it "節気の初日の前日は表の範囲外で biorhythm が nil、初日は出る。終わりの日までは出て、次の日は別の節気" do
+      card_player("リリーホワイト", "春分・清明")
+
       expect(game_json(schedule_on("2016-04-03"))["biorhythm"]).to be_nil
-      expect(game_json(schedule_on("2016-04-04"))["biorhythm"]["names"]).to eq([ "清明" ])
+      expect(game_json(schedule_on("2016-04-04"))["biorhythm"]["hits"].map { |h| h["player_name"] }).to eq([ "リリーホワイト" ])
+      expect(hit_names("2016-04-20")).to eq([ "リリーホワイト" ])
+      expect(hit_names("2016-04-21")).to eq([])
     end
 
-    it "新日程のチームの 4/20 は穀雨（旧日程では清明）。リリーは当たらない" do
-      card_member(team, "リリーホワイト", "春分・清明", first_since: Date.new(2026, 4, 1))
-      schedule = schedule_on("2026-04-20")
+    it "表の範囲外の日（表に無い 9 月）は nil" do
+      card_player("リリーホワイト", "春分・清明")
 
-      json = game_json(schedule)["biorhythm"]
+      expect(game_json(schedule_on("2016-09-01"))["biorhythm"]).to be_nil
+    end
+
+    it "新日程のチームの 4/20 は穀雨（旧日程では清明）。清明のリリーは当たらず、穀雨の選手が当たる" do
+      card_player("リリーホワイト", "春分・清明")
+      card_player("穀雨の人", "穀雨")
+
+      json = game_json(schedule_on("2026-04-20"))["biorhythm"]
 
       expect(json["names"]).to eq([ "穀雨", "春の土用" ])
-      expect(json["hits"]).to eq([])
+      expect(json["hits"].map { |h| h["player_name"] }).to eq([ "穀雨の人" ])
     end
 
-    it "昇格の前の日は 2 軍なので、試合日ページの該当に出ない" do
-      card_member(team, "リリーホワイト", "春分・清明", first_since: Date.new(2016, 4, 10))
+    it "日付は試合日ページの日程（見ているチーム）の日付で引く" do
+      card_player("リリーホワイト", "春分・清明")
+      other_team = create(:team)
+      other_season = create(:season, team: other_team, current_date: Date.new(2026, 4, 20))
+      create(:season_schedule, season: other_season, date: "2026-04-20")
 
-      expect(game_json(schedule_on("2016-04-09"))["biorhythm"]["hits"]).to eq([])
-      expect(game_json(schedule_on("2016-04-10"))["biorhythm"]["hits"].map { |h| h["player_name"] }).to eq([ "リリーホワイト" ])
-    end
-
-    describe "所属の履歴" do
-      def names_on(date) = game_json(schedule_on(date))["biorhythm"]["hits"].map { |h| h["player_name"] }
-
-      it "4/10 の契約変更（記載ありのカード → 記載なし）: 4/9 は出て、4/10 は出ない" do
-        a = bio_card("春分・清明", name: "旧カード")
-        b = bio_card(nil, name: "新カード")
-        history_member(team, "履歴の人", current_card: b, changes: [ [ "join", "2016-04-01", a ], [ "contract", "2016-04-10", b ] ])
-
-        expect(names_on("2016-04-09")).to eq([ "履歴の人" ])
-        expect(names_on("2016-04-10")).to eq([])
-      end
-
-      it "逆向き（記載なし → 記載あり）: 4/9 は出ず、4/10 は出る" do
-        a = bio_card(nil, name: "旧カード")
-        b = bio_card("春分・清明", name: "新カード")
-        history_member(team, "履歴の人", current_card: b, changes: [ [ "join", "2016-04-01", a ], [ "contract", "2016-04-10", b ] ])
-
-        expect(names_on("2016-04-09")).to eq([])
-        expect(names_on("2016-04-10")).to eq([ "履歴の人" ])
-      end
-
-      it "4/12 の放出: 4/11 は出て、4/12 は出ない" do
-        a = bio_card("春分・清明")
-        history_member(team, "履歴の人", current_card: a, changes: [ [ "join", "2016-04-01", a ], [ "release", "2016-04-12", a ] ])
-
-        expect(names_on("2016-04-11")).to eq([ "履歴の人" ])
-        expect(names_on("2016-04-12")).to eq([])
-      end
-
-      it "4/8 の途中加入: 4/7 は出ず、4/8 は出る" do
-        a = bio_card("春分・清明")
-        history_member(team, "履歴の人", current_card: a, changes: [ [ "join", "2016-04-08", a ] ])
-
-        expect(names_on("2016-04-07")).to eq([])
-        expect(names_on("2016-04-08")).to eq([ "履歴の人" ])
-      end
+      expect(hit_names("2016-04-20")).to eq([ "リリーホワイト" ])
     end
   end
 end

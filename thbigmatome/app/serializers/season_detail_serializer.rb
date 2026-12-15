@@ -1,6 +1,6 @@
 class SeasonDetailSerializer < ActiveModel::Serializer
   attributes :id, :current_date, :current_range, :start_date, :end_date, :key_player_id, :key_player_name, :game_date_types,
-             :biorhythm_calendar, :biorhythm_hits
+             :biorhythm_calendar, :biorhythm_players
   has_many :season_schedules, serializer: SeasonScheduleSerializer
 
   # 各試合日の登板記録の件数を 1 回の問い合わせでまとめて入れる（SeasonSchedule#pitcher_appearance_count）。
@@ -42,14 +42,14 @@ class SeasonDetailSerializer < ActiveModel::Serializer
     SeasonSchedule::GAME_DATE_TYPES
   end
 
-  # 二十四節気・土用の暦の行（日程の範囲に当たるもの。画面が日の名前・期間・初日の印を引く）と、日ごとの自チームの該当選手と効果。
-  # 設計書 context/thbig-dugout-biorhythm-display-design.md §5.4。該当が 0 人の日・表の範囲外の日は hits のキーを作らない
+  # 二十四節気・土用の暦の行（日程の範囲に当たるもの。画面が日の名前・期間・初日の印を引く）と、バイオリズムを持つ選手の一覧
+  # （選手 id・名前・節気名の並び・効果。画面が日の名前との一致で日ごとに引く）。設計書 context/thbig-dugout-biorhythm-display-design.md §5.4・§7 冒頭
   def biorhythm_calendar
-    biorhythm_display.calendar_rows(start_date, end_date)
+    BiorhythmDisplay.calendar_rows(start_date, end_date)
   end
 
-  def biorhythm_hits
-    biorhythm_display.hits_by_date(object.season_schedules.pluck(:date).uniq)
+  def biorhythm_players
+    BiorhythmDisplay.players
   end
 
   def start_date
@@ -65,10 +65,6 @@ class SeasonDetailSerializer < ActiveModel::Serializer
   end
 
   private
-
-  def biorhythm_display
-    @biorhythm_display ||= BiorhythmDisplay.new(object.team)
-  end
 
   def range
     return @range if defined?(@range)

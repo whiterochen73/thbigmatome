@@ -1,5 +1,5 @@
 import type { SeasonSchedule } from './seasonSchedule'
-import type { BiorhythmHit, BiorhythmRow } from './biorhythmDisplay'
+import type { BiorhythmPlayer, BiorhythmRow } from './biorhythmDisplay'
 
 export interface SeasonDetail {
   id: number
@@ -16,5 +16,5 @@ export interface SeasonDetail {
   season_schedules: SeasonSchedule[]
   // 二十四節気・土用の暦の行（日程の範囲に当たるもの）と、日（"YYYY-MM-DD"）ごとの自チームの該当選手。該当 0 人の日はキーが無い。古い応答では無し
   biorhythm_calendar?: BiorhythmRow[]
-  biorhythm_hits?: Record<string, BiorhythmHit[]>
+  biorhythm_players?: BiorhythmPlayer[]
 }

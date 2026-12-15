@@ -3,12 +3,12 @@ import {
   biorhythmDayOf,
   biorhythmStartMarks,
   formatBiorhythmPeriod,
-  sortBiorhythmHits,
+  biorhythmHitsOn,
 } from '../biorhythm'
-import type { BiorhythmRow, BiorhythmHit } from '@/types/biorhythmDisplay'
+import type { BiorhythmRow, BiorhythmPlayer } from '@/types/biorhythmDisplay'
 
 // Test Basis: context/thbig-dugout-biorhythm-display-design.md §5.4（UI-1 節気名・土用と重なる日は「清明・春の土用」/ UI-2 節気と土用の初日だけに印 /
-//   UI-3 節気と期間「清明 4/4〜4/20」/ 該当選手は 1 軍を先に）・INV-B05（表の範囲外は節気なし。近い行で埋めない）
+//   UI-3 節気と期間「清明 4/4〜4/20」/ §7 冒頭（2026-12-15 Operator）該当はカードの全員・並びは API の順のまま）・INV-B05（表の範囲外は節気なし。近い行で埋めない）
 const rows: BiorhythmRow[] = [
   { name: '清明', kind: 'sekki', start_date: '2016-04-04', end_date: '2016-04-20' },
   { name: '穀雨', kind: 'sekki', start_date: '2016-04-21', end_date: '2016-05-04' },
@@ -79,24 +79,46 @@ describe('formatBiorhythmPeriod', () => {
   })
 })
 
-describe('sortBiorhythmHits', () => {
-  const hit = (id: number, first: boolean): BiorhythmHit => ({
-    team_membership_id: id,
+describe('biorhythmHitsOn（その日に当たる選手を、節気名の一致で引く）', () => {
+  const player = (id: number, terms: string[], effect: string | null = null): BiorhythmPlayer => ({
     player_id: id,
     player_name: `選手${id}`,
-    card_id: id,
-    effect: '1の球',
-    first,
+    terms,
+    effect,
+  })
+  const players = [
+    player(1, ['春分', '清明']),
+    player(2, ['春の土用', '夏の土用', '秋の土用'], 'ホームラン'),
+    player(3, ['穀雨', '立夏']),
+  ]
+  const day = (date: string) => biorhythmDayOf(rows, date)
+
+  it('節気の名前が一致する選手だけ。API の並びを保つ', () => {
+    expect(biorhythmHitsOn(players, day('2016-04-10')).map((p) => p.player_id)).toEqual([1])
+    expect(biorhythmHitsOn(players, day('2016-04-22')).map((p) => p.player_id)).toEqual([2, 3])
   })
 
-  it('1 軍を先に並べる。同じ区分の中は元の順を保つ。元の配列は変えない', () => {
-    const input = [hit(1, false), hit(2, true), hit(3, false), hit(4, true)]
-    expect(sortBiorhythmHits(input).map((h) => h.team_membership_id)).toEqual([2, 4, 1, 3])
-    expect(input.map((h) => h.team_membership_id)).toEqual([1, 2, 3, 4])
+  it('土用と重なる日は、節気の選手と土用の選手の両方', () => {
+    expect(biorhythmHitsOn(players, day('2016-04-18')).map((p) => p.player_id)).toEqual([1, 2])
   })
 
-  it('空・未指定は空配列', () => {
-    expect(sortBiorhythmHits([])).toEqual([])
-    expect(sortBiorhythmHits(undefined)).toEqual([])
+  it('節気の初日は当たり、前日（表の範囲外）は誰も当たらない', () => {
+    expect(biorhythmHitsOn(players, day('2016-04-04')).map((p) => p.player_id)).toEqual([1])
+    expect(biorhythmHitsOn(players, day('2016-04-03'))).toEqual([])
+  })
+
+  it('日が無い（表の範囲外）・選手が空・未指定は空配列。元の配列は変えない', () => {
+    expect(biorhythmHitsOn(players, null)).toEqual([])
+    expect(biorhythmHitsOn([], day('2016-04-10'))).toEqual([])
+    expect(biorhythmHitsOn(undefined, day('2016-04-10'))).toEqual([])
+    expect(players).toHaveLength(3)
+  })
+
+  it('同じ選手が版で食い違う時は版ごとの行が別々に残る', () => {
+    const two = [player(1, ['清明'], 'ホームラン'), player(1, ['清明'], '2H9a')]
+    expect(biorhythmHitsOn(two, day('2016-04-10')).map((p) => p.effect)).toEqual([
+      'ホームラン',
+      '2H9a',
+    ])
   })
 })

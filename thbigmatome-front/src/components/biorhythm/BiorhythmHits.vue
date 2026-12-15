@@ -1,20 +1,16 @@
 <template>
   <ul
-    v-if="sorted.length"
+    v-if="hits?.length"
     class="bio-hits"
     data-testid="bio-hits"
     :aria-label="t('biorhythm.label')"
   >
     <li
-      v-for="hit in sorted"
-      :key="`${hit.team_membership_id}-${hit.card_id}`"
+      v-for="(hit, i) in hits"
+      :key="`${hit.player_id}-${i}`"
       class="bio-hit"
-      :class="{ 'bio-hit--second': showSquad && !hit.first }"
       data-testid="bio-hit"
     >
-      <span v-if="showSquad" class="bio-squad" data-testid="bio-squad">{{
-        hit.first ? t('biorhythm.squad.first') : t('biorhythm.squad.second')
-      }}</span>
       <span class="bio-name" data-testid="bio-name">{{ hit.player_name }}</span>
       <span v-if="hit.effect" class="bio-effect" data-testid="bio-effect">{{ hit.effect }}</span>
     </li>
@@ -22,16 +18,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { BiorhythmHit } from '@/types/biorhythmDisplay'
-import { sortBiorhythmHits } from './biorhythm'
+import type { BiorhythmPlayer } from '@/types/biorhythmDisplay'
 
-// その日に当たる自チームの選手と効果。該当 0 人なら欄そのものを出さない。
-// showSquad: 1 軍・2 軍の印を付ける（試合日ページは 1 軍だけが来るので付けない）
-const props = defineProps<{ hits?: BiorhythmHit[] | null; showSquad?: boolean }>()
+// その日に当たる選手（カードの全員）と、結果の記載があるカードの効果。並びは渡された順。該当 0 人なら欄そのものを出さない
+defineProps<{ hits?: BiorhythmPlayer[] | null }>()
 const { t } = useI18n()
-const sorted = computed(() => sortBiorhythmHits(props.hits))
 </script>
 
 <style scoped>
@@ -53,16 +45,6 @@ const sorted = computed(() => sortBiorhythmHits(props.hits))
   line-height: 1.5;
   background: rgb(var(--v-theme-zone-roster));
   color: rgb(var(--v-theme-on-zone-roster));
-}
-/* 2 軍は塗らず、枠だけにして 1 軍と見分ける */
-.bio-hit--second {
-  background: transparent;
-  color: rgb(var(--v-theme-on-surface-variant));
-  box-shadow: inset 0 0 0 1px rgb(var(--v-theme-border-strong));
-}
-.bio-squad {
-  font-size: 0.75rem;
-  font-weight: 700;
 }
 .bio-name {
   font-weight: 600;

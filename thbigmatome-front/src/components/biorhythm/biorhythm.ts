@@ -1,4 +1,4 @@
-import type { BiorhythmHit, BiorhythmRow } from '@/types/biorhythmDisplay'
+import type { BiorhythmPlayer, BiorhythmRow } from '@/types/biorhythmDisplay'
 
 // 二十四節気・土用の表示の計算（設計書 context/thbig-dugout-biorhythm-display-design.md §5.4）。
 // 日付は "YYYY-MM-DD" の文字列のまま比べる（日付の型に直すと時差で 1 日ずれる）。表の範囲外の日は null を返し、近い行で埋めない（INV-B05）。
@@ -48,8 +48,12 @@ export function formatBiorhythmPeriod(row: { start_date: string; end_date: strin
   return `${monthDay(row.start_date)}〜${monthDay(row.end_date)}`
 }
 
-// 1 軍を先に。同じ区分の中は元の順。元の配列は変えない
-export function sortBiorhythmHits(hits: BiorhythmHit[] | null | undefined): BiorhythmHit[] {
-  if (!hits?.length) return []
-  return [...hits.filter((h) => h.first), ...hits.filter((h) => !h.first)]
+// その日に当たる選手: カードの節気名が日の名前（節気・土用）のどれかと一致する行。API の並びのまま返す。
+// 表の範囲外の日（day が null）は誰も当たらない。同じ選手でも版で食い違う行は別々に残る
+export function biorhythmHitsOn(
+  players: BiorhythmPlayer[] | null | undefined,
+  day: BiorhythmDay | null | undefined,
+): BiorhythmPlayer[] {
+  if (!players?.length || !day) return []
+  return players.filter((p) => p.terms.some((t) => day.names.includes(t)))
 }

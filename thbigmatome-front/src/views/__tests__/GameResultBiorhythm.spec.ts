@@ -7,7 +7,7 @@ import { createI18n } from 'vue-i18n'
 import ja from '@/locales/ja.json'
 import GameResult from '../GameResult.vue'
 
-// Test Basis: context/thbig-dugout-biorhythm-display-design.md §5.4 UI-5（試合日ページの見出し。日付の下に節気名と、その日 1 軍の該当選手と効果）・
+// Test Basis: context/thbig-dugout-biorhythm-display-design.md §5.4 UI-5（試合日ページの見出し。日付の下に節気名と、その日に当たる選手と効果）・§7 冒頭（2026-12-15 Operator: 該当はカードの全員。既定の効果は出さない）・
 //   §5.4「該当選手がいない日は選手の欄そのものを出さない」・INV-B05（表の範囲外は出さない）・§6 段 2「4 か所に配線」・裁定 AMB-39
 
 const { mockGet, mockPut, mockPatch, mockPush } = vi.hoisted(() => ({
@@ -68,21 +68,19 @@ const seasonResponse = {
   current_range: { start_date: '2016-04-18', end_date: '2016-04-18' },
   season_schedules: [{ id: 100, date: '2016-04-18', date_type: 'game_day' }],
 }
-const hit = (id: number, name: string, effect: string) => ({
-  team_membership_id: id,
+const hit = (id: number, name: string, effect: string | null) => ({
   player_id: id,
   player_name: name,
-  card_id: id,
+  terms: ['春分', '清明'],
   effect,
-  first: true,
 })
 const bio = {
   sekki: { name: '清明', start_date: '2016-04-04', end_date: '2016-04-20' },
   doyo: { name: '春の土用', start_date: '2016-04-17', end_date: '2016-05-04' },
   names: ['清明', '春の土用'],
   hits: [
-    hit(1, 'リリーホワイト', '1の球'),
-    hit(2, 'リリーブラック', '1の球'),
+    hit(1, 'リリーホワイト', null),
+    hit(2, 'リリーブラック', null),
     hit(3, '摩多羅 隠岐奈', 'ホームラン'),
   ],
 }
@@ -123,7 +121,7 @@ describe('GameResult 見出しのバイオリズム（UI-5）', () => {
     vi.restoreAllMocks()
   })
 
-  it('見出しの中に節気名（土用と重なる日は「清明・春の土用」）と 1 軍の該当選手・効果を出す。リリー 2 人は別々', async () => {
+  it('見出しの中に節気名（土用と重なる日は「清明・春の土用」）と 該当選手・効果を出す。リリー 2 人は別々', async () => {
     const w = await mountDay(bio)
     const head = w.find('[data-testid="game-day-head"]')
     const area = head.find('[data-testid="head-biorhythm"]')
@@ -136,7 +134,9 @@ describe('GameResult 見出しのバイオリズム（UI-5）', () => {
       '摩多羅 隠岐奈',
     ])
     expect(items[2].find('[data-testid="bio-effect"]').text()).toBe('ホームラン')
-    // 試合日ページには 1 軍だけが来るので、1 軍・2 軍の印は出さない
+    // 記載の無いカードは名前だけ（既定の 1 の球は出さない）。1 軍・2 軍の印も無い
+    expect(items[0].find('[data-testid="bio-effect"]').exists()).toBe(false)
+    expect(area.text()).not.toMatch(/1の球|5の球/)
     expect(area.find('[data-testid="bio-squad"]').exists()).toBe(false)
   })
 

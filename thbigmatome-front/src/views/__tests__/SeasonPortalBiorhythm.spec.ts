@@ -9,7 +9,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import SeasonPortal from '../SeasonPortal.vue'
 import ja from '@/locales/ja.json'
 
-// Test Basis: context/thbig-dugout-biorhythm-display-design.md §5.4 UI-1（現在日の帯）・UI-2（カレンダーのマス。節気と土用の初日にだけ印）・UI-3（日の詳細: 節気と期間・自チームの該当選手と効果・1 軍の印）・
+// Test Basis: context/thbig-dugout-biorhythm-display-design.md §5.4 UI-1（現在日の帯）・UI-2（カレンダーのマス。節気と土用の初日にだけ印）・UI-3（日の詳細: 節気と期間・該当選手と効果）・§7 冒頭（2026-12-15 Operator: 該当はカードの全員。1 軍 2 軍の印・既定の効果は無い）・
 //   §6 段 2 受け入れ基準「該当なしの日に欄が出ないこと」・INV-B05（表の範囲外は何も出さない）・裁定 AMB-39（リリー 2 枚は別々）
 
 const { mockGet } = vi.hoisted(() => ({ mockGet: vi.fn() }))
@@ -45,13 +45,11 @@ const calendar = [
   { name: '穀雨', kind: 'sekki', start_date: '2016-04-21', end_date: '2016-05-04' },
   { name: '春の土用', kind: 'doyo', start_date: '2016-04-17', end_date: '2016-05-04' },
 ]
-const hit = (id: number, name: string, effect: string, first: boolean) => ({
-  team_membership_id: id,
+const player = (id: number, name: string, terms: string[], effect: string | null = null) => ({
   player_id: id,
   player_name: name,
-  card_id: id,
+  terms,
   effect,
-  first,
 })
 const schedules = [
   '2016-04-03',
@@ -67,16 +65,13 @@ const baseSeason = {
   current_range: { start_date: '2016-04-18', end_date: '2016-04-18' },
   season_schedules: schedules,
   biorhythm_calendar: calendar,
-  biorhythm_hits: {
-    '2016-04-04': [
-      hit(1, 'リリーホワイト', '1の球', false),
-      hit(2, 'リリーブラック', '1の球', true),
-    ],
-    '2016-04-18': [
-      hit(1, 'リリーホワイト', '1の球', false),
-      hit(3, '摩多羅 隠岐奈', 'ホームラン', true),
-    ],
-  },
+  // 日ごとの引きは画面が暦の行と突き合わせる。4/4 は清明、4/18 は清明と春の土用
+  biorhythm_players: [
+    player(1, 'リリーホワイト', ['春分', '清明']),
+    player(2, 'リリーブラック', ['春分', '清明']),
+    player(3, '摩多羅 隠岐奈', ['春の土用', '夏の土用', '秋の土用'], 'ホームラン'),
+    player(4, '穀雨の人', ['穀雨']),
+  ],
 }
 
 const mounted: Array<{ unmount: () => void }> = []
@@ -128,20 +123,27 @@ describe('SeasonPortal のバイオリズム', () => {
   })
 
   describe('UI-1 現在日の帯', () => {
-    it('土用と重なる日は「清明・春の土用」と、その日の該当選手と効果（1 軍が先）を出す', async () => {
+    it('土用と重なる日は「清明・春の土用」と、その日に当たる選手（所属・軍を問わず全員）と効果を出す。効果は記載のある選手だけ', async () => {
       const w = await mountPortal(baseSeason)
       const strip = w.find('[data-testid="now-biorhythm"]')
       expect(strip.find('[data-testid="bio-term"]').text()).toBe('清明・春の土用')
       const items = strip.findAll('[data-testid="bio-hit"]')
       expect(items.map((e) => e.find('[data-testid="bio-name"]').text())).toEqual([
-        '摩多羅 隠岐奈',
         'リリーホワイト',
+        'リリーブラック',
+        '摩多羅 隠岐奈',
       ])
-      expect(items[0].find('[data-testid="bio-effect"]').text()).toBe('ホームラン')
+      expect(items[0].find('[data-testid="bio-effect"]').exists()).toBe(false)
+      expect(items[2].find('[data-testid="bio-effect"]').text()).toBe('ホームラン')
+      expect(strip.text()).not.toMatch(/1の球|5の球/)
     })
 
     it('節気はあるが該当選手がいない日は、節気名だけ出して選手の欄を出さない', async () => {
-      const w = await mountPortal({ ...baseSeason, current_date: '2016-04-19' })
+      const w = await mountPortal({
+        ...baseSeason,
+        current_date: '2016-04-19',
+        biorhythm_players: [player(4, '穀雨の人', ['穀雨'])],
+      })
       const strip = w.find('[data-testid="now-biorhythm"]')
       expect(strip.find('[data-testid="bio-term"]').text()).toBe('清明・春の土用')
       expect(strip.find('[data-testid="bio-hits"]').exists()).toBe(false)
@@ -155,7 +157,7 @@ describe('SeasonPortal のバイオリズム', () => {
     it('API が暦の行を返さない（キー無し）場合も壊れず、何も出さない', async () => {
       const legacy: Record<string, unknown> = { ...baseSeason }
       delete legacy.biorhythm_calendar
-      delete legacy.biorhythm_hits
+      delete legacy.biorhythm_players
       const w = await mountPortal(legacy)
       expect(w.find('[data-testid="now-strip"]').exists()).toBe(true)
       expect(w.find('[data-testid="now-biorhythm"]').exists()).toBe(false)
@@ -186,7 +188,7 @@ describe('SeasonPortal のバイオリズム', () => {
   })
 
   describe('UI-3 日の詳細', () => {
-    it('節気と期間・土用と期間・該当選手と効果・1 軍と 2 軍の印を出す', async () => {
+    it('節気と期間・土用と期間・該当選手と効果を出す。1 軍・2 軍の印は無い', async () => {
       const w = await mountPortal(baseSeason)
       await cellOf(w, '18').trigger('click')
       await flushPromises()
@@ -199,10 +201,8 @@ describe('SeasonPortal のバイオリズム', () => {
       const names = Array.from(detail.querySelectorAll('[data-testid="bio-name"]')).map(
         (e) => e.textContent,
       )
-      expect(names).toEqual(['摩多羅 隠岐奈', 'リリーホワイト'])
-      expect(
-        Array.from(detail.querySelectorAll('[data-testid="bio-squad"]')).map((e) => e.textContent),
-      ).toEqual(['1軍', '2軍'])
+      expect(names).toEqual(['リリーホワイト', 'リリーブラック', '摩多羅 隠岐奈'])
+      expect(detail.querySelector('[data-testid="bio-squad"]')).toBeNull()
     })
 
     it('リリーホワイトとリリーブラックは別々の項目で出る', async () => {
@@ -212,11 +212,14 @@ describe('SeasonPortal のバイオリズム', () => {
       const names = Array.from(
         document.body.querySelectorAll('[data-testid="detail-bio"] [data-testid="bio-name"]'),
       ).map((e) => e.textContent)
-      expect(names).toEqual(['リリーブラック', 'リリーホワイト'])
+      expect(names).toEqual(['リリーホワイト', 'リリーブラック'])
     })
 
     it('該当選手がいない日は節気と期間だけで、選手の欄を出さない', async () => {
-      const w = await mountPortal(baseSeason)
+      const w = await mountPortal({
+        ...baseSeason,
+        biorhythm_players: [player(4, '穀雨の人', ['穀雨'])],
+      })
       await cellOf(w, '19').trigger('click')
       await flushPromises()
       expect(document.body.querySelector('[data-testid="detail-bio"]')).not.toBeNull()

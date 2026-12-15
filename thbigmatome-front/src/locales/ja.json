@@ -37,11 +37,7 @@
   },
   "biorhythm": {
     "label": "バイオリズム",
-    "term": "節気",
-    "squad": {
-      "first": "1軍",
-      "second": "2軍"
-    }
+    "term": "節気"
   },
   "common": {
     "close": "閉じる"

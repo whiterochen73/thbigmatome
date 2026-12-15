@@ -553,7 +553,12 @@
               <LineupTemplateEditor :team-id="teamId" />
             </v-tabs-window-item>
             <v-tabs-window-item value="generate">
-              <SquadTextGenerator :team-id="teamId" />
+              <SquadTextGenerator
+                :team-id="teamId"
+                :game-date="season?.current_date"
+                :biorhythm-calendar="season?.biorhythm_calendar"
+                :biorhythm-hits="season?.biorhythm_hits"
+              />
             </v-tabs-window-item>
           </v-tabs-window>
         </div>

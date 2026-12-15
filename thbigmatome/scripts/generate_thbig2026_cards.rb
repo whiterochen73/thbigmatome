@@ -37,9 +37,14 @@ module Thbig2026
   # { 背番号 => { 項目 => [PDF の値, 訂正後の値] } }。PDF の値が [PDF の値] と違う（すでに訂正後と同じを含む）時は、訂正後の値と同じなら何もせず、
   # どちらでもなければ止まる（PDF が別の版に変わった）。
   CORRECTIONS = {
-    "41" => { "injury_rate" => [ 5, 4 ] }
+    "41" => { "injury_rate" => [ 5, 4 ] },
+    "12" => { "starter_stamina" => [ 6, 5 ] }
   }.freeze
   CORRECTION_SOURCE = "Operator 2026-12-11 誤植の訂正"
+  # 背番号ごとの出典（無ければ CORRECTION_SOURCE）。メルランの疲労 P: 12/11 版 PDF は 6・12/12 版 PDF（THBIG2026 (4).pdf）は 5・2025THBIG も 5
+  CORRECTION_SOURCES = {
+    "12" => "Operator 2026-12-15 の判断「メルランは 5 が正解」。12/12 版 PDF は 5（取り込みに使った 12/11 版は 6）"
+  }.freeze
 
   # 打撃表・投球表の 1 行の誤植の訂正（Operator 2026-12-11「村紗 水蜜の投球表 13 行目の #3 は誤植で 3」）。
   # { 背番号 => { 表の名前 => { 行（0 始まり）=> [PDF の値, 訂正後の値] } } }。構造化データ（JSON）は PDF のまま残し、CSV へ写す時に直す。
@@ -210,7 +215,7 @@ module Thbig2026
         raise "訂正の前提が崩れた: #{seq} #{col} PDF=#{vals[col].inspect}" unless [ pdf, fixed ].include?(vals[col])
         next if vals[col] == fixed
 
-        @report << [ seq, "訂正 #{col}: PDF #{vals[col]} → #{fixed}（出典: #{CORRECTION_SOURCE}）" ]
+        @report << [ seq, "訂正 #{col}: PDF #{vals[col]} → #{fixed}（出典: #{CORRECTION_SOURCES.fetch(card['number'].to_s, CORRECTION_SOURCE)}）" ]
         vals[col] = fixed
       end
     end

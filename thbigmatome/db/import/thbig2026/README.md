@@ -25,6 +25,7 @@ ruby scripts/generate_thbig2026_cards.rb --report   # 書かずに、PDF から�
 - 2 枚持ち 9 人: 同じ背番号・名前で card_type が pitcher と batter の 2 行（variant 空・IRC マクロは背番号のまま）。ハチナイの二刀流と同じ形。二刀流の印（`[二刀流選手]`）は列に持たない。同じ選手が投手カードと野手カードを持つことで `Player#pitcher_fielder_pair?` が拾う。`is_dual_wielder` は使わない（リリーフ契約の判定に使われる）
 - 野手カードの position は PDF の印字のまま（8 枚は「投手」）。取り込みは position を使わない
 - 誤植の訂正（Operator 2026-12-11）: 古明地 さとりのけがは投手・野手とも 4（PDF は投手 4・野手 5）。聖 白蓮は PDF が投手・野手とも 5 でそのまま。生成器の `CORRECTIONS` に出典つきで書いてある
+- 誤植の訂正（Operator 2026-12-15）: メルラン・プリズムリバー（12・651）の疲労 P は先発 5（取り込みに使った 12/11 版 PDF は 6。12/12 版 PDF `THBIG2026 (4).pdf` は 5・2025THBIG も 5）。生成器の `CORRECTIONS` に出典つきで書いてある
 - PDF にけがの数字が無い 渡里 ニナ（「けが100日」のみ）は旧の 0 のまま
 - 新カードのコストは入れていない。コストは選手単位（`cost_players` の `player_card_id` が空の行）で、新カードは選手の既定の行を引く
 - 586・590（PM2027 12/10 版）の「野:対左 / 投:対右」と「(代打)」も同じ規約（role・condition_name）に直した。`scripts/generate_pm2027_1210_cards.rb` が書く（577〜595 だけを作り直し、596 以降は触らない）

@@ -37,27 +37,9 @@ master_data_models.each do |key, config|
 end
 
 puts 'Seeding Biorhythms...'
-[
-  { name: '春分', start_date: '2025-03-20', end_date: '2025-04-03' },
-  { name: '清明', start_date: '2025-04-04', end_date: '2025-04-20' },
-  { name: '穀雨', start_date: '2025-04-21', end_date: '2025-05-04' },
-  { name: '立夏', start_date: '2025-05-05', end_date: '2025-05-20' },
-  { name: '小満', start_date: '2025-05-21', end_date: '2025-06-04' },
-  { name: '芒種', start_date: '2025-06-05', end_date: '2025-06-20' },
-  { name: '夏至', start_date: '2025-06-21', end_date: '2025-07-06' },
-  { name: '小暑', start_date: '2025-07-07', end_date: '2025-07-18' },
-  { name: '大暑', start_date: '2025-07-19', end_date: '2025-08-06' },
-  { name: '立秋', start_date: '2025-08-07', end_date: '2025-08-22' },
-  { name: '処暑', start_date: '2025-08-23', end_date: '2025-09-06' },
-  { name: '白露', start_date: '2025-09-07', end_date: '2025-09-22' },
-  { name: '秋分', start_date: '2025-09-23', end_date: '2025-10-07' },
-  { name: '春の土用', start_date: '2025-04-17', end_date: '2025-05-04' },
-  { name: '夏の土用', start_date: '2025-07-19', end_date: '2025-08-06' },
-  { name: '秋の土用', start_date: '2025-10-20', end_date: '2025-11-06' }
-].each do |biorhythm_attrs|
-  biorhythm = Biorhythm.find_or_initialize_by(name: biorhythm_attrs[:name])
-  biorhythm.update!(biorhythm_attrs)
-end
+# 暦の表は日程ごと（旧日程 2016・新日程 2026）。db/import/biorhythm/biorhythm_calendars.csv から入れる（cmd_2020）。
+# 旧マスタの 2025 年の日付の 16 行は、どの日程の日付にも当たらないので入れない（既存の環境の分は rake biorhythm:purge_legacy で消す）。
+BiorhythmCalendarImporter.call(apply: true)
 puts 'Biorhythms seeded.'
 
 

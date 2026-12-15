@@ -168,9 +168,18 @@ describe('設定のマスタ表（段 4）', () => {
   })
 
   describe('汎用マスタ（GenericMasterSettings）', () => {
-    it('バイオリズム: 名前=title・追加の列 2 つ=sub1・sub2。操作は 2 つなのでアイコンのまま（メニュー無し）', async () => {
+    it('バイオリズム: 名前=title・暦=sub1・種別=sub2・期間=note・note2。操作は 2 つなのでアイコンのまま（メニュー無し）', async () => {
       route({
-        '/biorhythms': [{ id: 1, name: '周期A', start_date: '2026-04-01', end_date: '2026-09-30' }],
+        '/biorhythms': [
+          {
+            id: 1,
+            name: '周期A',
+            kind: 'sekki',
+            calendar_year: 2026,
+            start_date: '2026-04-01',
+            end_date: '2026-09-30',
+          },
+        ],
       })
       const wrapper = await mountIt(BiorhythmSettings)
       const layout = stackedLayout(wrapper)
@@ -178,8 +187,10 @@ describe('設定のマスタ表（段 4）', () => {
       expect(layout.rows).toBe(true)
       expect(layout.roles).toMatchObject({
         name: 'title',
-        start_date: 'sub1',
-        end_date: 'sub2',
+        calendar_year: 'sub1',
+        kind: 'sub2',
+        start_date: 'note',
+        end_date: 'note2',
         actions: 'act',
       })
       expect(wrapper.find('.row-menu').exists()).toBe(false)

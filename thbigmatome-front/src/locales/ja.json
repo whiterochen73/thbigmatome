@@ -683,8 +683,14 @@
     "biorhythm": {
       "title": "バイオリズム",
       "add": "バイオリズムを追加",
+      "kinds": {
+        "sekki": "節気",
+        "doyo": "土用"
+      },
       "headers": {
         "name": "名前",
+        "calendar_year": "暦",
+        "kind": "種別",
         "start_date": "開始日",
         "end_date": "終了日",
         "actions": "操作"
@@ -696,6 +702,8 @@
         },
         "form": {
           "name": "名前",
+          "calendar_year": "暦の年",
+          "kind": "種別",
           "start_date": "開始日",
           "end_date": "終了日"
         }

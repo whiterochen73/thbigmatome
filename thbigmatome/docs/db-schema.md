@@ -220,13 +220,17 @@
 | カラム名 | 型 | NULL | デフォルト | 説明 |
 |---------|-----|------|-----------|------|
 | id | bigint | NO | (auto) | 主キー |
-| name | string | NO | — | バイオリズム名（一意） |
-| start_date | date | NO | — | 開始日 |
+| name | string | NO | — | 節気・土用の名前（「春の土用」など。暦ごとに一意） |
+| kind | string | NO | — | `sekki`（節気）か `doyo`（土用）。CHECK 制約 `biorhythms_kind_check` |
+| calendar_year | integer | NO | — | 暦の年。日程表の日付の年（旧ペナント日程表 2016・新日程表 2026） |
+| start_date | date | NO | — | 開始日（暦の年の日付） |
 | end_date | date | NO | — | 終了日 |
 | created_at | datetime | NO | — | 作成日時 |
 | updated_at | datetime | NO | — | 更新日時 |
 
-**インデックス**: `name` (unique)
+**インデックス**: `(calendar_year, name)` (unique)
+
+日程ごとの暦の表。旧日程はマクロの表、新日程は配布 xls の表。入れ方は `db/import/biorhythm/README.md`（cmd_2020）。
 
 ---
 
@@ -713,8 +717,9 @@
 | pitching_table | jsonb | NO | {} | 投球結果テーブル |
 | irc_display_name | string | YES | — | IRC表示名 |
 | irc_macro_name | string | YES | — | IRCマクロ名 |
-| biorhythm_period | string | YES | — | バイオリズム周期 |
-| biorhythm_date_ranges | jsonb | YES | — | バイオリズム適用日付範囲 |
+| biorhythm_period | string | YES | — | バイオリズム周期（節気名を「・」で並べたもの。「春夏秋の土用」は 3 つの土用） |
+| biorhythm_date_ranges | jsonb | YES | — | カードに刷られた日付の範囲（原本の記載。判定には使わない） |
+| biorhythm_effect | string | YES | — | バイオリズムの結果の記載（「ホームラン」「2H9a」など。無ければ null = 野手 1 の球・投手 5 の球） |
 | injury_traits | jsonb | YES | — | 怪我トレイト設定 |
 | unique_traits | text | YES | — | ユニーク特徴（テキスト） |
 | pitching_style_description | string | YES | — | 投球スタイル説明（旧カラム、互換用） |

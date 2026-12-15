@@ -101,6 +101,39 @@ class PlayerCard < ApplicationRecord
     unique_traits.to_s.include?(SHORT_REST_CAPABLE_TRAIT)
   end
 
+  # ---- バイオリズム（cmd_2020。設計書 context/thbig-dugout-biorhythm-display-design.md §5.2・§5.3）----
+  # カードの該当は、biorhythm_period の節気名のどれかが、その日の節気か土用の名前と一致することで決める（INV-B04）。
+  # biorhythm_date_ranges（カードに刷られた日付）は判定に使わず、原本の記載として表示するだけ。日の暦は日程ごとの表（Biorhythm.on）。
+  # 時限選手の availability_period とは別物（あちらは unique_traits の日付の範囲）。
+
+  # biorhythm_period を名前の並びにする。記載が無ければ []。知らない書式は Biorhythm::UnreadablePeriod
+  def biorhythm_term_names
+    Biorhythm.term_names(biorhythm_period)
+  end
+
+  # :none 記載なし / :unreadable 読めない記載 / :hit その日に当たる / :miss 当たらない（表の範囲外の日・日付なしを含む）。day は日付か Biorhythm::Day
+  def biorhythm_status_on(day)
+    return :none if biorhythm_period.to_s.strip.empty?
+
+    names = biorhythm_term_names
+    day = Biorhythm.on(day) unless day.is_a?(Biorhythm::Day)
+    (names & day.names).any? ? :hit : :miss
+  rescue Biorhythm::UnreadablePeriod
+    :unreadable
+  end
+
+  def biorhythm_hit_on?(day)
+    biorhythm_status_on(day) == :hit
+  end
+
+  # バイオリズムの期間中に出る結果。原本の記載（biorhythm_effect）があればその文言。無ければ裁定 AMB-38 の既定（野手 1 の球・投手 5 の球）。
+  # バイオリズムの記載が無いカードは nil
+  def biorhythm_result
+    return nil if biorhythm_period.to_s.strip.empty?
+
+    biorhythm_effect.presence || (card_type == "pitcher" ? "5の球" : "1の球")
+  end
+
   # 時限選手（カードの特徴欄に日付の範囲が書かれたカード。cmd_1896）。「M/D~」= その日からシーズン終わりまで、
   # 「~M/D」= シーズン初めからその日まで（両端を含む）。全角の「〜」「～」も受ける。バイオリズム（biorhythm_*）は別物で読まない。
   # 返す値: 範囲が無ければ nil、あれば { from: [月, 日] または nil, to: [月, 日] または nil }

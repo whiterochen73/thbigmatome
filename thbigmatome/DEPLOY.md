@@ -162,6 +162,31 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 契約（コスト区分）は変えない。契約の切り替えは各チームの次の試合で行う（cmd_2010）。明細 CSV の `selected_cost_type`・`target_card_type`・`target_rule` で当て先の理由が分かる。
 dry-run の `rejected` は理由を見てから実行する。`THBIG2026` の取り込み後は、登録画面で選べるのは THBIG2026 のカードだけになる（2025THBIG は現行外）。
 
+### 2-5b. バイオリズムの暦の表とカードの結果の記載（cmd_2020）
+
+日程ごとの暦の表（旧日程 2016・新日程 2026 の 38 行）と、カードのバイオリズムの結果の記載（`player_cards.biorhythm_effect`）を入れる。画面への配線は別の段（この段では API・画面は変わらない）。
+順番: ① 直前ダンプ → ② コードを入れて `db:migrate`（`biorhythms` に kind・calendar_year、`player_cards` に biorhythm_effect。既存の 16 行は kind・calendar_year を埋めるだけで消さない）→ ③ 暦の表の取り込み → ④ カード取り込み（隠岐奈の「ホームラン」の特徴の行が消え、14 枚に結果の記載が入る）→ ⑤ 旧マスタの行の整理。
+
+```bash
+# ③ 暦の表。dry-run が既定。APPLY=1 で書く。何度流しても同じ（2 回目は unchanged=38）
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T rails bundle exec rake import:biorhythm_calendars < /dev/null
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e APPLY=1 rails bundle exec rake import:biorhythm_calendars < /dev/null
+
+# ④ カード取り込みは 2-5 の ④ と同じ（import:card_data）。matched_changed=14・child_removed=4 になるのが期待値
+
+# ⑤ 暦の表に無い年の行（開発では 2025 年の旧マスタ 16 行）。本番の中身は開発と同じかを確かめていないので、先に dry-run の出力を残す。
+#    DUMP_PATH にも消す前の行が書かれる。出力を取って確かめてから APPLY=1
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e DUMP_PATH=/tmp/biorhythms_legacy.csv rails bundle exec rake biorhythm:purge_legacy < /dev/null
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e DUMP_PATH=/tmp/biorhythms_legacy.csv -e APPLY=1 rails bundle exec rake biorhythm:purge_legacy < /dev/null
+```
+
+`/tmp/biorhythms_legacy.csv` はコンテナの中なので、`docker compose cp` で取り出して残す。`db:seed` を流しても、新規の環境では暦の表（2016・2026）が入るだけで 2025 年の行は作られない。
+暦の表の出どころと作り直し方は `thbigmatome/db/import/biorhythm/README.md`。
+
 ### 2-6. 2027 の契約の切り替え（コスト会議の裏）
 
 通常契約を契約として選べない時点（日程の行の rules_year が 2027）を今のチームの次の試合から始め、二刀流選手の契約を二刀流契約へ切り替える。設計は `context/thbig-dugout-2027-contract-switch-design.md` §6。次の順に流す。順を替えない。

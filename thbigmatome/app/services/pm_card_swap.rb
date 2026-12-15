@@ -42,7 +42,7 @@ class PmCardSwap
 
   CONTENT_ATTRIBUTES = %w[
     batting_table pitching_table speed bunt steal_start steal_end injury_rate starter_stamina relief_stamina
-    is_relief_only is_closer handedness unique_traits injury_traits biorhythm_period batting_style_id pitching_style_id
+    is_relief_only is_closer handedness unique_traits injury_traits biorhythm_period biorhythm_effect batting_style_id pitching_style_id
     pinch_pitching_style_id catcher_pitching_style_id
   ].freeze
 

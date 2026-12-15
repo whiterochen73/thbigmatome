@@ -109,9 +109,9 @@ RSpec.describe "THBIG2026 の取り込み用 CSV" do
     expect(pdf["pitching_table"][12]).to eq("#3")
   end
 
-  it "疲労 P: メルラン・プリズムリバーは先発 5→6。千亦の投手カードは救援専用 1R。ほか 1 枚の疲労 P は旧のまま" do
+  it "疲労 P: メルラン・プリズムリバーは先発 5（Operator 2026-12-15: 12/12 版 PDF が 5。12/11 版の 6 は誤り）。千亦の投手カードは救援専用 1R。ほか 1 枚の疲労 P は旧のまま" do
     mer = new_rows.find { |r| r["name"] == "メルラン・プリズムリバー" }
-    expect(mer.values_at("starter_stamina", "relief_stamina")).to eq([ "6", nil ])
+    expect(mer.values_at("starter_stamina", "relief_stamina")).to eq([ "5", nil ])
     tm = new_rows.find { |r| r["name"] == "天弓 千亦" && r["card_type"] == "pitcher" }
     expect(tm.values_at("is_relief_only", "relief_stamina", "starter_stamina")).to eq([ "true", "1", nil ])
   end

@@ -203,6 +203,28 @@ RSpec.describe Biorhythm do
     end
   end
 
+  # Test Basis: cmd_2021（画面の日程全日分を 1 回の問い合わせで引く。on と同じ答えを返すこと）
+  describe ".days（日の並びをまとめて引く）" do
+    before { load_biorhythm_calendars }
+
+    it "どの日も .on と同じ答え。表の範囲外の日は空の Day、重複した日付は 1 つにまとめる" do
+      dates = [ d2016(4, 3), d2016(4, 4), d2016(4, 20), d2016(4, 21), d2016(4, 17), d2016(4, 17), Date.new(2016, 12, 25) ]
+
+      result = Biorhythm.days(dates)
+
+      expect(result.keys).to match_array(dates.uniq)
+      result.each { |date, day| expect(day.names).to eq(Biorhythm.on(date).names) }
+      expect(result[d2016(4, 17)].names).to eq([ "清明", "春の土用" ])
+      expect(result[Date.new(2016, 12, 25)]).to be_empty
+    end
+
+    it "空の並びは空のハッシュ。壊れた表（同じ日に節気が 2 行）は .on と同じく例外" do
+      expect(Biorhythm.days([])).to eq({})
+      Biorhythm.insert_all!([ { name: "重複", kind: "sekki", calendar_year: 2016, start_date: "2016-04-10", end_date: "2016-04-12", created_at: Time.current, updated_at: Time.current } ])
+      expect { Biorhythm.days([ d2016(4, 11) ]) }.to raise_error(Biorhythm::AmbiguousCalendar)
+    end
+  end
+
   describe "§2 データの前提（暦の CSV の実物）" do
     it "CSV は 38 行で、旧新とも節気 16・土用 3。basis 列で観測できなかった行が分かる" do
       rows = CSV.read(Rails.root.join("db/import/biorhythm/biorhythm_calendars.csv"), headers: true)

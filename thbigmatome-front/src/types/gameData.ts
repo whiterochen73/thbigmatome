@@ -1,3 +1,4 @@
+import type { BiorhythmDayPayload } from './biorhythmDisplay'
 export interface LineupItem {
   player_id: number
   position: string
@@ -15,6 +16,8 @@ export interface StadiumChoice {
 export type GameVenue = 'ch1' | 'ch2' | 'ch3' | 'ch4' | 'ch5' | 'tlb'
 
 export interface GameData {
+  // その日の節気・土用と、自チームの 1 軍の該当選手と効果。表の範囲外の日は null（古い応答では無し）
+  biorhythm?: BiorhythmDayPayload | null
   team_id: number
   team_name: string
   season_id: number

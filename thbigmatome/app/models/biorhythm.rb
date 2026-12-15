@@ -64,6 +64,24 @@ class Biorhythm < ApplicationRecord
       Day.new(date, rows.dig("sekki", 0), rows.dig("doyo", 0))
     end
 
+    # 日付の並びをまとめて引く（日程の全日分を 1 回の問い合わせで）。{ Date => Day }。表の範囲外の日は空の Day。
+    # 当たる行の数の扱いは on と同じ（種別ごとに 2 行以上なら AmbiguousCalendar）
+    def days(dates)
+      dates = dates.filter_map { |d| coerce_date(d) }.uniq
+      return {} if dates.empty?
+
+      rows = where("start_date <= ? AND end_date >= ?", dates.max, dates.min).order(:id).to_a
+      dates.index_with do |date|
+        hit = rows.select { |r| r.start_date <= date && date <= r.end_date }.group_by(&:kind)
+        %w[sekki doyo].each do |kind|
+          next if hit.fetch(kind, []).size <= 1
+
+          raise AmbiguousCalendar, "#{date} に当たる #{kind} の行が #{hit[kind].size} 行ある（#{hit[kind].map { |r| "#{r.calendar_year}/#{r.name}" }.join(', ')}）"
+        end
+        Day.new(date, hit.dig("sekki", 0), hit.dig("doyo", 0))
+      end
+    end
+
     # カードの biorhythm_period を名前の並びにする（「・」区切り。「春夏秋の土用」は 3 つへ展開。xls の名前の別表記は揃える）。
     # 空なら []。知らない名前・知らない区切りは UnreadablePeriod（黙って空にしない）
     def term_names(period)

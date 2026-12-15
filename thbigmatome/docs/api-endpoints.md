@@ -522,18 +522,18 @@
 ### GET /api/v1/biorhythms
 
 - **Controller**: `Api::V1::BiorhythmsController#index`
-- **Response**: Biorhythm JSON array (ordered by start_date, name)
+- **Response**: Biorhythm JSON array (ordered by calendar_year, start_date, name)。各行は `name, kind, calendar_year, start_date, end_date`
 
 ### POST /api/v1/biorhythms
 
 - **Controller**: `Api::V1::BiorhythmsController#create`
-- **Body Params**: `biorhythm: { name, start_date, end_date }`
+- **Body Params**: `biorhythm: { name, kind, calendar_year, start_date, end_date }`（kind を省くと名前から、calendar_year を省くと開始日の年）
 - **Response**: Biorhythm JSON 201
 
 ### PATCH/PUT /api/v1/biorhythms/:id
 
 - **Controller**: `Api::V1::BiorhythmsController#update`
-- **Body Params**: `biorhythm: { name, start_date, end_date }`
+- **Body Params**: `biorhythm: { name, kind, calendar_year, start_date, end_date }`
 - **Response**: Biorhythm JSON
 
 ### DELETE /api/v1/biorhythms/:id

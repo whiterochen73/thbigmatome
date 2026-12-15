@@ -248,6 +248,7 @@
 | `starter_stamina` | 先発スタミナ |
 | `relief_stamina` | リリーフスタミナ |
 | `biorhythm_period` | バイオリズム周期 |
+| `biorhythm_effect` | バイオリズムの結果の記載（無ければ null） |
 | `unique_traits` | 固有特性 |
 | `injury_traits` | 怪我特性 |
 | `batting_table` | 打撃テーブル (JSONB) |

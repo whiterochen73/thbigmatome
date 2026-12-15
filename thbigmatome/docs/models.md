@@ -161,10 +161,14 @@ class Biorhythm < ApplicationRecord
 ```
 
 **バリデーション**:
-- `name`: presence, uniqueness
-- `start_date`: presence
-- `end_date`: presence
-- カスタムvalidate: `end_date_after_start_date` — end_date > start_date
+- `name`: presence, uniqueness（`calendar_year` ごと）
+- `kind`: `sekki` / `doyo`
+- `calendar_year`・`start_date`・`end_date`: presence
+- カスタムvalidate: `end_date_after_start_date` — start_date <= end_date
+- カスタムvalidate: `no_overlap_in_same_kind` — 同じ種別で期間が重ならない
+
+**メソッド（cmd_2020）**: `Biorhythm.on(date)`（その日の節気 1・土用 0〜1。表の外は空）、`Biorhythm.term_names(period)`、`Biorhythm.hit_memberships(memberships, date)`。
+カード側は `PlayerCard#biorhythm_term_names` / `#biorhythm_status_on` / `#biorhythm_result`。
 
 ---
 

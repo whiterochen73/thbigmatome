@@ -46,6 +46,15 @@ RSpec.describe PmCardSwap do
       expect(described_class.new.plan.sole.content_changed).to be(true)
     end
 
+    it "バイオリズムの結果の記載（biorhythm_effect）が違っても content_changed の印を付ける（cmd_2020）" do
+      old, new = old_and_new(card_type: "pitcher")
+      new.update!(biorhythm_period: "春夏秋の土用", biorhythm_effect: "ホームラン")
+      old.update!(biorhythm_period: "春夏秋の土用")
+      membership_with(old)
+
+      expect(described_class.new.plan.sole.content_changed).to be(true)
+    end
+
     it "種別違い（PM2027 は投手だけ）は当てず、理由を出す" do
       player = create(:player)
       old = create(:player_card, player: player, card_set: pm2026, card_type: "batter")

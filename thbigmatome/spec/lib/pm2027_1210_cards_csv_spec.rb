@@ -97,20 +97,22 @@ RSpec.describe "PM2027 の 12/10 版への追従（CSV）" do
   end
 
   # 433〜576 の 141 行（440・501・558 以外）と子表の行の指紋（12/10 版の追従の前の状態）。1 行でも変えると変わる
-  EXISTING_DIGEST = "1eebdc4c5827d6de1fe1f8fa2a26a82c263502d70b15fef5ee609e5587100e67".freeze
+  # cmd_2020: 隠岐奈（548）の「ホームラン」の特徴の行を消した分（traits 165 → 164 行）だけ指紋を取り直した。旧い指紋 1eebdc4c… は旧い CSV から隠岐奈の行を除いても今の指紋になる。
+  #   player_cards の biorhythm_effect 列は指紋の外
+  EXISTING_DIGEST = "08a79d011477f3bc74a24757cb9aa89b95b2914ac41b67f7e8d60afd768f2d8d".freeze
   PATCHED_ROWS_DIGEST = "cdb88502e2d86866f1c472ea304bc3cca42f06b8fefd4d76e1fa23f1b89232f8".freeze # 440・501・558 の行から、パッチで変えた 6 列（印・背番号・IRC マクロ名・名前・variant・元の名前）を除いたもの
   PATCHED_CHILDREN_DIGEST = "0d262f8ca472cd1c4a10cfaa4ed7e6d930a0712be07897407ba8e422f8195e87".freeze
 
   it "433〜576 のうち 440・501・558 以外の行と子表の行は、追従の前と 1 文字も変わっていない" do
     seqs = (433..576).to_a - PATCHED_SEQS
-    parts = %w[player_cards] .concat(child_tables).map { |f| table(f).select { |r| seqs.include?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.to_a) } }
-    expect(parts.map(&:size)).to eq([ 141, 260, 165, 11, 7 ])
+    parts = %w[player_cards] .concat(child_tables).map { |f| table(f).select { |r| seqs.include?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.except("biorhythm_effect").to_a) } }
+    expect(parts.map(&:size)).to eq([ 141, 260, 164, 11, 7 ])
     expect(Digest::SHA256.hexdigest(parts.flatten.join("\n"))).to eq(EXISTING_DIGEST)
   end
 
   it "440・501・558 は、パッチで変えた列（印・背番号・IRC マクロ名・440 の名前と variant）以外が変わっていない。子表の行も同じ" do
     rows = table("player_cards").select { |r| PATCHED_SEQS.include?(r["card_seq"].to_i) }
-                                .map { |r| JSON.generate(r.to_h.reject { |k, _| %w[official_use_prohibited number irc_macro_name name variant base_player_name].include?(k) }.to_a) }
+                                .map { |r| JSON.generate(r.to_h.reject { |k, _| %w[official_use_prohibited number irc_macro_name name variant base_player_name biorhythm_effect].include?(k) }.to_a) }
     expect(Digest::SHA256.hexdigest(rows.join("\n"))).to eq(PATCHED_ROWS_DIGEST)
     ch = child_tables.flat_map { |f| table(f).select { |r| PATCHED_SEQS.include?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.to_a) } }
     expect(ch.size).to eq(7)

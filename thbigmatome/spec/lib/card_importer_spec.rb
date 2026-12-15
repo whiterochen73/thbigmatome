@@ -16,7 +16,7 @@ RSpec.describe CardImporter do
     card_seq player_id card_set_id number position name card_source parse_status throwing_hand batting_hand is_pitcher card_type
     speed bunt steal_start steal_end injury_rate is_relief_only starter_stamina relief_stamina batting_style_id pitching_style_id is_closer
     unique_traits injury_traits biorhythm_period biorhythm_date_ranges batting_table pitching_table card_label irc_macro_name irc_display_name
-    variant base_player_name official_use_prohibited team_label
+    variant base_player_name official_use_prohibited team_label biorhythm_effect
   ].freeze
   TABLE = [ [ "H8", "1B", "2B", "G6D" ] ].freeze
 
@@ -473,6 +473,34 @@ RSpec.describe CardImporter do
       expect(mem.reload.player_card_id).to eq(old.id)
       _importer, out = run_import
       expect(out).to include("matched_changed = 0")
+    end
+  end
+  # cmd_2020: バイオリズムの結果の記載（biorhythm_effect）と期間の検査。設計書 §5.3・INV-B07
+  describe "バイオリズム（cmd_2020）" do
+    it "biorhythm_effect を取り込み、記載の無いカードは null のまま。既存のカードにも後から入り、2 回目は 0 件" do
+      okina = create(:player, name: "摩多羅 隠岐奈")
+      old = legacy(okina, type: "pitcher", macro: "20")
+      write_all([ card_row(seq: 65, name: "摩多羅 隠岐奈", type: "pitcher", macro: "20", biorhythm_period: "春夏秋の土用", biorhythm_effect: "ホームラン"),
+                  card_row(seq: 74, name: "藤原 妹紅", macro: "21", biorhythm_period: "芒種・夏至・小暑") ])
+      run_import
+      expect(old.reload).to have_attributes(card_seq: 65, biorhythm_effect: "ホームラン", biorhythm_period: "春夏秋の土用")
+      expect(PlayerCard.find_by(card_seq: 74).biorhythm_effect).to be_nil
+      _importer, out = run_import
+      expect(out).to include("matched_changed = 0")
+    end
+
+    it "知らない書式の biorhythm_period は取り込みを止め、何も書かない（INV-B07）" do
+      write_all([ card_row(seq: 74, name: "藤原 妹紅", macro: "21", biorhythm_period: "芒種、夏至"),
+                  card_row(seq: 75, name: "チルノ", macro: "22") ])
+      expect { run_import }.to raise_error(Biorhythm::UnreadablePeriod, /芒種、夏至/)
+      expect(PlayerCard.count).to eq(0)
+    end
+
+    it "読める記載（8 通り・空）はそのまま通る" do
+      periods = [ "春分・清明", "穀雨・立夏", "小満・芒種・夏至", "芒種・夏至・小暑", "夏の土用", "大暑・立秋・処暑", "白露・秋分", "春夏秋の土用", nil ]
+      write_all(periods.each_with_index.map { |p, i| card_row(seq: 100 + i, name: "選手#{i}", macro: (30 + i).to_s, biorhythm_period: p) })
+      expect { run_import }.not_to raise_error
+      expect(PlayerCard.where(card_seq: 100..108).count).to eq(9)
     end
   end
 end

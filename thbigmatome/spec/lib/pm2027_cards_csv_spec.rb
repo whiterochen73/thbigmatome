@@ -16,7 +16,9 @@ RSpec.describe "PM2027 の CSV 行" do
   PM2026_SEQS = (280..414).freeze
   # PM2026 の 135 行と子表（265・149・7・3 行）の指紋。1 行でも変えると変わる。
   # cmd_1898 で 365 西行寺 幽々子(楼閣)・368 八雲 藍 (WBC2) の base_player_name・variant を埋めた（Operator 裁定 2026-11-14: 本番の形＝基の Player の variant）。それ以前の指紋は 8ed40797…
-  PM2026_DIGEST = "a0d4f8eb375a5a29a342cffea605f99258e2d469155f9849d1aaf7b3fc3edc35".freeze
+  # cmd_2020: 隠岐奈（336）の「ホームラン」の特徴の行（バイオリズムの結果だったもの。traits 149 → 148 行）を消した分だけ指紋を取り直した。
+  #   旧い手順で出した指紋 a0d4f8eb… は、旧い CSV から隠岐奈の行を除いても今の指紋になる（それ以外の行は 1 文字も変わっていない）。player_cards の biorhythm_effect 列は指紋の外
+  PM2026_DIGEST = "376cf3444f35ede718929926e68f1db114a5098590bfd7f77fab8b32dc00bf7e".freeze
 
   def table(name) = CSV.read(PM27_IMPORT_DIR.join("#{name}.csv"), headers: true, encoding: "UTF-8")
   def pm2027_json(name) = JSON.parse(File.read(PM27_IMPORT_DIR.join("pm2027/#{name}")))
@@ -49,8 +51,8 @@ RSpec.describe "PM2027 の CSV 行" do
 
   it "PM2026 の 135 行と子表の行は、cmd_1898 の 2 行（365・368 の持ち主と variant）以外変わっていない" do
     files = %w[player_cards player_card_defenses player_card_traits player_card_abilities player_card_exclusive_catchers]
-    parts = files.map { |f| table(f).select { |r| PM2026_SEQS.cover?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.except("team_label").to_a) } }
-    expect(parts.map(&:size)).to eq([ 135, 265, 149, 7, 3 ])
+    parts = files.map { |f| table(f).select { |r| PM2026_SEQS.cover?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.except("team_label", "biorhythm_effect").to_a) } }
+    expect(parts.map(&:size)).to eq([ 135, 265, 148, 7, 3 ])
     expect(Digest::SHA256.hexdigest(parts.flatten.join("\n"))).to eq(PM2026_DIGEST)
   end
 

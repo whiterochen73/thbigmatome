@@ -17,6 +17,20 @@
               ></v-text-field>
             </v-col>
             <v-col cols="6">
+              <v-select
+                v-model="editableItem.kind"
+                :items="kindItems"
+                :label="t('settings.biorhythm.dialog.form.kind')"
+              ></v-select>
+            </v-col>
+            <v-col cols="6">
+              <v-text-field
+                v-model.number="editableItem.calendar_year"
+                type="number"
+                :label="t('settings.biorhythm.dialog.form.calendar_year')"
+              ></v-text-field>
+            </v-col>
+            <v-col cols="6">
               <v-text-field
                 v-model="editableItem.start_date"
                 :label="t('settings.biorhythm.dialog.form.start_date')"
@@ -59,7 +73,7 @@ import axios from '@/plugins/axios'
 import { isAxiosError } from 'axios'
 import { useSnackbar } from '@/composables/useSnackbar'
 
-type BiorhythmPayload = Omit<Biorhythm, 'id'>
+type BiorhythmPayload = Omit<Biorhythm, 'id' | 'calendar_year'> & { calendar_year?: number }
 
 const props = defineProps<{ item: Biorhythm | null }>()
 const emit = defineEmits<{ (e: 'save'): void }>()
@@ -69,7 +83,18 @@ const isOpen = defineModel<boolean>({ default: false })
 const { t } = useI18n()
 const { showSnackbar } = useSnackbar()
 
-const defaultItem: BiorhythmPayload = { name: '', start_date: '', end_date: '' }
+// 暦の年は開始日の年を既定にする（空のまま送るとサーバーが開始日の年を入れる）
+const defaultItem: BiorhythmPayload = {
+  name: '',
+  kind: 'sekki',
+  calendar_year: undefined,
+  start_date: '',
+  end_date: '',
+}
+const kindItems = computed(() => [
+  { title: t('settings.biorhythm.kinds.sekki'), value: 'sekki' },
+  { title: t('settings.biorhythm.kinds.doyo'), value: 'doyo' },
+])
 const editableItem = ref<BiorhythmPayload>({ ...defaultItem })
 
 watch(
@@ -103,7 +128,12 @@ const closeDialog = () => {
 const saveItem = async () => {
   if (!isFormValid.value) return
   try {
-    const payload = { biorhythm: { ...editableItem.value } }
+    const payload = {
+      biorhythm: {
+        ...editableItem.value,
+        calendar_year: editableItem.value.calendar_year || undefined,
+      },
+    }
     const messageKey = props.item?.id ? 'updateSuccess' : 'addSuccess'
     const request = props.item?.id
       ? axios.put(`/biorhythms/${props.item.id}`, payload)

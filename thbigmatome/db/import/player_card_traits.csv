@@ -83,7 +83,6 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 63,DB,,,1
 64,DB,,,0
 65,対左,,,0
-65,ホームラン,,,1
 66,対左,無走者,,0
 66,WP,有走者,,1
 67,対右,無走者,,0
@@ -374,7 +373,6 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 334,対左,,,0
 335,チャンス,,,0
 336,対左,,,0
-336,ホームラン,,,1
 337,内野安打,,,0
 338,対左,,,0
 339,対左,,,0
@@ -622,7 +620,6 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 546,チャンス,,,0
 547,対右,,,0
 548,対左,,,0
-548,ホームラン,,,1
 549,対右,,,0
 550,チャンス,,,0
 551,対左,,,0
@@ -753,7 +750,6 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 658,DB,,,1
 659,DB,,,0
 660,対左,,,0
-660,ホームラン,,,1
 661,対左,無走者,,0
 661,WP,有走者,,1
 662,対右,無走者,,0

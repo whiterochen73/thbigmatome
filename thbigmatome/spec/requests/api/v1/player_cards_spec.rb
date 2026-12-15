@@ -171,6 +171,16 @@ RSpec.describe "Api::V1::PlayerCards", type: :request do
       expect(json["biorhythm_period"]).to eq("小暑")
     end
 
+    it "biorhythm_effect を返す（記載が無ければ null。cmd_2020）" do
+      with = create(:player_card, card_type: "pitcher", biorhythm_period: "春夏秋の土用", biorhythm_effect: "ホームラン")
+      without = create(:player_card, biorhythm_period: "芒種・夏至・小暑")
+      get "/api/v1/player_cards/#{with.id}", as: :json
+      expect(response.parsed_body["biorhythm_effect"]).to eq("ホームラン")
+      get "/api/v1/player_cards/#{without.id}", as: :json
+      expect(response.parsed_body).to have_key("biorhythm_effect")
+      expect(response.parsed_body["biorhythm_effect"]).to be_nil
+    end
+
     it "includes trait_list with condition info" do
       card = create(:player_card)
       td = TraitDefinition.create!(name: "変化球投手", description: "変化球が得意")
@@ -227,6 +237,15 @@ RSpec.describe "Api::V1::PlayerCards", type: :request do
       expect(card.is_dual_wielder).to be true
       expect(card.is_closer).to be true
       expect(card.biorhythm_period).to eq("大寒")
+    end
+
+    it "biorhythm_effect を更新できる。空にもできる（cmd_2020）" do
+      patch "/api/v1/player_cards/#{card.id}", params: { player_card: { biorhythm_effect: "ホームラン(HR9)" } }, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(card.reload.biorhythm_effect).to eq("ホームラン(HR9)")
+      expect(response.parsed_body["biorhythm_effect"]).to eq("ホームラン(HR9)")
+      patch "/api/v1/player_cards/#{card.id}", params: { player_card: { biorhythm_effect: nil } }, as: :json
+      expect(card.reload.biorhythm_effect).to be_nil
     end
 
     it "updates player_card_defenses via nested attributes" do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_100100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -125,12 +125,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_100000) do
   end
 
   create_table "biorhythms", force: :cascade do |t|
+    t.integer "calendar_year", null: false
     t.datetime "created_at", null: false
     t.date "end_date", null: false
+    t.string "kind", null: false
     t.string "name", null: false
     t.date "start_date", null: false
     t.datetime "updated_at", null: false
-    t.index [ "name" ], name: "index_biorhythms_on_name", unique: true
+    t.index [ "calendar_year", "name" ], name: "index_biorhythms_on_calendar_year_and_name", unique: true
+    t.check_constraint "kind::text = ANY (ARRAY['sekki'::character varying, 'doyo'::character varying]::text[])", name: "biorhythms_kind_check"
   end
 
   create_table "card_sets", force: :cascade do |t|
@@ -459,6 +462,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_100000) do
     t.bigint "batting_style_id"
     t.jsonb "batting_table", default: {}, null: false
     t.jsonb "biorhythm_date_ranges"
+    t.string "biorhythm_effect"
     t.string "biorhythm_period"
     t.integer "bunt"
     t.string "card_label"

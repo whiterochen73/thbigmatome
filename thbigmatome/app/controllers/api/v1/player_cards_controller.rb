@@ -52,7 +52,7 @@ class Api::V1::PlayerCardsController < Api::V1::BaseController
       :steal_start, :steal_end, :injury_rate,
       :is_relief_only, :is_closer, :is_switch_hitter, :is_dual_wielder,
       :starter_stamina, :relief_stamina,
-      :biorhythm_period,
+      :biorhythm_period, :biorhythm_effect,
       :unique_traits, :injury_traits,
       player_card_defenses_attributes: [
         :id, :position, :range_value, :error_rank, :throwing, :condition_id, :_destroy

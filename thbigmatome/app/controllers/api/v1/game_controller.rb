@@ -50,7 +50,9 @@ class Api::V1::GameController < Api::V1::BaseController
       scoreboard: season_schedule.scoreboard,
       starting_lineup: season_schedule.starting_lineup,
       opponent_starting_lineup: season_schedule.opponent_starting_lineup,
-      game_result: season_schedule.date < Date.today ? season_schedule.game_result_hash : nil
+      game_result: season_schedule.date < Date.today ? season_schedule.game_result_hash : nil,
+      # その日の節気・土用と、自チームの 1 軍の該当選手と効果（自チームの日程の日付で判定。表の範囲外の日は nil）
+      biorhythm: BiorhythmDisplay.new(team).day_json(season_schedule.date)
     }, status: :ok
   rescue ActiveRecord::RecordNotFound
     render json: { error: "Team or Season not found" }, status: :not_found

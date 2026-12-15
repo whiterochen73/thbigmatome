@@ -35,6 +35,14 @@
       "subtitle": "ルール・選手データはこちら"
     }
   },
+  "biorhythm": {
+    "label": "バイオリズム",
+    "term": "節気",
+    "squad": {
+      "first": "1軍",
+      "second": "2軍"
+    }
+  },
   "common": {
     "close": "閉じる"
   },

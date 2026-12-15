@@ -12,6 +12,11 @@
       <div class="d-flex flex-wrap align-center ga-4">
         <div>
           <div class="text-h6 font-weight-bold">{{ formattedGameDate }}</div>
+          <!-- 節気名と、その日 1 軍の該当選手と効果（自チームの日程の日付で判定。表の範囲外の日・該当 0 人の日は出さない） -->
+          <div v-if="gameData.biorhythm" class="game-bio" data-testid="head-biorhythm">
+            <BiorhythmTerm :names="gameData.biorhythm.names" />
+            <BiorhythmHits :hits="gameData.biorhythm.hits" />
+          </div>
           <div class="d-flex flex-wrap align-center ga-2 text-body-2">
             <button
               v-if="currentDateType"
@@ -563,6 +568,8 @@ import SeasonAbsenceTab from '@/components/season/SeasonAbsenceTab.vue'
 import GameDaySteps, { type GameDayStep } from '@/components/gameDay/GameDaySteps.vue'
 import GameDayStateChip from '@/components/gameDay/GameDayStateChip.vue'
 import GameDayRangeNote from '@/components/gameDay/GameDayRangeNote.vue'
+import BiorhythmTerm from '@/components/biorhythm/BiorhythmTerm.vue'
+import BiorhythmHits from '@/components/biorhythm/BiorhythmHits.vue'
 import DateTypeDialog from '@/components/gameDay/DateTypeDialog.vue'
 import { dateTypeAppearance } from '@/components/gameDay/dateTypeAppearance'
 import type { PlayerAbsence } from '@/types/playerAbsence'
@@ -1709,6 +1716,13 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.game-bio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 4px 0;
+}
 /* 狭い幅では注記と文字数表示を縦に分け、重ならないようにする */
 .game-log-textarea :deep(.v-input__details) {
   flex-wrap: wrap;

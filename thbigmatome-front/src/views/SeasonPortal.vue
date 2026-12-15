@@ -27,6 +27,10 @@
           data-testid="now-mark"
           >{{ t(`seasonPortal.calendarMark.${dayMark(currentDaySchedule)}`) }}</span
         >
+        <div v-if="currentBioDay" class="now-strip__bio" data-testid="now-biorhythm">
+          <BiorhythmTerm :names="currentBioDay.names" />
+          <BiorhythmHits :hits="currentBioHits" show-squad />
+        </div>
         <v-spacer />
         <v-btn
           :color="isCalendarTab ? 'action' : undefined"
@@ -213,6 +217,15 @@
                     <span class="day-number" :class="{ 'today-circle': day.isCurrentDay }">
                       {{ day.date.getDate() }}
                     </span>
+                  </div>
+                  <div
+                    v-for="mark in day.isCurrentMonth ? bioStartMarks(day.date) : []"
+                    :key="mark"
+                    class="cal-bio-mark"
+                    :title="mark"
+                    data-testid="calendar-bio-mark"
+                  >
+                    {{ mark }}
                   </div>
 
                   <div v-if="day.isCurrentMonth && day.schedule" class="cell-content">
@@ -560,6 +573,23 @@
         </v-btn>
       </v-card-title>
       <v-card-text class="pt-2">
+        <div v-if="selectedBioDay" class="bio-detail mb-3" data-testid="detail-bio">
+          <div class="text-caption text-medium-emphasis">{{ t('biorhythm.term') }}</div>
+          <div
+            v-for="row in selectedBioRows"
+            :key="row.name"
+            class="bio-detail__term"
+            data-testid="bio-detail-term"
+          >
+            <BiorhythmTerm :names="[row.name]" />&ensp;<span class="bio-detail__period">{{
+              formatBiorhythmPeriod(row)
+            }}</span>
+          </div>
+          <template v-if="selectedBioHits.length">
+            <div class="text-caption text-medium-emphasis mt-2">{{ t('biorhythm.label') }}</div>
+            <BiorhythmHits :hits="selectedBioHits" show-squad />
+          </template>
+        </div>
         <div v-if="selectedDay.schedule">
           <div class="mb-3">
             <span class="text-caption text-medium-emphasis"
@@ -686,6 +716,13 @@ import { useTeamSelectionStore } from '@/stores/teamSelection'
 import { useAuth } from '@/composables/useAuth'
 import { useAppBarTitle } from '@/composables/useAppBarTitle'
 import PageLayout from '@/components/shared/PageLayout.vue'
+import BiorhythmTerm from '@/components/biorhythm/BiorhythmTerm.vue'
+import BiorhythmHits from '@/components/biorhythm/BiorhythmHits.vue'
+import {
+  biorhythmDayOf,
+  biorhythmStartMarks,
+  formatBiorhythmPeriod,
+} from '@/components/biorhythm/biorhythm'
 import {
   calendarDayMark,
   hasGameDayArrived,
@@ -716,6 +753,15 @@ const asOfDate = ref('')
 const asOfPhase = ref('pre_game')
 const dateOnly = (value: string | null | undefined): string => (value ? value.slice(0, 10) : '')
 const currentDateKey = computed(() => dateOnly(season.value?.current_date))
+
+// 二十四節気・土用（暦の行は日程の範囲のもの。日付は文字列のまま引く）。表の範囲外の日・API が返さない時は何も出さない
+const bioRows = computed(() => season.value?.biorhythm_calendar ?? [])
+const dateKeyOf = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const currentBioDay = computed(() => biorhythmDayOf(bioRows.value, currentDateKey.value))
+const currentBioHits = computed(() => season.value?.biorhythm_hits?.[currentDateKey.value] ?? [])
+// カレンダーのマスの印は、節気と土用の初日にだけ付ける
+const bioStartMarks = (date: Date) => biorhythmStartMarks(bioRows.value, dateKeyOf(date))
 
 // 画面のタイトル。シーズンには題を付けないので、チーム名をバーのタイトルに、「シーズン」をサブタイトルにする
 // （チーム名が届くまでは「シーズン」だけを出す）
@@ -780,6 +826,19 @@ type CalendarDay = {
 }
 const isDayDetailOpen = ref(false)
 const selectedDay = ref<CalendarDay | null>(null)
+const selectedBioDay = computed(() =>
+  selectedDay.value ? biorhythmDayOf(bioRows.value, dateKeyOf(selectedDay.value.date)) : null,
+)
+const selectedBioRows = computed(() =>
+  selectedBioDay.value
+    ? [selectedBioDay.value.sekki, selectedBioDay.value.doyo].filter((r) => !!r)
+    : [],
+)
+const selectedBioHits = computed(() =>
+  selectedDay.value
+    ? (season.value?.biorhythm_hits?.[dateKeyOf(selectedDay.value.date)] ?? [])
+    : [],
+)
 
 const openDayDetail = (day: CalendarDay) => {
   if (!day.isCurrentMonth) return
@@ -1128,6 +1187,54 @@ onMounted(async () => {
   .now-strip > .v-btn {
     flex: 1 1 100%;
   }
+}
+
+/* 節気・土用（現在日の帯）。日付・種別の右に、節気名と該当選手を並べる */
+.now-strip__bio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+@media (max-width: 599.98px) {
+  .now-strip__bio {
+    flex: 1 1 100%;
+  }
+}
+
+/* カレンダーのマスの印（節気・土用の初日だけ） */
+.cal-bio-mark {
+  display: block;
+  margin-bottom: 2px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  background: rgb(var(--v-theme-state-done));
+  color: rgb(var(--v-theme-on-state-done));
+  overflow-wrap: anywhere;
+}
+@media (max-width: 599.98px) {
+  .cal-bio-mark {
+    padding: 0 1px;
+    font-size: 0.58rem;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+}
+
+/* 日の詳細の節気 */
+.bio-detail__term {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+}
+.bio-detail__period {
+  font-size: 0.875rem;
+  color: rgb(var(--v-theme-on-surface-variant));
 }
 
 /* ===== カレンダーツールバー ===== */

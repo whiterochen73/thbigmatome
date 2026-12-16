@@ -1,6 +1,7 @@
 module Api
   module V1
     class CostAssignmentsController < Api::V1::BaseController
+      before_action :authorize_commissioner!, only: [ :create ]
       def index
         @cost_id = params[:cost_id].to_i
         @players = Player.joins(:player_cards).distinct.order(:id).preload(:cost_players, player_cards: :player_types)

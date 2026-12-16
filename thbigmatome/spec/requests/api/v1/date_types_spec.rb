@@ -64,6 +64,7 @@ RSpec.describe "日付の種別（試合日の定義とノーゲーム）", type
   end
 
   describe "POST /api/v1/schedules/:id/schedule_details/upsert_all（日程マスタ）" do
+    include_context "authenticated commissioner"
     let(:schedule) { Schedule.create!(name: "マスタ", start_date: Date.new(2026, 4, 1), end_date: Date.new(2026, 4, 30)) }
 
     def upsert(types)

@@ -59,7 +59,7 @@ RSpec.describe "Api::V1::CostAssignmentsController", type: :request do
   end
 
   describe "POST /api/v1/cost_assignments" do
-    include_context "authenticated user"
+    include_context "authenticated commissioner"
 
     let!(:cost) { create(:cost) }
     let!(:player) { create(:player) }

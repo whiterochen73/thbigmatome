@@ -1,4 +1,5 @@
 class Api::V1::PlayerCardsController < Api::V1::BaseController
+  before_action :authorize_commissioner!, only: [ :update ]
   def index
     player_cards = PlayerCard.includes({ player: :cost_players }, :card_set, :player_card_defenses, :card_image_attachment, :card_image_blob).order(:id)
     player_cards = player_cards.where(card_set_id: params[:card_set_id]) if params[:card_set_id].present?

@@ -22,6 +22,7 @@ RSpec.describe "Api::V1::Biorhythms", type: :request do
   end
 
   describe "POST /api/v1/biorhythms" do
+    include_context "authenticated commissioner"
     it "kind と calendar_year を付けて作れる" do
       post "/api/v1/biorhythms", params: { biorhythm: { name: "清明", kind: "sekki", calendar_year: 2016, start_date: "2016-04-04", end_date: "2016-04-20" } }, as: :json
       expect(response).to have_http_status(:created)
@@ -47,6 +48,7 @@ RSpec.describe "Api::V1::Biorhythms", type: :request do
   end
 
   describe "PATCH /api/v1/biorhythms/:id" do
+    include_context "authenticated commissioner"
     it "日付と種別・暦を変えられる" do
       b = make
       patch "/api/v1/biorhythms/#{b.id}", params: { biorhythm: { end_date: "2016-04-19", calendar_year: 2016 } }, as: :json

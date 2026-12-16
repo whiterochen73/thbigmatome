@@ -20,7 +20,7 @@
         data-testid="players-series-filter"
       ></v-select>
     </template>
-    <template #actions>
+    <template v-if="isCommissioner" #actions>
       <v-btn color="action" variant="flat" prepend-icon="mdi-plus" @click="openDialog()">
         {{ t('playerList.addPlayer') }}
       </v-btn>
@@ -59,7 +59,7 @@
               {{ item.player_cards?.length ?? 0 }}枚
             </a>
           </template>
-          <template #item.actions="{ item }">
+          <template v-if="isCommissioner" #item.actions="{ item }">
             <div class="row-actions">
               <RowIconButton
                 icon="mdi-pencil"
@@ -78,7 +78,7 @@
       </v-card>
     </AsyncState>
 
-    <PlayerDialog v-model="dialog" :item="editedItem" @save="onSave" />
+    <PlayerDialog v-if="isCommissioner" v-model="dialog" :item="editedItem" @save="onSave" />
 
     <ConfirmDialog ref="confirmDialog" />
   </PageLayout>
@@ -90,6 +90,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import axios from '@/plugins/axios'
 import { useSnackbar } from '@/composables/useSnackbar'
+import { useAuth } from '@/composables/useAuth'
 import PlayerDialog from '@/components/players/PlayerDialog.vue'
 import { useDisplay } from 'vuetify'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -103,6 +104,7 @@ import { usePlayersSearchStore } from '@/stores/playersSearch'
 
 const { t } = useI18n()
 const { showSnackbar } = useSnackbar()
+const { isCommissioner } = useAuth()
 const { displayClasses } = useDisplay()
 const router = useRouter()
 const playersSearchStore = usePlayersSearchStore()
@@ -144,13 +146,17 @@ const headers = computed(() => [
     width: '15%',
     cellProps: tableCell.sub2,
   },
-  {
-    title: t('playerList.headers.actions'),
-    key: 'actions',
-    sortable: false,
-    width: '15%',
-    cellProps: tableCell.act,
-  },
+  ...(isCommissioner.value
+    ? [
+        {
+          title: t('playerList.headers.actions'),
+          key: 'actions',
+          sortable: false,
+          width: '15%',
+          cellProps: tableCell.act,
+        },
+      ]
+    : []),
 ])
 
 const filteredPlayers = computed(() => {

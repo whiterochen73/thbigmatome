@@ -17,6 +17,7 @@
           <div class="section-header-row">
             <span class="section-header-title">基本情報</span>
             <v-btn
+              v-if="isCommissioner"
               size="x-small"
               variant="outlined"
               prepend-icon="mdi-pencil"
@@ -143,7 +144,7 @@
     </AsyncState>
 
     <!-- 編集ダイアログ -->
-    <PlayerDialog v-model="editDialog" :item="player" @save="onSave" />
+    <PlayerDialog v-if="isCommissioner" v-model="editDialog" :item="player" @save="onSave" />
   </PageLayout>
 </template>
 
@@ -154,6 +155,7 @@ import axios from '@/plugins/axios'
 import PlayerDialog from '@/components/players/PlayerDialog.vue'
 import AsyncState from '@/components/shared/AsyncState.vue'
 import PageLayout from '@/components/shared/PageLayout.vue'
+import { useAuth } from '@/composables/useAuth'
 import { useAppBarTitle } from '@/composables/useAppBarTitle'
 import { cardVersionText } from '@/lib/cardVersion'
 import type { CostSummary, PlayerCardSummary, PlayerDetail } from '@/types/playerDetail'
@@ -204,6 +206,7 @@ const player = ref<PlayerDetail | null>(null)
 const loading = ref(true)
 const fetchFailed = ref(false)
 const errorMessage = '選手情報の取得に失敗しました'
+const { isCommissioner } = useAuth()
 const editDialog = ref(false)
 
 // ヘッダーバー: タイトル=選手名、サブタイトル=背番号、戻り先=選手一覧（取得前・失敗時も戻れるよう常に宣言する）

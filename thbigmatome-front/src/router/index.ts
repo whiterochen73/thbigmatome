@@ -61,7 +61,7 @@ const routes: RouteRecordRaw[] = [
         path: '/cost_assignment',
         name: 'CostAssignment',
         component: CostAssignment,
-        meta: { requiresAuth: true, title: 'コスト登録' },
+        meta: { requiresAuth: true, requiresCommissioner: true, title: 'コスト登録' },
       },
       {
         path: 'settings',

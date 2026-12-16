@@ -6,6 +6,7 @@
     i18n-key="settings.biorhythm"
     :dialog-component="BiorhythmDialog"
     :has-description-column="false"
+    :editable="isCommissioner"
     :additional-headers="additionalHeaders"
   >
     <!-- eslint-disable-next-line vue/valid-v-slot -->
@@ -26,11 +27,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useAuth } from '@/composables/useAuth'
 import GenericMasterSettings from '@/components/settings/GenericMasterSettings.vue'
 import BiorhythmDialog from '@/components/settings/BiorhythmDialog.vue'
 import { tableCell } from '@/components/shared/tableCells'
 
 const { t } = useI18n()
+const { isCommissioner } = useAuth()
 
 // 暦の年・種別を要点に、期間は補足の行に並べる。表の日付は暦の年で区別するので「M/D」だけ出す
 const additionalHeaders = computed(() => [

@@ -5,7 +5,7 @@
     :count="schedules.length"
     default-open
   >
-    <template #actions>
+    <template v-if="isCommissioner" #actions>
       <MasterAddButton :label="t('settings.schedule.add')" @click="openDialog(null)" />
     </template>
     <!-- eslint-disable vue/valid-v-slot -->
@@ -23,7 +23,7 @@
         class="ui-table--rows"
         mobile-breakpoint="sm"
       >
-        <template v-slot:item.actions="{ item }">
+        <template v-if="isCommissioner" v-slot:item.actions="{ item }">
           <!-- 操作が 3 つあるので、スマホ（<600px）では操作メニューにまとめる -->
           <div class="row-actions row-actions--full">
             <RowIconButton
@@ -68,8 +68,14 @@
       </v-data-table>
     </AsyncState>
 
-    <ScheduleDialog v-model="isDialogOpen" :schedule="selectedSchedule" @save="fetchSchedules" />
+    <ScheduleDialog
+      v-if="isCommissioner"
+      v-model="isDialogOpen"
+      :schedule="selectedSchedule"
+      @save="fetchSchedules"
+    />
     <ScheduleDetailEditor
+      v-if="isCommissioner"
       v-model="isDetailEditorOpen"
       :schedule="selectedSchedule"
       @save="fetchSchedules"
@@ -81,6 +87,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from '@/plugins/axios'
+import { useAuth } from '@/composables/useAuth'
 import ScheduleDialog from './ScheduleDialog.vue'
 import ScheduleDetailEditor from './ScheduleDetailEditor.vue'
 import MasterPanel from '@/components/settings/MasterPanel.vue'
@@ -92,6 +99,7 @@ import { tableCell } from '@/components/shared/tableCells'
 import type { ScheduleList } from '@/types/scheduleList'
 
 const { t } = useI18n()
+const { isCommissioner } = useAuth()
 
 const schedules = ref<ScheduleList[]>([])
 const loading = ref(true)
@@ -118,13 +126,17 @@ const headers = computed(() => [
     key: 'effective_date',
     cellProps: tableCell.noteLabeled,
   },
-  {
-    title: t('settings.schedule.headers.actions'),
-    key: 'actions',
-    sortable: false,
-    align: 'end' as const,
-    cellProps: tableCell.act,
-  },
+  ...(isCommissioner.value
+    ? [
+        {
+          title: t('settings.schedule.headers.actions'),
+          key: 'actions',
+          sortable: false,
+          align: 'end' as const,
+          cellProps: tableCell.act,
+        },
+      ]
+    : []),
 ])
 
 const fetchSchedules = async () => {

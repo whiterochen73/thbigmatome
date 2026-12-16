@@ -20,6 +20,7 @@
               {{ card.card_type === 'pitcher' ? '投手' : '野手' }}
             </span>
             <v-btn
+              v-if="isCommissioner"
               size="x-small"
               variant="outlined"
               prepend-icon="mdi-pencil"
@@ -109,7 +110,12 @@
             <div class="section-box defense-box">
               <div class="section-title-bar">
                 🏟 守備値
-                <v-btn size="x-small" variant="text" @click="openDefenseEditDialog" class="ml-auto"
+                <v-btn
+                  v-if="isCommissioner"
+                  size="x-small"
+                  variant="text"
+                  @click="openDefenseEditDialog"
+                  class="ml-auto"
                   >編集</v-btn
                 >
               </div>
@@ -140,7 +146,12 @@
             <div class="section-box">
               <div class="section-title-bar">
                 ✨ 特徴・能力
-                <v-btn size="x-small" variant="text" @click="openTraitEditDialog" class="ml-auto"
+                <v-btn
+                  v-if="isCommissioner"
+                  size="x-small"
+                  variant="text"
+                  @click="openTraitEditDialog"
+                  class="ml-auto"
                   >編集</v-btn
                 >
               </div>
@@ -618,6 +629,7 @@ import axios from '@/plugins/axios'
 import BattingTable from '@/components/BattingTable.vue'
 import AsyncState from '@/components/shared/AsyncState.vue'
 import PageLayout from '@/components/shared/PageLayout.vue'
+import { useAuth } from '@/composables/useAuth'
 import { useAppBarTitle } from '@/composables/useAppBarTitle'
 import { cardVersionText } from '@/lib/cardVersion'
 
@@ -710,6 +722,7 @@ interface PlayerCardDetail {
 }
 
 const route = useRoute()
+const { isCommissioner } = useAuth()
 const card = ref<PlayerCardDetail | null>(null)
 const loading = ref(true)
 const fetchFailed = ref(false)

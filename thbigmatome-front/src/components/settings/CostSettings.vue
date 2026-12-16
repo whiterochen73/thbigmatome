@@ -5,7 +5,7 @@
     :count="costs.length"
     default-open
   >
-    <template #actions>
+    <template v-if="isCommissioner" #actions>
       <MasterAddButton :label="t('settings.cost.add')" @click="openDialog(null)" />
     </template>
     <!-- eslint-disable vue/valid-v-slot -->
@@ -18,7 +18,7 @@
       @retry="fetchCosts"
     >
       <v-data-table :headers="headers" :items="costs" class="ui-table--rows" mobile-breakpoint="sm">
-        <template v-slot:item.actions="{ item }">
+        <template v-if="isCommissioner" v-slot:item.actions="{ item }">
           <!-- 操作が 3 つあるので、スマホ（<600px）では操作メニューにまとめる -->
           <div class="row-actions row-actions--full">
             <RowIconButton
@@ -64,6 +64,7 @@
     </AsyncState>
 
     <CostDialog
+      v-if="isCommissioner"
       :model-value="dialogOpen"
       :cost="selectedCost"
       @update:model-value="dialogOpen = $event"
@@ -76,6 +77,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from '@/plugins/axios'
+import { useAuth } from '@/composables/useAuth'
 import CostDialog from '@/components/settings/CostDialog.vue'
 import MasterPanel from '@/components/settings/MasterPanel.vue'
 import MasterAddButton from '@/components/settings/MasterAddButton.vue'
@@ -86,6 +88,7 @@ import { tableCell } from '@/components/shared/tableCells'
 import type { CostList } from '@/types/costList'
 
 const { t } = useI18n()
+const { isCommissioner } = useAuth()
 
 const costs = ref<CostList[]>([])
 const loading = ref(true)
@@ -101,13 +104,17 @@ const headers = computed(() => [
     cellProps: tableCell.sub1Labeled,
   },
   { title: t('settings.cost.headers.end_date'), key: 'end_date', cellProps: tableCell.sub2Labeled },
-  {
-    title: t('settings.cost.headers.actions'),
-    key: 'actions',
-    sortable: false,
-    align: 'end' as const,
-    cellProps: tableCell.act,
-  },
+  ...(isCommissioner.value
+    ? [
+        {
+          title: t('settings.cost.headers.actions'),
+          key: 'actions',
+          sortable: false,
+          align: 'end' as const,
+          cellProps: tableCell.act,
+        },
+      ]
+    : []),
 ])
 
 const fetchCosts = async () => {

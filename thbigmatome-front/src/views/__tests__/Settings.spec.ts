@@ -9,6 +9,12 @@ import { createPinia } from 'pinia'
 import Settings from '../Settings.vue'
 import ja from '@/locales/ja.json'
 
+// マスタの編集の部品はコミッショナーだけに出る（cmd_2025）。この画面の検証はコミッショナーとして行う
+vi.mock('@/composables/useAuth', async () => {
+  const { ref } = await import('vue')
+  return { useAuth: () => ({ isCommissioner: ref(true) }) }
+})
+
 const { mockGet } = vi.hoisted(() => ({ mockGet: vi.fn() }))
 vi.mock('@/plugins/axios', () => ({
   default: {

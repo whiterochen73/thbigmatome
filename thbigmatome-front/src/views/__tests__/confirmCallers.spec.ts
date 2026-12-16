@@ -11,6 +11,12 @@ import ManagerList from '../ManagerList.vue'
 import GenericMasterSettings from '@/components/settings/GenericMasterSettings.vue'
 import CommissionerDashboard from '@/components/commissioner/CommissionerDashboard.vue'
 
+// マスタの編集の部品はコミッショナーだけに出る（cmd_2025）。この画面の検証はコミッショナーとして行う
+vi.mock('@/composables/useAuth', async () => {
+  const { ref } = await import('vue')
+  return { useAuth: () => ({ isCommissioner: ref(true) }) }
+})
+
 const { mockOpen, mockGet } = vi.hoisted(() => ({ mockOpen: vi.fn(), mockGet: vi.fn() }))
 vi.mock('@/components/ConfirmDialog.vue', async () => {
   const { defineComponent } = await import('vue')

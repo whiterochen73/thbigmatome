@@ -31,6 +31,12 @@ vi.mock('@/plugins/axios', () => {
 
 import axios from '@/plugins/axios'
 
+// マスタの編集の部品はコミッショナーだけに出る（cmd_2025）。この画面の検証はコミッショナーとして行う
+vi.mock('@/composables/useAuth', async () => {
+  const { ref } = await import('vue')
+  return { useAuth: () => ({ isCommissioner: ref(true) }) }
+})
+
 const vuetify = createVuetify({ components, directives })
 
 // AsyncState（読み込み・空・失敗の出し方）が文言を引く

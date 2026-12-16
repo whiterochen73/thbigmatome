@@ -1,7 +1,7 @@
 <template>
   <div>
     <MasterPanel :title="title" :icon="icon" :count="items.length">
-      <template v-if="!readonly" #actions>
+      <template v-if="canEdit" #actions>
         <MasterAddButton :label="t(`${i18nKey}.add`)" @click="openNewDialog" />
       </template>
       <v-alert
@@ -49,7 +49,7 @@
           </template>
 
           <!-- eslint-disable-next-line vue/valid-v-slot -->
-          <template v-if="!readonly" v-slot:item.actions="{ item }">
+          <template v-if="canEdit" v-slot:item.actions="{ item }">
             <div class="row-actions">
               <RowIconButton
                 icon="mdi-pencil"
@@ -107,14 +107,19 @@ const props = withDefaults(
     hasDescriptionColumn?: boolean
     descriptionMaxWidth?: string
     readonly?: boolean
+    // マスタの書き込みはコミッショナーだけ。false なら追加・編集・削除の部品を出さない（説明の文は出さない）
+    editable?: boolean
   }>(),
   {
     icon: 'mdi-tag-outline',
     descriptionMaxWidth: '250px',
     hasDescriptionColumn: true,
     readonly: false,
+    editable: true,
   },
 )
+
+const canEdit = computed(() => !props.readonly && props.editable)
 
 const { t } = useI18n()
 const { showSnackbar } = useSnackbar()
@@ -155,7 +160,7 @@ const tableHeaders = computed(() => {
     })
   }
 
-  if (!props.readonly) {
+  if (canEdit.value) {
     headers.push({
       title: t(`${props.i18nKey}.headers.actions`),
       key: 'actions',

@@ -36,6 +36,12 @@ vi.mock('../ScheduleDetailEditor.vue', () => ({
 
 import axios from '@/plugins/axios'
 
+// マスタの編集の部品はコミッショナーだけに出る（cmd_2025）。この画面の検証はコミッショナーとして行う
+vi.mock('@/composables/useAuth', async () => {
+  const { ref } = await import('vue')
+  return { useAuth: () => ({ isCommissioner: ref(true) }) }
+})
+
 const vuetify = createVuetify({ components, directives })
 const i18n = createI18n({
   legacy: false,

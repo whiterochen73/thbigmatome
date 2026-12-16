@@ -21,6 +21,55 @@ RSpec.describe User, type: :model do
       end
     end
 
+    describe 'パスワードの長さ（cmd_2025）' do
+      it '7 文字は作成できない' do
+        user = build(:user, password: 'abc1234')
+        expect(user).not_to be_valid
+        expect(user.errors[:password]).to be_present
+      end
+
+      it '8 文字は作成できる' do
+        expect(build(:user, password: 'abc12345')).to be_valid
+      end
+
+      it '変更でも 8 文字未満は通らず、元のパスワードのまま' do
+        user = create(:user, password: 'password123')
+        expect(user.update(password: 'short12')).to be false
+        expect(user.reload.authenticate('password123')).to eq(user)
+      end
+
+      it '変更で 8 文字以上なら通る' do
+        user = create(:user, password: 'password123')
+        expect(user.update(password: 'newpass789')).to be true
+        expect(user.reload.authenticate('newpass789')).to eq(user)
+      end
+
+      context '8 文字未満のパスワードを持つ既存ユーザー' do
+        let!(:legacy) do
+          u = create(:user, password: 'password123')
+          u.update_columns(password_digest: BCrypt::Password.create('abc', cost: 4))
+          u.reload
+        end
+
+        it 'ログインの照合ができる' do
+          expect(legacy.authenticate('abc')).to eq(legacy)
+        end
+
+        it 'パスワード以外の項目は更新できる' do
+          expect(legacy.update(display_name: '改名')).to be true
+        end
+
+        it 'ロールの更新もできる' do
+          expect(legacy.update(role: :commissioner)).to be true
+        end
+      end
+
+      it 'パスワードを変えずに保存し直せる' do
+        user = User.find(create(:user).id)
+        expect(user.update(display_name: '別名')).to be true
+      end
+    end
+
     describe 'name' do
       it { is_expected.to validate_presence_of(:name) }
       it { is_expected.to validate_uniqueness_of(:name) }

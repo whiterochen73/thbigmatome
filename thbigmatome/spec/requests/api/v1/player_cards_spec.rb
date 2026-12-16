@@ -204,7 +204,7 @@ RSpec.describe "Api::V1::PlayerCards", type: :request do
   end
 
   describe "PATCH /api/v1/player_cards/:id" do
-    include_context "authenticated user"
+    include_context "authenticated commissioner"
 
     let!(:card) { create(:player_card, speed: 3) }
 

@@ -58,7 +58,7 @@ RSpec.describe "Api::V1::PlayersController", type: :request do
   end
 
   describe "POST /api/v1/players" do
-    include_context "authenticated user"
+    include_context "authenticated commissioner"
 
     let(:valid_params) do
       {
@@ -86,7 +86,7 @@ RSpec.describe "Api::V1::PlayersController", type: :request do
   end
 
   describe "PATCH /api/v1/players/:id" do
-    include_context "authenticated user"
+    include_context "authenticated commissioner"
 
     let!(:player) { create(:player, name: "旧選手名") }
 
@@ -106,7 +106,7 @@ RSpec.describe "Api::V1::PlayersController", type: :request do
   end
 
   describe "DELETE /api/v1/players/:id" do
-    include_context "authenticated user"
+    include_context "authenticated commissioner"
 
     let!(:player) { create(:player) }
 

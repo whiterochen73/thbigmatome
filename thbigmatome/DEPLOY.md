@@ -39,14 +39,14 @@ nano .env.production
 | `DB_PASSWORD` | PostgreSQL パスワード（`openssl rand -hex 32` で生成） |
 | `RAILS_MASTER_KEY` | `thbigmatome/config/master.key` の内容 |
 | `INITIAL_PASSWORD` | 初回ログインパスワード |
-| `INTERNAL_API_KEY` | Clubhouse等の内部同期APIキー（`openssl rand -hex 32` などで生成、開発用デフォルト値は禁止） |
+| `INTERNAL_API_KEY` | 現在は本番 compose から渡していない（cmd_2025）。未設定の内部 API は全経路が 503 で閉じる。使う先ができた時だけ、下の交換手順に従って compose に 1 行戻す |
 | `APP_HOST` | `dugout.thbig.fun` |
 | `CORS_ALLOWED_ORIGIN` | `https://dugout.thbig.fun` |
 | `VITE_API_BASE_URL` | `https://dugout.thbig.fun/api/v1` |
 
 **注意**: `.env.production` は絶対に git にコミットしないこと。
 
-内部APIキー交換手順:
+内部APIキー交換手順（内部 API を再び開く時のみ。先に `docker-compose.prod.yml` の rails の environment へ `INTERNAL_API_KEY: ${INTERNAL_API_KEY}` を戻す）:
 
 1. `openssl rand -hex 32` で新しい `INTERNAL_API_KEY` を生成する。
 2. Dugout本番の `.env.production` に同じ値を設定する。
@@ -247,6 +247,52 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d
 docker compose -f docker-compose.prod.yml --env-file .env.production \
   exec rails bundle exec rails db:migrate RAILS_ENV=production
 ```
+
+---
+
+### 3-1. cmd_2025 の反映（マスタの権限・ログインの回数制限・HTTPS の強制）
+
+変わるもの:
+
+- マスタ 7 つ（選手・コスト・コスト割り当て・日程・日程詳細・バイオリズム・選手カード）の書き込みがコミッショナー限定になる。読み取りは全ユーザー
+- ログインは同じ IP から 3 分に 10 回まで。超えると 429（回数は Rails.cache = 本番は solid_cache の DB に持つ）
+- パスワードは作成・変更・リセットの時だけ 8 文字以上が必要。既存ユーザーのログインは止まらない
+- nginx: `/rails/active_storage/` は GET・HEAD 以外を拒否。`/up` と `/rails/active_storage/` に `X-Forwarded-Proto` を渡す。443 に `Strict-Transport-Security`
+- compose: `RAILS_FORCE_SSL`・`RAILS_ASSUME_SSL` を `true`。`INTERNAL_API_KEY` は渡さない（内部 API は 503）
+
+手順（反映は Operator の指示を受けてから）:
+
+```bash
+cd ~/projects
+git -C thbigmatome pull origin main
+git -C thbigmatome-front pull origin main
+git pull origin main            # docker-compose.prod.yml を含むリポジトリ
+# 本番の .env.production の INITIAL_PASSWORD が 8 文字未満なら、先に 8 文字以上へ直す（新規ユーザーの作成が検証で落ちる）
+docker compose -f docker-compose.prod.yml --env-file .env.production build
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+```
+
+反映後に本番で見ること:
+
+1. 初期パスワードのままのアカウントが無いこと。一致した id だけ出す（値は出さない）。出た id はパスワードを変えさせる
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production \
+     exec rails bundle exec rails runner \
+     "User.find_each { |u| puts u.id if u.authenticate(ENV['INITIAL_PASSWORD']) }"
+   ```
+2. ログイン応答の `Set-Cookie` に `Secure` が付くこと（`curl -si -X POST -H 'Content-Type: application/json' -d '{}' https://<公開ドメイン>/api/v1/auth/login | grep -i set-cookie`。ユーザー名・パスワードは入れない）
+3. カード画像とヘルスチェックがリダイレクトを繰り返さないこと（`curl -sI https://<公開ドメイン>/up` が 200。画像は画面で 1 枚開く、または `curl -sIL` で `Location` が 2 回以上続かないことを見る）
+4. `POST https://<公開ドメイン>/rails/active_storage/direct_uploads` が 403 で拒否されること（本文は送らない。通ってしまうと blob が作られるので、送る前にこの設定が反映済みかを `nginx -T` などで確かめる）
+5. 応答に `Strict-Transport-Security` があること（`curl -sI https://<公開ドメイン>/` の出力）
+6. ログインの回数制限が数える IP がクライアントの IP であること。反映後に別の端末か回線（携帯回線など）から 1 回ログインを試み、rails の本番ログの該当リクエストの IP を見る
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production logs --tail=50 rails | grep "auth/login"
+   ```
+   `Started POST "/api/v1/auth/login" for <IP> at ...` の `<IP>` が docker 内部の IP（172.x・10.x・192.168.x など）ではなく、試した端末の IP になっていること。内部 IP のままだと、全員で 10 回を共有して 3 分に 11 回目から誰もログインできなくなる恐れがある。その場合はすぐ次の「戻す時」の rate_limit の行を戻す
+
+回数制限だけ戻す時: `thbigmatome/app/controllers/api/v1/auth_controller.rb` の `rate_limit to: 10, ...`（`with:` を含む 2 行）を削除して rails を build し直し、`up -d` する（`docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build rails`）。
+
+戻す時（HTTPS の強制）: `docker-compose.prod.yml` の `RAILS_FORCE_SSL`・`RAILS_ASSUME_SSL` を `"false"` に戻して `up -d`。nginx の設定は frontend のイメージに入っているので、直したら frontend を build し直す。
 
 ---
 

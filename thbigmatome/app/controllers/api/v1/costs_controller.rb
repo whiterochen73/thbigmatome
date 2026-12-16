@@ -1,4 +1,5 @@
 class Api::V1::CostsController < Api::V1::BaseController
+  before_action :authorize_commissioner!, only: [ :create, :update, :destroy, :duplicate ]
   before_action :set_cost, only: [ :update, :duplicate, :destroy ]
 
   def index

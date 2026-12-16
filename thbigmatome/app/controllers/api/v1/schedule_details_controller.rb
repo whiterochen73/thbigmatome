@@ -1,4 +1,5 @@
 class Api::V1::ScheduleDetailsController < Api::V1::BaseController
+  before_action :authorize_commissioner!, only: [ :upsert_all ]
   before_action :set_schedule
 
   def index

@@ -1,4 +1,5 @@
 class Api::V1::SchedulesController < Api::V1::BaseController
+  before_action :authorize_commissioner!, only: [ :create, :update, :destroy ]
   before_action :set_schedule, only: [ :update, :destroy ]
 
   def index

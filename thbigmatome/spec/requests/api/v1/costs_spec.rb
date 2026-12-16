@@ -37,7 +37,7 @@ RSpec.describe "Api::V1::CostsController", type: :request do
   end
 
   describe "POST /api/v1/costs" do
-    include_context "authenticated user"
+    include_context "authenticated commissioner"
 
     it "creates a cost and returns 201" do
       expect {
@@ -55,7 +55,7 @@ RSpec.describe "Api::V1::CostsController", type: :request do
   end
 
   describe "PATCH /api/v1/costs/:id" do
-    include_context "authenticated user"
+    include_context "authenticated commissioner"
 
     let!(:cost) { create(:cost, name: "旧コスト表") }
 
@@ -68,7 +68,7 @@ RSpec.describe "Api::V1::CostsController", type: :request do
   end
 
   describe "DELETE /api/v1/costs/:id" do
-    include_context "authenticated user"
+    include_context "authenticated commissioner"
 
     let!(:cost) { create(:cost) }
 
@@ -82,7 +82,7 @@ RSpec.describe "Api::V1::CostsController", type: :request do
   end
 
   describe "POST /api/v1/costs/:id/duplicate" do
-    include_context "authenticated user"
+    include_context "authenticated commissioner"
 
     let!(:cost) { create(:cost, name: "元コスト表", start_date: Date.new(2025, 1, 1), end_date: Date.new(2025, 12, 31)) }
 

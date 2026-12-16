@@ -296,7 +296,7 @@
             <TeamSelect
               v-model="gameData.opponent_team_id"
               :teams="allTeams"
-              display-name-type="short_name"
+              show-director
               :label="t('gameResult.opponentTeam')"
             />
           </v-col>

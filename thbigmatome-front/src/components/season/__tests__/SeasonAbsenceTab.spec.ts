@@ -17,6 +17,8 @@ vi.mock('axios', () => ({
 }))
 
 import axios from 'axios'
+import ja from '@/locales/ja.json'
+import { useSnackbar } from '@/composables/useSnackbar'
 import { dataTables, stackedLayout } from '@/components/shared/__tests__/tableLayout'
 
 const vuetify = createVuetify({ components, directives })
@@ -422,6 +424,7 @@ describe('SeasonAbsenceTab 表のスマホ対応と状態（段 4）', () => {
         absence_type: 'sub1',
         phase: 'sub2',
         effective_end_date: 'note',
+        actions: 'act',
       },
     })
   })
@@ -473,5 +476,191 @@ describe('SeasonAbsenceTab 表のスマホ対応と状態（段 4）', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="state-error"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('怪我中')
+  })
+})
+
+// Test Basis: context/thbig-dugout-roster-correction-design.md §6.4 RC-UI-04 / §8.6（asOf = 2026-05-10）
+describe('SeasonAbsenceTab 3 つの表（RC-UI-04）', () => {
+  const asOf = { asOfDate: '2026-05-10' }
+  const make = (
+    id: number,
+    name: string,
+    startDate: string,
+    endDate: string | null,
+    extra: Partial<PlayerAbsence> = {},
+  ): PlayerAbsence => ({
+    ...makeAbsence(id, name, endDate),
+    start_date: startDate,
+    effective_start_date: startDate,
+    ...extra,
+  })
+
+  // 現在の離脱者・これからの離脱・過去の離脱履歴のどこにいるかを返す
+  async function place(absence: PlayerAbsence) {
+    const wrapper = await mountComponent([absence], asOf)
+    for (const title of wrapper.findAll('.v-expansion-panel-title')) {
+      if (title.attributes('aria-expanded') !== 'true') await title.trigger('click')
+    }
+    await flushPromises()
+    const current = wrapper.find('[data-testid="state-empty"]').exists()
+      ? ''
+      : tableText(wrapper, 0)
+    const titles = wrapper.findAll('.v-expansion-panel')
+    const where: string[] = []
+    if (current.includes(absence.player_name)) where.push('現在')
+    for (const panel of titles) {
+      if (!panel.text().includes(absence.player_name)) continue
+      where.push(panel.text().includes('seasonAbsenceTab.upcomingAbsences') ? 'これから' : '過去')
+    }
+    return where
+  }
+
+  it('start_date = 5/10（試合前）は現在の離脱者', async () => {
+    expect(await place(make(1, 'アルファ', '2026-05-10', '2026-05-15'))).toEqual(['現在'])
+  })
+
+  it('start_date = 5/10（試合中、effective_start_date = 5/11）は現在の離脱者', async () => {
+    const a = make(1, 'アルファ', '2026-05-10', '2026-05-15', {
+      phase: 'in_game',
+      effective_start_date: '2026-05-11',
+    })
+    expect(await place(a)).toEqual(['現在'])
+  })
+
+  it('start_date = 5/11 はこれからの離脱（現在の離脱者には出ない）', async () => {
+    expect(await place(make(1, 'アルファ', '2026-05-11', '2026-05-15'))).toEqual(['これから'])
+  })
+
+  it('effective_end_date = 5/10 は過去、5/11 は現在', async () => {
+    expect(await place(make(1, 'アルファ', '2026-05-01', '2026-05-10'))).toEqual(['過去'])
+    expect(await place(make(2, 'ブラボー', '2026-05-01', '2026-05-11'))).toEqual(['現在'])
+  })
+
+  it('effective_end_date が空: start_date = 5/12 はこれから、5/1 は現在', async () => {
+    expect(await place(make(1, 'アルファ', '2026-05-12', null))).toEqual(['これから'])
+    expect(await place(make(2, 'ブラボー', '2026-05-01', null))).toEqual(['現在'])
+  })
+
+  it('これからの離脱が 0 件なら、これからの表も見出しも出さない', async () => {
+    const wrapper = await mountComponent([make(1, 'アルファ', '2026-05-01', '2026-05-20')], asOf)
+    expect(wrapper.text()).not.toContain('seasonAbsenceTab.upcomingAbsences')
+  })
+
+  it('これからの離脱が 1 件以上なら折りたたみが開いて始まり、過去は閉じている', async () => {
+    const wrapper = await mountComponent(
+      [
+        make(1, 'アルファ', '2026-05-12', '2026-05-20'),
+        make(2, 'ブラボー', '2026-04-01', '2026-04-05'),
+      ],
+      asOf,
+    )
+    const panels = wrapper.findAll('.v-expansion-panel')
+    expect(panels).toHaveLength(2)
+    expect(panels[0]!.classes()).toContain('v-expansion-panel--active')
+    expect(panels[0]!.text()).toContain('アルファ')
+    expect(panels[1]!.classes()).not.toContain('v-expansion-panel--active')
+  })
+
+  it('これからの離脱が 0 件なら折りたたみは閉じて始まる', async () => {
+    const wrapper = await mountComponent([make(2, 'ブラボー', '2026-04-01', '2026-04-05')], asOf)
+    const panels = wrapper.findAll('.v-expansion-panel')
+    expect(panels).toHaveLength(1)
+    expect(panels[0]!.classes()).not.toContain('v-expansion-panel--active')
+  })
+
+  it('見出しの件数が「（N件）」の形で出る（count を渡す）', async () => {
+    const wrapper = await mountComponent(
+      [
+        make(1, 'アルファ', '2026-05-12', '2026-05-20'),
+        make(3, 'チャーリー', '2026-05-13', '2026-05-20'),
+        make(2, 'ブラボー', '2026-04-01', '2026-04-05'),
+      ],
+      asOf,
+    )
+    expect(wrapper.findAll('.v-expansion-panel-title').map((t) => t.text())).toEqual([
+      'seasonAbsenceTab.upcomingAbsences',
+      'seasonAbsenceTab.pastAbsences',
+    ])
+    // 実際の文言（ja.json）で件数が「（N件）」になる
+    const real = createI18n({ legacy: false, locale: 'ja', messages: { ja: ja } })
+    expect(real.global.t('seasonAbsenceTab.upcomingAbsences', { count: 2 })).toBe(
+      'これからの離脱（2件）',
+    )
+    expect(real.global.t('seasonAbsenceTab.pastAbsences', { count: 1 })).toBe(
+      '過去の離脱履歴（1件）',
+    )
+  })
+
+  async function openAll(wrapper: Awaited<ReturnType<typeof mountComponent>>) {
+    for (const title of wrapper.findAll('.v-expansion-panel-title')) {
+      if (title.attributes('aria-expanded') !== 'true') await title.trigger('click')
+    }
+    await flushPromises()
+  }
+
+  it('3 つの表すべてに編集・削除が出る。readonly では 3 つとも出ない', async () => {
+    const list = [
+      make(1, '現在', '2026-05-01', '2026-05-20'),
+      make(2, '先', '2026-05-12', '2026-05-20'),
+      make(3, '昔', '2026-04-01', '2026-04-05'),
+    ]
+    const wrapper = await mountComponent(list, asOf)
+    await openAll(wrapper)
+    expect(wrapper.findAll('[data-testid="edit-absence"]')).toHaveLength(3)
+    expect(wrapper.findAll('[data-testid="delete-absence"]')).toHaveLength(3)
+
+    const ro = await mountComponent(list, { ...asOf, readonly: true })
+    await openAll(ro)
+    expect(ro.findAll('.v-data-table')).toHaveLength(3)
+    expect(ro.find('[data-testid="edit-absence"]').exists()).toBe(false)
+    expect(ro.find('[data-testid="delete-absence"]').exists()).toBe(false)
+  })
+
+  it('過去の行の編集でダイアログへその離脱が渡る', async () => {
+    const wrapper = await mountComponent([make(3, '昔', '2026-04-01', '2026-04-05')], asOf)
+    await openAll(wrapper)
+    await wrapper.find('[data-testid="edit-absence"]').trigger('click')
+    const props = wrapper.findComponent({ name: 'PlayerAbsenceFormDialog' }).props() as {
+      initialAbsence: PlayerAbsence | null
+    }
+    expect(props.initialAbsence?.id).toBe(3)
+  })
+
+  it('過去の行の削除で DELETE を呼び、取り直して changed を出す', async () => {
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    )
+    vi.mocked(axios.delete).mockResolvedValue({ data: {} })
+    const wrapper = await mountComponent([make(3, '昔', '2026-04-01', '2026-04-05')], asOf)
+    await openAll(wrapper)
+    const listCalls = () =>
+      vi.mocked(axios.get).mock.calls.filter(([url]) => url === '/player_absences').length
+    const before = listCalls()
+    await wrapper.find('[data-testid="delete-absence"]').trigger('click')
+    await flushPromises()
+    expect(axios.delete).toHaveBeenCalledWith('/player_absences/3')
+    expect(wrapper.emitted('changed')).toHaveLength(1)
+    expect(listCalls()).toBe(before + 1)
+    vi.unstubAllGlobals()
+  })
+
+  it('削除が失敗するとスナックバーで知らせ、changed は出さない', async () => {
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    )
+    vi.mocked(axios.delete).mockRejectedValue(new Error('500'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { isVisible, message, color } = useSnackbar()
+    const wrapper = await mountComponent([make(3, '昔', '2026-04-01', '2026-04-05')], asOf)
+    await openAll(wrapper)
+    await wrapper.find('[data-testid="delete-absence"]').trigger('click')
+    await flushPromises()
+    expect(isVisible.value).toBe(true)
+    expect(message.value).toBe('seasonAbsenceTab.deleteFailed')
+    expect(color.value).toBe('error')
+    expect(wrapper.emitted('changed')).toBeUndefined()
+    vi.unstubAllGlobals()
   })
 })

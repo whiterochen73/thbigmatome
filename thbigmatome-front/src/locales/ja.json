@@ -1168,6 +1168,8 @@
   "seasonAbsenceTab": {
     "currentAbsences": "現在の離脱者",
     "pastAbsences": "過去の離脱履歴（{count}件）",
+    "upcomingAbsences": "これからの離脱（{count}件）",
+    "deleteFailed": "離脱を消せませんでした",
     "fetchFailed": "離脱者の取得に失敗しました",
     "noActiveAbsences": "現在の離脱者はいません",
     "editAbsence": "{name}の離脱を編集",

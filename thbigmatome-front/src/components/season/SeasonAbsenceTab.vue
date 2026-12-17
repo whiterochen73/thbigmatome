@@ -111,17 +111,21 @@
       </v-card>
     </AsyncState>
 
-    <!-- 過去の離脱履歴（折りたたみ） -->
-    <v-expansion-panels variant="accordion">
-      <v-expansion-panel>
+    <!-- これからの離脱・過去の離脱履歴（折りたたみ） -->
+    <v-expansion-panels v-model="openPanels" variant="accordion" multiple>
+      <v-expansion-panel
+        v-for="section in foldedSections"
+        :key="section.value"
+        :value="section.value"
+      >
         <v-expansion-panel-title>
-          <v-icon class="mr-2" size="small">mdi-history</v-icon>
-          {{ t('seasonAbsenceTab.pastAbsences', { count: pastAbsences.length }) }}
+          <v-icon class="mr-2" size="small">{{ section.icon }}</v-icon>
+          {{ t(section.title, { count: section.items.length }) }}
         </v-expansion-panel-title>
         <v-expansion-panel-text class="pa-0">
           <v-data-table
             :headers="pastHeaders"
-            :items="pastAbsences"
+            :items="section.items"
             density="compact"
             class="ui-table--rows"
             mobile-breakpoint="sm"
@@ -166,6 +170,23 @@
             <template v-slot:item.duration="{ item }">
               {{ item.duration }}{{ t(`enums.player_absence.duration_unit.${item.duration_unit}`) }}
             </template>
+            <template v-slot:item.actions="{ item }">
+              <div v-if="!readonly" class="row-actions">
+                <RowIconButton
+                  icon="mdi-pencil"
+                  :label="t('seasonAbsenceTab.editAbsence', { name: item.player_name })"
+                  data-testid="edit-absence"
+                  @click="editAbsence(item)"
+                />
+                <RowIconButton
+                  icon="mdi-delete-outline"
+                  danger
+                  :label="t('seasonAbsenceTab.deleteAbsence', { name: item.player_name })"
+                  data-testid="delete-absence"
+                  @click="deleteAbsence(item)"
+                />
+              </div>
+            </template>
           </v-data-table>
         </v-expansion-panel-text>
       </v-expansion-panel>
@@ -186,6 +207,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
+import { useSnackbar } from '@/composables/useSnackbar'
 import axios from 'axios'
 import { useI18n } from 'vue-i18n'
 import type { SeasonDetail } from '@/types/seasonDetail'
@@ -213,6 +235,7 @@ const props = withDefaults(
 const emit = defineEmits<{ changed: [] }>()
 
 const { t } = useI18n()
+const { showSnackbar } = useSnackbar()
 
 const season = ref<SeasonDetail | null>(null)
 const playerAbsences = ref<PlayerAbsence[]>([])
@@ -269,6 +292,12 @@ const pastHeaders = computed(() => [
     cellProps: tableCell.noteLabeled,
   },
   { title: t('seasonAbsenceTab.headers.duration'), key: 'duration' },
+  {
+    title: t('playerAbsenceHistory.tableHeaders.actions'),
+    key: 'actions',
+    sortable: false,
+    cellProps: tableCell.act,
+  },
 ])
 
 const initialStartDateForDialog = computed(() => {
@@ -282,21 +311,40 @@ const currentSeasonDate = computed(() => {
   return season.value?.current_date ? new Date(season.value.current_date) : new Date()
 })
 
-const activeAbsences = computed(() => {
-  const now = currentSeasonDate.value
-  return playerAbsences.value.filter((a) => {
-    if (!a.effective_end_date) return true
-    return new Date(a.effective_end_date) > now
-  })
-})
+// 境目は effective_start_date でなく start_date で切る（試合中の離脱を、入れた日のうちは入れた場所から見えるように）
+const isUpcoming = (a: PlayerAbsence) => new Date(a.start_date) > currentSeasonDate.value
+const isPast = (a: PlayerAbsence) =>
+  !isUpcoming(a) &&
+  !!a.effective_end_date &&
+  new Date(a.effective_end_date) <= currentSeasonDate.value
 
-const pastAbsences = computed(() => {
-  const now = currentSeasonDate.value
-  return playerAbsences.value.filter((a) => {
-    if (!a.effective_end_date) return false
-    return new Date(a.effective_end_date) <= now
-  })
-})
+const activeAbsences = computed(() =>
+  playerAbsences.value.filter((a) => !isUpcoming(a) && !isPast(a)),
+)
+const upcomingAbsences = computed(() => playerAbsences.value.filter(isUpcoming))
+const pastAbsences = computed(() => playerAbsences.value.filter(isPast))
+
+// 折りたたみの 2 枚。これからの離脱は 1 件以上ある時だけ出し、開いた状態で始める
+const foldedSections = computed(() => [
+  ...(upcomingAbsences.value.length > 0
+    ? [
+        {
+          value: 'upcoming',
+          icon: 'mdi-calendar-clock',
+          title: 'seasonAbsenceTab.upcomingAbsences',
+          items: upcomingAbsences.value,
+        },
+      ]
+    : []),
+  {
+    value: 'past',
+    icon: 'mdi-history',
+    title: 'seasonAbsenceTab.pastAbsences',
+    items: pastAbsences.value,
+  },
+])
+const openPanels = ref<string[]>([])
+let panelsInitialized = false
 
 const getRemainingCount = (absence: PlayerAbsence): number | null => {
   if (!absence.effective_end_date) return null
@@ -348,6 +396,10 @@ const fetchPlayerAbsences = async () => {
     })
     playerAbsences.value = response.data
     fetchFailed.value = false
+    if (!panelsInitialized) {
+      panelsInitialized = true
+      if (upcomingAbsences.value.length > 0) openPanels.value = ['upcoming']
+    }
   } catch (error) {
     console.error('Failed to fetch player absences:', error)
     fetchFailed.value = true
@@ -374,6 +426,7 @@ const deleteAbsence = async (absence: PlayerAbsence) => {
       emit('changed')
     } catch (error) {
       console.error('Failed to delete player absence:', error)
+      showSnackbar(t('seasonAbsenceTab.deleteFailed'), 'error')
     }
   }
 }

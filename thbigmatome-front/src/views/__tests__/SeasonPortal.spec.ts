@@ -686,6 +686,23 @@ describe('SeasonPortal', () => {
       expect(wrapper.find('[data-stub="roster"]').attributes('data-as-of')).toBe('2026-05-09')
     })
 
+    it('試合中を選ぶと、ロスターとチーム編成の部品へ in_game が渡る。離脱者タブは区分を持たない', async () => {
+      const wrapper = await mountSeasonPortal({ season, query: '?tab=roster' })
+      await wrapper.find('[data-testid="as-of-phase-in-game"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-stub="roster"]').attributes('data-phase')).toBe('in_game')
+
+      const members = await mountSeasonPortal({ season, query: '?tab=members' })
+      await members.find('[data-testid="as-of-phase-in-game"]').trigger('click')
+      await flushPromises()
+      expect(members.find('[data-stub="members"]').attributes('data-phase')).toBe('in_game')
+
+      const absences = await mountSeasonPortal({ season, query: '?tab=absences' })
+      expect(absences.find('[data-testid="as-of-phase"]').exists()).toBe(false)
+      expect(absences.find('[data-testid="as-of-phase-in-game"]').exists()).toBe(false)
+      expect(absences.find('[data-stub="absences"]').attributes('data-phase')).toBeUndefined()
+    })
+
     it('シーズンの外の日付や空の日付は取り込まない', async () => {
       const wrapper = await mountSeasonPortal({ season, query: '?tab=roster' })
       const input = wrapper.find('[data-testid="as-of-date"] input')

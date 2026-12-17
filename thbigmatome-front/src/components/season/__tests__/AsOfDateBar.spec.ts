@@ -29,6 +29,33 @@ describe('AsOfDateBar', () => {
     expect(wrapper.find('[data-testid="as-of-reset"]').exists()).toBe(true)
   })
 
+  // Test Basis: RC-UI-05（設計書 §8.5）
+  it('区分のボタンは試合前・試合中・試合後の順で 3 つ', () => {
+    const wrapper = mount(AsOfDateBar, {
+      props: { date: '2026-05-01', phase: 'pre_game', showPhase: true },
+      global: { plugins: [vuetify, i18n] },
+    })
+    const buttons = wrapper.findAll('[data-testid="as-of-phase"] button')
+    expect(buttons.map((b) => b.text())).toEqual(['試合前', '試合中', '試合後'])
+  })
+
+  it('試合中を押すと update:phase が in_game で出る', async () => {
+    const wrapper = mount(AsOfDateBar, {
+      props: { date: '2026-05-01', phase: 'pre_game', showPhase: true },
+      global: { plugins: [vuetify, i18n] },
+    })
+    await wrapper.find('[data-testid="as-of-phase-in-game"]').trigger('click')
+    expect(wrapper.emitted('update:phase')?.[0]).toEqual(['in_game'])
+  })
+
+  it('showPhase が無い時は区分のボタンを出さない（離脱者タブ）', () => {
+    const wrapper = mount(AsOfDateBar, {
+      props: { date: '2026-05-01' },
+      global: { plugins: [vuetify, i18n] },
+    })
+    expect(wrapper.find('[data-testid="as-of-phase"]').exists()).toBe(false)
+  })
+
   it('i18n キー asOfBar.hint ごと消えている（ロケールにもソースにも残さない）', () => {
     expect(ja.asOfBar).not.toHaveProperty('hint')
     const source = readFileSync(

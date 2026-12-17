@@ -70,6 +70,40 @@ describe('SeasonRosterTab 保存結果の通知', () => {
     expect(alertSpy).not.toHaveBeenCalled()
   })
 
+  // Test Basis: thbig-dugout-roster-correction-design.md §6.10 / RC-UI-03
+  it('保存成功で changed を出す。失敗では出さない', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const wrapper = await mountTab()
+    mockPost.mockResolvedValueOnce({ data: {} })
+    await wrapper.vm.saveRoster()
+    expect(wrapper.emitted('changed')).toHaveLength(1)
+
+    mockPost.mockRejectedValueOnce({ response: { data: { error: 'x' } } })
+    await wrapper.vm.saveRoster()
+    expect(wrapper.emitted('changed')).toHaveLength(1)
+  })
+
+  it('保存成功の応答の warnings（ハッシュ）を「警告: {message}」で出す。文字列もそのまま。無ければ「保存しました」のまま', async () => {
+    const wrapper = await mountTab()
+    const { message, color } = useSnackbar()
+
+    mockPost.mockResolvedValueOnce({
+      data: { warnings: [{ type: 'player_absent', message: '霊夢は現在離脱中です' }] },
+    })
+    await wrapper.vm.saveRoster()
+    expect(message.value).toBe('警告: 霊夢は現在離脱中です')
+    expect(color.value).toBe('warning')
+
+    mockPost.mockResolvedValueOnce({ data: { warnings: ['文字列'] } })
+    await wrapper.vm.saveRoster()
+    expect(message.value).toBe('警告: 文字列')
+
+    mockPost.mockResolvedValueOnce({ data: { warnings: [] } })
+    await wrapper.vm.saveRoster()
+    expect(message.value).toBe(ja.activeRoster.saveSuccess)
+    expect(color.value).toBe('success')
+  })
+
   it('ロスターの保存に失敗したら、サーバのエラー文を添えてスナックバー（error）で知らせる', async () => {
     const alertSpy = vi.fn()
     vi.stubGlobal('alert', alertSpy)

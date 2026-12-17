@@ -54,6 +54,7 @@
   },
   "violationList": {
     "title": "保存できませんでした。後の日付が規定を外れます",
+    "titleDelete": "消せませんでした。消すと規定を外れる日があります",
     "line": "{date}（{phase}）:"
   },
   "seasonPortal": {
@@ -217,6 +218,7 @@
     "secondSquad": "2軍",
     "saveRoster": "選手登録を保存",
     "saveSuccess": "選手登録を保存しました。",
+    "warningLine": "警告: {message}",
     "saveFailed": "選手登録の保存に失敗しました。",
     "keyPlayerSaveSuccess": "特例選手を保存しました。",
     "keyPlayerSaveFailed": "特例選手の保存に失敗しました。",
@@ -277,11 +279,21 @@
     "fetchFailed": "昇降格履歴の取得に失敗しました",
     "promote": "昇格",
     "demote": "降格",
+    "release": "放出",
     "headers": {
       "date": "日付",
+      "phase": "区分",
       "player": "選手名",
-      "type": "種別"
-    }
+      "type": "種別",
+      "actions": "操作"
+    },
+    "openRoster": "{name}の{date}をロスターで開く",
+    "openMembers": "{name}の{date}をチーム編成で開く",
+    "delete": "{name}の{date}の{type}を消す",
+    "confirmDelete": "{name} {date}（{phase}）の{type}を消す",
+    "deleted": "消しました",
+    "deleteFailed": "消せませんでした",
+    "warningLine": "警告: {message}"
   },
   "gameResult": {
     "game": "Game",

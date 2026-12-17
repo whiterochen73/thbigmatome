@@ -691,6 +691,8 @@ const props = defineProps<{
   phase?: string
   readonly?: boolean
 }>()
+// 保存に成功した時。シーズン画面が他のタブの読み直しに使う
+const emit = defineEmits<{ changed: [] }>()
 
 const { t } = useI18n()
 const { showSnackbar } = useSnackbar()
@@ -957,13 +959,21 @@ const saveRoster = async () => {
       team_membership_id: player.team_membership_id,
       squad: player.squad,
     }))
-    await axios.post(`/teams/${props.teamId}/roster`, {
-      roster_updates: updates,
-      target_date: targetDateKey.value,
-      phase: targetPhase.value,
-    })
+    const response = await axios.post<{ warnings?: Array<string | { message?: string }> }>(
+      `/teams/${props.teamId}/roster`,
+      {
+        roster_updates: updates,
+        target_date: targetDateKey.value,
+        phase: targetPhase.value,
+      },
+    )
     showSnackbar(t('activeRoster.saveSuccess'), 'success')
+    for (const warning of response.data?.warnings ?? []) {
+      const message = typeof warning === 'string' ? warning : (warning.message ?? '')
+      if (message) showSnackbar(t('activeRoster.warningLine', { message }), 'warning')
+    }
     fetchRoster()
+    emit('changed')
   } catch (error: unknown) {
     console.error('Failed to save roster:', error)
     const axiosError = error as {

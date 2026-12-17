@@ -653,6 +653,29 @@ describe('TeamMembers.vue', () => {
     )
   })
 
+  // Test Basis: thbig-dugout-roster-correction-design.md §8.4 RC-UI-03（保存に成功したら changed）
+  it('試合日ページへの埋め込み（TeamMembers 単体）には変更記録の一覧が出ない', async () => {
+    const wrapper = await mountTeamMembers()
+    expect(wrapper.find('[data-testid="membership-change-history"]').exists()).toBe(false)
+  })
+
+  it('保存に成功すると changed を出す。失敗では出さない', async () => {
+    vi.mocked(axios.post).mockResolvedValueOnce({ data: { message: 'saved', warnings: [] } })
+    const wrapper = await mountTeamMembers()
+    const saveBtn = wrapper.findAll('.v-btn').find((b) => b.text().includes('保存'))
+    await saveBtn!.trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('changed')).toHaveLength(1)
+
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(axios.post).mockRejectedValueOnce({
+      response: { status: 422, data: { error: '止まりました', violations: [] } },
+    })
+    await saveBtn!.trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('changed')).toHaveLength(1)
+  })
+
   it('選手が1枚のカードを持つ場合、自動的にplayer_card_idが選択される', async () => {
     const mockCards = {
       player_cards: [{ id: 10, card_type: 'pitcher', card_set_name: '第1弾', card_set_id: 1 }],

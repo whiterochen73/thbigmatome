@@ -43,7 +43,7 @@
                       {{ typeLabel(change) }}
                     </v-chip>
                   </td>
-                  <td class="text-caption">{{ contractLabel(change) }}</td>
+                  <td class="text-caption">{{ contractText(change) }}</td>
                   <td class="text-caption">{{ change.card_set_name ?? '' }}</td>
                   <td>
                     <div class="row-actions">
@@ -96,6 +96,7 @@ import RowIconButton from '@/components/shared/RowIconButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ViolationList from '@/components/season/ViolationList.vue'
 import { useSnackbar } from '@/composables/useSnackbar'
+import { contractLabel, type ContractCostType } from '@/lib/contractLabel'
 import type { RosterViolation } from '@/types/rosterViolation'
 
 type Phase = 'pre_game' | 'in_game' | 'post_game'
@@ -113,6 +114,8 @@ interface MembershipChange {
   selected_cost_type: string | null
   player_card_id: number | null
   card_set_name: string | null
+  contract_named_2027?: boolean
+  contract_kind?: string
 }
 
 // seasonStart / seasonEnd: 日程の範囲。外の日には「この日で開く」を出さない
@@ -153,8 +156,15 @@ const sortedChanges = computed(() => {
 })
 
 const typeLabel = (change: MembershipChange) => t(`membershipChanges.${change.kind}`)
-const contractLabel = (change: MembershipChange) =>
-  change.selected_cost_type ? t(`teamMembers.costTypes.${change.selected_cost_type}`) : ''
+const contractText = (change: MembershipChange) =>
+  change.selected_cost_type
+    ? contractLabel(
+        t,
+        change.contract_named_2027,
+        change.contract_kind,
+        change.selected_cost_type as ContractCostType,
+      )
+    : ''
 const phaseLabel = (phase: string) =>
   phase in PHASE_ORDER ? t(`asOfBar.phaseLabel.${phase}`) : phase
 const inSeason = (date: string) =>

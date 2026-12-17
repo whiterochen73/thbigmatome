@@ -595,3 +595,111 @@ RSpec.describe "GET /api/v1/teams/:team_id/team_membership_changes の card_set_
     expect(queries.size).to eq(1)
   end
 end
+
+# Test Basis: 変更記録の契約の列を TeamMembers の表と同じ出し分けにする（段 8）。契約の呼び名は記録の日付の日程の行のルール・記録の契約とカードで決める
+RSpec.describe "GET /api/v1/teams/:team_id/team_membership_changes の契約の呼び名", type: :request do
+  include_context "authenticated user"
+
+  let(:team) { create(:team, user: user) }
+  let(:season) { create(:season, team: team) }
+  let(:set) { create(:card_set) }
+  let(:pitcher) { create(:player, :pitcher) }
+  let(:pitcher_card) { create(:player_card, player: pitcher, card_set: set, card_type: "pitcher", is_pitcher: true) }
+  let(:fielder_card) { create(:player_card, player: pitcher, card_set: set, card_type: "batter") }
+  let(:membership) { create(:team_membership, team: team, player: pitcher, player_card: pitcher_card) }
+
+  before do
+    create(:season_schedule, season: season, date: "2026-04-01", rules_year: nil)
+    create(:season_schedule, season: season, date: "2027-04-01", rules_year: 2027)
+    create(:season_schedule, season: season, date: "2027-04-02", rules_year: 2027)
+  end
+
+  def add(date, cost, card, kind: "contract", mem: membership)
+    create(:team_membership_change, team_membership: mem, season: season, kind: kind, effective_on: Date.parse(date),
+                                    selected_cost_type: cost, player_card: card)
+  end
+
+  def rows
+    get "/api/v1/teams/#{team.id}/team_membership_changes"
+    expect(response).to have_http_status(:ok)
+    response.parsed_body
+  end
+
+  it "2027 のルールの日付の記録は 2027 の呼び名、旧ルールの日付の記録は旧名" do
+    add("2026-04-01", "normal_cost", pitcher_card, kind: "join")
+    add("2027-04-01", "relief_only_cost", pitcher_card)
+    add("2027-04-02", "two_way_cost", pitcher_card)
+    result = rows
+    expect(result.map { |r| r["contract_named_2027"] }).to eq([ false, true, true ])
+    expect(result.map { |r| r["contract_kind"] }).to eq(%w[normal relief two_way])
+  end
+
+  it "同じ選手で契約を切り替えた前後の記録は、それぞれの時点の名前" do
+    add("2026-04-01", "normal_cost", pitcher_card, kind: "join")
+    add("2027-04-01", "normal_cost", pitcher_card)
+    add("2027-04-02", "pitcher_only_cost", pitcher_card)
+    result = rows
+    expect(result.map { |r| [ r["contract_named_2027"], r["contract_kind"] ] }).to eq([ [ false, "normal" ], [ true, "pitcher" ], [ true, "pitcher" ] ])
+  end
+
+  it "通常契約の呼び名は、記録のカードで投手契約か野手契約になる（今の行のカードではない）" do
+    add("2027-04-01", "normal_cost", pitcher_card)
+    add("2027-04-02", "normal_cost", fielder_card)
+    expect(rows.map { |r| r["contract_kind"] }).to eq(%w[pitcher fielder])
+  end
+
+  it "日程の行が無い日付・ハチナイの二刀流選手は今の呼び名のまま" do
+    add("2027-05-01", "normal_cost", pitcher_card)
+    expect(rows.first).to include("contract_named_2027" => false, "contract_kind" => "normal")
+  end
+
+  it "記録が増えても日程の問い合わせは日付ごとに 1 回ではなく全体で 1 回" do
+    4.times { |i| add("2027-04-0#{(i % 2) + 1}", "normal_cost", pitcher_card, mem: create(:team_membership, team: team, player: create(:player, :pitcher), player_card: nil)) }
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].match?(/FROM "season_schedules"/) }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get "/api/v1/teams/#{team.id}/team_membership_changes" }
+    expect(response.parsed_body.size).to eq(4)
+    expect(queries.size).to be <= 1
+  end
+
+  it "記録が増えても選手のカードの問い合わせは件数に比例しない" do
+    4.times do |i|
+      player = create(:player, :pitcher)
+      card = create(:player_card, player: player, card_set: set, card_type: "pitcher", is_pitcher: true)
+      add("2027-04-0#{(i % 2) + 1}", "normal_cost", card, mem: create(:team_membership, team: team, player: player, player_card: nil))
+    end
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].match?(/FROM "player_cards"/) }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get "/api/v1/teams/#{team.id}/team_membership_changes" }
+    expect(response.parsed_body.size).to eq(4)
+    expect(queries.size).to be <= 2
+  end
+
+  it "ハチナイの二刀流選手は 2027 の日付でも今の呼び名のまま" do
+    hachinai = create(:player, :pitcher, number: "10")
+    card = create(:player_card, player: hachinai, card_set: create(:card_set, set_type: "hachinai61"), card_type: "pitcher", is_pitcher: true)
+    add("2027-04-01", "normal_cost", card, mem: create(:team_membership, team: team, player: hachinai, player_card: card))
+    expect(rows.first).to include("contract_named_2027" => false)
+  end
+
+  # Player#hachinai_two_way? は、オリジナル系列のカードを持つ選手ごとに同名の別の選手を 1 回探す（ロスターの応答と同じ）。
+  # 増えるのは選手の数に対してだけで、記録の数には比例しない（選手 1 人の記録が増えても問い合わせは増えない）。
+  describe "オリジナル系列のカードを持つ選手が 2027 の日付に並ぶ時" do
+    it "同名の選手の探索は選手ごとに 1 回で、1 人の記録の数では増えない" do
+      players = Array.new(3) { |i| create(:player, :pitcher, name: "オリジナル選手#{i}") }
+      players.each_with_index do |player, i|
+        card = create(:player_card, player: player, card_set: create(:card_set, set_type: "pm2027"), card_type: "pitcher", is_pitcher: true)
+        mem = create(:team_membership, team: team, player: player, player_card: nil)
+        add("2027-04-01", "normal_cost", card, mem: mem)
+        add("2027-04-02", "relief_only_cost", card, mem: mem) if i.zero?
+        add("2027-04-02", "normal_cost", card, mem: mem) if i == 1
+      end
+      queries = []
+      callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("REPLACE(REPLACE(name") }
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get "/api/v1/teams/#{team.id}/team_membership_changes" }
+
+      expect(response.parsed_body.size).to eq(5)
+      expect(queries.size).to eq(3)
+    end
+  end
+end

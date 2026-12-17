@@ -410,6 +410,7 @@ import ViolationList from '@/components/season/ViolationList.vue'
 import type { RosterViolation } from '@/types/rosterViolation'
 import { useColumnMinWidth } from '@/composables/useColumnMinWidth'
 import { cardVersionText } from '@/lib/cardVersion'
+import { contractLabel } from '@/lib/contractLabel'
 
 type CostType =
   | 'normal_cost'
@@ -900,16 +901,7 @@ const fetchPlayerTypes = async () => {
 // 契約の呼び名。2027 の呼び名の選手は 投手契約・野手契約・中継ぎ契約・二刀流契約（通常契約はカードで投手契約か野手契約）、それ以外は今の呼び名
 const costTypeLabel = (player: Player, type: CostType): string => {
   const p = player as TeamPlayer
-  if (!p.contract_named_2027) return t('teamMembers.costTypes.' + type)
-
-  const kind = {
-    normal_cost: p.normal_contract_kind ?? 'normal',
-    relief_only_cost: 'relief',
-    pitcher_only_cost: 'pitcher',
-    fielder_only_cost: 'fielder',
-    two_way_cost: 'two_way',
-  }[type]
-  return t('teamMembers.contractNames2027.' + kind)
+  return contractLabel(t, p.contract_named_2027, p.normal_contract_kind, type)
 }
 
 const getAvailableCostTypes = (player: Player) => {

@@ -13,7 +13,7 @@ module Api
       def index
         team = Team.find(params[:team_id])
         scope = TeamMembershipChange.joins(:team_membership).where(team_memberships: { team_id: team.id })
-                                    .includes(team_membership: :player, player_card: :card_set)
+                                    .includes(team_membership: { player: { player_cards: :card_set } }, player_card: :card_set)
         if params[:date].present?
           scope = scope.where(effective_on: Date.parse(params[:date]))
         else
@@ -25,7 +25,8 @@ module Api
           [ c.effective_on, SeasonRoster.phase_rank(c.phase), c.created_at, c.id ]
         end
 
-        render json: changes.map { |c| serialize(c) }
+        rule_sets = rule_sets_by_date(team, changes.map(&:effective_on).uniq)
+        render json: changes.map { |c| serialize(c, rule_sets[c.effective_on] || RuleSet.for_year(nil)) }
       rescue Date::Error
         render json: { error: "Invalid date format" }, status: :bad_request
       end
@@ -50,8 +51,17 @@ module Api
 
       private
 
-      def serialize(change)
+      # 記録の日付ごとのルール（その日の日程の行の rules_year）。日程は 1 回の問い合わせで引く。行が無い日は legacy
+      def rule_sets_by_date(team, dates)
+        return {} unless team.season
+
+        team.season.season_schedules.where(date: dates).pluck(:date, :rules_year).to_h { |date, year| [ date, RuleSet.for_year(year) ] }
+      end
+
+      # 契約の呼び名は記録の時点のルール・契約・カードで決める（今の行の値ではない）。画面は TeamMembers の表と同じ出し分けをする
+      def serialize(change, rule_set)
         player = change.team_membership.player
+        probe = TeamMembership.new(player: player, player_card: change.player_card, selected_cost_type: change.selected_cost_type)
         {
           id: change.id,
           team_membership_id: change.team_membership_id,
@@ -64,6 +74,8 @@ module Api
           selected_cost_type: change.selected_cost_type,
           player_card_id: change.player_card_id,
           card_set_name: change.player_card&.card_set&.name,
+          contract_named_2027: probe.contract_named_2027?(rule_set),
+          contract_kind: probe.contract_kind(rule_set).to_s,
           excluded_from_team_total: change.excluded_from_team_total,
           display_name: change.display_name,
           recorded_by_user_id: change.recorded_by_user_id,

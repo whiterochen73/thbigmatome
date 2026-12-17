@@ -188,6 +188,31 @@ RSpec.describe "チーム編成の保存（変更記録の追加）", type: :req
         expect(changes_of(keep)).to be_empty
       end
 
+      # RC-DATA-01（設計書 roster-correction §2.1）: 放出と同時の降格を放出の記録と結ぶ
+      it "1軍の選手を放出すると、同時の降格の記録に放出の記録の id が入る（RC-DATA-01）" do
+        firsts = add_firsts(26)
+        leave = firsts.first
+
+        post_players(payload(firsts.drop(1)))
+
+        expect(response).to have_http_status(:ok)
+        release = changes_of(leave).find_by!(kind: "release")
+        demotion = leave.season_rosters.order(:id).last
+        expect(demotion).to have_attributes(squad: "second", registered_on: Date.new(2026, 5, 15), team_membership_change_id: release.id)
+        # 昇格の記録（放出と無関係）には印が付かない
+        expect(leave.season_rosters.order(:id).first.team_membership_change_id).to be_nil
+      end
+
+      it "2軍の選手の放出は降格を作らない（結ぶ先が無い）" do
+        keep = add_player
+        leave = add_player
+
+        expect { post_players(payload([ keep ])) }.not_to change(SeasonRoster, :count)
+
+        expect(changes_of(leave).find_by!(kind: "release")).to be_present
+        expect(SeasonRoster.where.not(team_membership_change_id: nil)).to be_empty
+      end
+
       it "昇降格の記録・離脱の記録がある選手も放出できる（これまで外部キーで失敗していた）" do
         firsts = add_firsts(26)
         leave = firsts.first

@@ -115,6 +115,75 @@ RSpec.describe "DELETE /api/v1/teams/:team_id/roster_entries/:id", type: :reques
       expect(response).to have_http_status(:ok)
     end
 
+    # RC-API-02 / RC-INV-02（設計書 roster-correction §3.2）
+    describe "放出と同時の降格" do
+      def release_with_demotion(membership, on)
+        release = create(:team_membership_change, team_membership: membership, season: season, kind: "release", effective_on: on)
+        create(:season_roster, season: season, team_membership: membership, squad: "second", registered_on: on,
+                               team_membership_change: release)
+      end
+
+      it "単独で消そうとすると 422（記録は残る）。応答は選手名と日付を含む" do
+        firsts = add_firsts(26)
+        demotion = release_with_demotion(firsts.first, Date.new(2026, 5, 5))
+
+        expect { delete_entry(demotion) }.not_to change(SeasonRoster, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body["violations"]).to eq([])
+        expect(response.parsed_body["error"]).to eq(
+          "#{firsts.first.player.name}の2026-05-05の降格は放出と同時の記録です。放出の記録を消すと一緒に消えます。"
+        )
+      end
+
+      it "放出を伴わない同時点の降格（列が空）は今どおり消せる" do
+        firsts = add_firsts(26)
+        record(firsts.first, "second", Date.new(2026, 5, 5)) # 放出の記録の無い降格
+        same_time = record(firsts.first, "second", Date.new(2026, 5, 5))
+
+        expect { delete_entry(same_time) }.to change(SeasonRoster, :count).by(-1)
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    # RC-INV-07（§4.8）: クールダウンは記録から導くので、降格を消すと数え直しも消える
+    describe "降格を消した後のクールダウン" do
+      def roster_entry_of(membership, date)
+        get "/api/v1/teams/#{team.id}/roster", params: { target_date: date.to_s }
+        response.parsed_body["roster"].find { |r| r["team_membership_id"] == membership.id }
+      end
+
+      it "5/1 昇格・5/10 降格。降格を消すと 5/12 に cooldown_until が空で squad は first" do
+        add_firsts(25)
+        player = add_player
+        record(player, "first", Date.new(2026, 5, 1))
+        demotion = record(player, "second", Date.new(2026, 5, 10))
+        player.update!(squad: "second")
+        expect(roster_entry_of(player, Date.new(2026, 5, 12))).to include("squad" => "second", "cooldown_until" => "2026-05-20")
+
+        delete_entry(demotion)
+
+        expect(response).to have_http_status(:ok)
+        expect(roster_entry_of(player, Date.new(2026, 5, 12))).to include("squad" => "first", "cooldown_until" => nil)
+      end
+
+      it "降格を消さずに降格と同じ 5/10 で昇格を保存すると、一般ユーザーは 422（同日でも免除しない）" do
+        add_firsts(25)
+        player = add_player
+        record(player, "first", Date.new(2026, 5, 1))
+        record(player, "second", Date.new(2026, 5, 10))
+        player.update!(squad: "second")
+
+        expect do
+          post "/api/v1/teams/#{team.id}/roster", params: { roster_updates: [ { team_membership_id: player.id, squad: "first" } ], target_date: "2026-05-10" }, as: :json
+        end.not_to change(SeasonRoster, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body["error"]).to include("cooldown")
+      end
+    end
+
     it "他チームの記録は 404（消えない）" do
       add_firsts(26)
       other_team = create(:team, user: user)
@@ -164,6 +233,35 @@ RSpec.describe "DELETE /api/v1/teams/:team_id/roster_entries/:id", type: :reques
       expect(response).to have_http_status(:ok)
       warning = response.parsed_body["warnings"].find { |w| w["kind"] == "first_squad_min" }
       expect(warning).to include("type" => "commissioner_override", "date" => "2026-05-10")
+    end
+  end
+
+  context "コミッショナー（放出と同時の降格）" do
+    include_context "authenticated commissioner"
+
+    it "コミッショナーでも単独では消せない（422・記録は残る）" do
+      firsts = add_firsts(26)
+      release = create(:team_membership_change, team_membership: firsts.first, season: season, kind: "release", effective_on: Date.new(2026, 5, 5))
+      demotion = create(:season_roster, season: season, team_membership: firsts.first, squad: "second", registered_on: Date.new(2026, 5, 5),
+                                        team_membership_change: release)
+
+      expect { delete_entry(demotion) }.not_to change(SeasonRoster, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["error"]).to include("放出と同時の記録です")
+    end
+
+    it "降格を消さずに降格と同じ 5/10 で昇格を保存しても、コミッショナーも 422（同日の戻しは免除しない）" do
+      add_firsts(25)
+      player = add_player
+      record(player, "first", Date.new(2026, 5, 1))
+      record(player, "second", Date.new(2026, 5, 10))
+      player.update!(squad: "second")
+
+      post "/api/v1/teams/#{team.id}/roster", params: { roster_updates: [ { team_membership_id: player.id, squad: "first" } ], target_date: "2026-05-10" }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["error"]).to include("cooldown")
     end
   end
 

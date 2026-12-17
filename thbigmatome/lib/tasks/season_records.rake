@@ -402,4 +402,58 @@ namespace :season_records do
       puts "# 書いた: #{written} 行"
     end
   end
+
+  desc <<~DESC
+    放出と同時の降格（season_rosters）を、放出の記録（team_membership_changes）に結ぶ。cmd_2030 RC-S-1（設計書 roster-correction §2.1 RC-DATA-01）。
+    season_rosters.team_membership_change_id が空の降格のうち、放出（kind=release）ごとに次の条件に合うものを 1 件結ぶ:
+    同じ team_membership_id・registered_on = effective_on・同じ phase・squad = second・列が空・作成時刻が放出の作成時刻の 5 秒前から放出の作成時刻まで。
+    候補が複数なら最後に作られたものを取る。放出時に 2軍だった選手は降格を伴わないので、見つからない放出が 0 件でなくてよい。
+    これ以降の放出は TeamMembershipWriter#release! が列を埋める。既定は試運転（DB を書かない）。APPLY=1 の時だけ書く。何度流しても同じ結果。
+      bundle exec rake season_records:link_release_demotions                 # 試運転（結ぶ件数を標準出力へ）
+      TEAM_ID=3 bundle exec rake season_records:link_release_demotions       # チームを絞る
+      APPLY=1 bundle exec rake season_records:link_release_demotions         # 実際に書く
+    戻す時は、team_membership_change_id を null に更新する（列は残してよい）。
+  DESC
+  task link_release_demotions: :environment do
+    apply = ENV["APPLY"] == "1"
+    releases = TeamMembershipChange.where(kind: "release").includes(:team_membership).order(:created_at, :id)
+    releases = releases.joins(:team_membership).where(team_memberships: { team_id: ENV["TEAM_ID"] }) if ENV["TEAM_ID"].present?
+
+    already_linked_ids = SeasonRoster.where.not(team_membership_change_id: nil).distinct.pluck(:team_membership_change_id).to_set
+    linked = 0
+    already = 0
+    not_found = 0
+    multiple = 0
+    claimed = []
+    ActiveRecord::Base.transaction do
+      releases.each do |release|
+        if already_linked_ids.include?(release.id)
+          already += 1
+          next
+        end
+        candidates = SeasonRoster
+          .where(team_membership_id: release.team_membership_id, registered_on: release.effective_on, phase: release.phase,
+                 squad: "second", team_membership_change_id: nil)
+          .where(created_at: (release.created_at - 5.seconds)..release.created_at)
+          .where.not(id: claimed)
+          .order(:created_at, :id).to_a
+        if candidates.empty?
+          not_found += 1
+          next
+        end
+        multiple += 1 if candidates.size > 1
+        pair = candidates.last
+        claimed << pair.id
+        linked += 1
+        pair.update_columns(team_membership_change_id: release.id) if apply
+      end
+    end
+
+    puts "# mode: #{apply ? 'APPLY (DB updated)' : 'DRY-RUN (DB unchanged)'}"
+    puts "# 対象: #{ENV['TEAM_ID'].present? ? "チーム #{ENV['TEAM_ID']}" : '全チーム'} / 放出の記録 #{releases.size} 件"
+    puts "# 結ぶ: #{linked} 件"
+    puts "# すでに結んである放出: #{already} 件"
+    puts "# 対の降格が見つからない放出: #{not_found} 件（放出時に 2軍だった選手を含む）"
+    puts "# 候補が 2 件以上: #{multiple} 件（最後に作られたものを結ぶ）"
+  end
 end

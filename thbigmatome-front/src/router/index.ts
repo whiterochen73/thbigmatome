@@ -1,6 +1,7 @@
 // src/router/index.ts
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { authGuard } from './authGuard'
+import axios from '@/plugins/axios'
 import LoginForm from '@/views/LoginForm.vue'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import ManagerList from '@/views/ManagerList.vue'
@@ -43,6 +44,18 @@ const routes: RouteRecordRaw[] = [
         path: '/teams/:teamId/members',
         name: 'TeamMembers',
         component: () => import('@/views/TeamMembers.vue'),
+        // シーズンのあるチームはシーズン画面のチーム編成タブへ回す。無い・取得失敗ならこの画面で編成できる
+        beforeEnter: async (to) => {
+          try {
+            const { data } = await axios.get(`/teams/${to.params.teamId}`)
+            if (data?.has_season) {
+              return { name: 'SeasonPortal', params: { teamId: to.params.teamId }, query: { tab: 'members' } }
+            }
+          } catch {
+            // 取得できなければ回さない
+          }
+          return true
+        },
         meta: { requiresAuth: true, title: 'チーム編成' },
       },
       {

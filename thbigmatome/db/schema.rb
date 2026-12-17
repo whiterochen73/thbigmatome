@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -556,10 +556,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100100) do
     t.date "registered_on", null: false
     t.bigint "season_id", null: false
     t.string "squad", null: false
+    t.bigint "team_membership_change_id"
     t.bigint "team_membership_id", null: false
     t.datetime "updated_at", null: false
     t.index [ "recorded_by_user_id" ], name: "index_season_rosters_on_recorded_by_user_id"
     t.index [ "season_id" ], name: "index_season_rosters_on_season_id"
+    t.index [ "team_membership_change_id" ], name: "index_season_rosters_on_team_membership_change_id"
     t.index [ "team_membership_id" ], name: "index_season_rosters_on_team_membership_id"
     t.check_constraint "phase::text = ANY (ARRAY['pre_game'::character varying, 'in_game'::character varying, 'post_game'::character varying]::text[])", name: "season_rosters_phase_check"
   end
@@ -790,6 +792,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100100) do
   add_foreign_key "player_cards", "players"
   add_foreign_key "schedule_details", "schedules"
   add_foreign_key "season_rosters", "seasons"
+  add_foreign_key "season_rosters", "team_membership_changes"
   add_foreign_key "season_rosters", "team_memberships"
   add_foreign_key "season_rosters", "users", column: "recorded_by_user_id", on_delete: :nullify
   add_foreign_key "season_schedules", "players", column: "losing_pitcher_id"

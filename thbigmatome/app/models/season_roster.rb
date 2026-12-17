@@ -11,6 +11,8 @@ class SeasonRoster < ApplicationRecord
   belongs_to :season
   belongs_to :team_membership
   belongs_to :recorded_by_user, class_name: "User", optional: true
+  # 放出と同時の降格なら、放出の記録（RC-DATA-01）。それ以外は nil
+  belongs_to :team_membership_change, optional: true
 
   validates :squad, presence: true
   validates :registered_on, presence: true

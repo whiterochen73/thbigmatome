@@ -78,6 +78,13 @@ class RosterWriter
 
   # 昇降格の記録を消す。消したあとも、その時点以降を検査し直す
   def destroy!(entry)
+    # 放出と同時の降格は、放出の記録が残っている間は単独で消せない（誰に対しても。RC-INV-02）。
+    # 規定の違反ではなく記録の並びの矛盾なので、コミッショナーも止める
+    if entry.team_membership_change_id
+      name = entry.team_membership.player.name
+      raise Rejected, "#{name}の#{entry.registered_on}の降格は放出と同時の記録です。放出の記録を消すと一緒に消えます。"
+    end
+
     warnings = []
     ActiveRecord::Base.transaction do
       @team.lock!

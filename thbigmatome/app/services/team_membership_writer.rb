@@ -234,15 +234,16 @@ class TeamMembershipWriter
 
   def release!(state, tm, entry, date, phase)
     ensure_initial_join!(state, tm, date)
-    # 放出は降格を伴う。1軍のまま在籍を外すと、再登録した時に 1軍で戻ってしまう
-    if entry.squad == "first"
-      SeasonRoster.create!(season: @season, team_membership: tm, squad: "second", registered_on: date, phase: phase,
-                           recorded_by_user_id: @user&.id)
-    end
-    record!(tm, "release", {
+    release = record!(tm, "release", {
       selected_cost_type: entry.selected_cost_type, player_card_id: entry.player_card_id,
       excluded_from_team_total: entry.excluded_from_team_total, display_name: entry.display_name
     }, date, phase)
+    # 放出は降格を伴う。1軍のまま在籍を外すと、再登録した時に 1軍で戻ってしまう。
+    # 降格には放出の記録の id を持たせる（単独で消せなくし、放出を消す時に一緒に消すため。RC-DATA-01）
+    if entry.squad == "first"
+      SeasonRoster.create!(season: @season, team_membership: tm, squad: "second", registered_on: date, phase: phase,
+                           recorded_by_user_id: @user&.id, team_membership_change: release)
+    end
   end
 
   # 書いた時点以降を検査し直す。書いた時点のチーム全体の合計コストだけは絶対の基準（いまの保存と同じ）、そのほかは新たに生じた・悪化した違反だけ

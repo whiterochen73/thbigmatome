@@ -21,8 +21,8 @@ const violation = (over: Partial<RosterViolation> = {}): RosterViolation => ({
   ...over,
 })
 
-const mountList = (violations: RosterViolation[]) =>
-  mount(ViolationList, { props: { violations }, global: { plugins: [vuetify, i18n] } })
+const mountList = (violations: RosterViolation[], action?: 'save' | 'delete') =>
+  mount(ViolationList, { props: { violations, action }, global: { plugins: [vuetify, i18n] } })
 
 // 保存が後の日付の検査で止まった時（422 の violations）に、違反した日付・区分・内容をそのまま出す。
 // Test Basis: queue/reviews/subtask_1784i.yaml（後の日付を検査し直す仕組み）、cmd_1784 段2b の依頼（違反した日付と内容を画面に出す）
@@ -51,5 +51,17 @@ describe('ViolationList', () => {
     expect(wrapper.find('[data-testid="violation-list"]').text()).toContain(
       '保存できませんでした。後の日付が規定を外れます',
     )
+  })
+
+  // Test Basis: thbig-dugout-roster-correction-design.md RC-UI-02
+  it('action=save の題は今のまま（既定と同じ）', () => {
+    const text = mountList([violation()], 'save').find('[data-testid="violation-list"]').text()
+    expect(text).toContain('保存できませんでした。後の日付が規定を外れます')
+  })
+
+  it('action=delete の題は「消せませんでした。消すと規定を外れる日があります」で、保存の題は出ない', () => {
+    const text = mountList([violation()], 'delete').find('[data-testid="violation-list"]').text()
+    expect(text).toContain('消せませんでした。消すと規定を外れる日があります')
+    expect(text).not.toContain('保存できませんでした')
   })
 })

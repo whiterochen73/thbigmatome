@@ -486,6 +486,7 @@
           />
           <TeamMembers
             v-if="asOfDate"
+            :key="`members-${recordsVersion}`"
             :team-id="teamId"
             :as-of-date="asOfDate"
             :phase="asOfPhase"
@@ -507,9 +508,11 @@
           />
           <SeasonRosterTab
             v-if="asOfDate"
+            :key="`roster-${recordsVersion}`"
             :team-id="teamId"
             :as-of-date="asOfDate"
             :phase="asOfPhase"
+            @changed="recordsChanged"
           />
         </div>
       </v-tabs-window-item>
@@ -517,7 +520,15 @@
       <!-- タブ4: 昇降格履歴 -->
       <v-tabs-window-item value="promotion_history">
         <div>
-          <PromotionHistoryTab :team-id="teamId" :season-id="season?.id ?? null" />
+          <PromotionHistoryTab
+            :key="`history-${recordsVersion}`"
+            :team-id="teamId"
+            :season-id="season?.id ?? null"
+            :season-start="dateOnly(season.start_date)"
+            :season-end="dateOnly(season.end_date)"
+            @open-at="openAt"
+            @changed="recordsChanged"
+          />
         </div>
       </v-tabs-window-item>
 
@@ -531,7 +542,13 @@
             :max="dateOnly(season.end_date)"
             :current-date="currentDateKey"
           />
-          <SeasonAbsenceTab v-if="asOfDate" :team-id="teamId" :as-of-date="asOfDate" />
+          <SeasonAbsenceTab
+            v-if="asOfDate"
+            :key="`absences-${recordsVersion}`"
+            :team-id="teamId"
+            :as-of-date="asOfDate"
+            @changed="recordsChanged"
+          />
         </div>
       </v-tabs-window-item>
 
@@ -757,6 +774,18 @@ const calendarCursor = ref(new Date())
 // 過去分の修正（チーム編成・ロスター・離脱者の各タブ）で読む日付と区分。GET と保存の POST に同じ値を渡す
 const asOfDate = ref('')
 const asOfPhase = ref('pre_game')
+const PHASES = ['pre_game', 'in_game', 'post_game']
+// 記録を直した（消した・保存した）時に 1 増やす。Vuetify のタブは一度描いた中身を残すので、各部品の :key に混ぜて作り直させる
+const recordsVersion = ref(0)
+const recordsChanged = () => {
+  recordsVersion.value += 1
+}
+// 昇降格履歴の「この日で開く」。日付と区分を合わせて、ロスター（またはチーム編成）のタブを開く
+const openAt = (target: { tab: 'roster' | 'members'; date: string; phase: string }) => {
+  asOfDate.value = target.date
+  asOfPhase.value = PHASES.includes(target.phase) ? target.phase : 'pre_game'
+  activeTab.value = target.tab
+}
 const dateOnly = (value: string | null | undefined): string => (value ? value.slice(0, 10) : '')
 const currentDateKey = computed(() => dateOnly(season.value?.current_date))
 
@@ -870,6 +899,8 @@ const fetchSeason = async () => {
       asOfDate.value = /^\d{4}-\d{2}-\d{2}$/.test(requested)
         ? requested
         : dateOnly(season.value.current_date)
+      const requestedPhase = typeof route.query.phase === 'string' ? route.query.phase : ''
+      asOfPhase.value = PHASES.includes(requestedPhase) ? requestedPhase : 'pre_game'
     }
   } catch (error) {
     console.error('Failed to fetch season data:', error)

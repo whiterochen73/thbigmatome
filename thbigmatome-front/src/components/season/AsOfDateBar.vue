@@ -29,6 +29,9 @@
         <v-btn value="pre_game" data-testid="as-of-phase-pre">{{
           t('asOfBar.phaseLabel.pre_game')
         }}</v-btn>
+        <v-btn value="in_game" data-testid="as-of-phase-in-game">{{
+          t('asOfBar.phaseLabel.in_game')
+        }}</v-btn>
         <v-btn value="post_game" data-testid="as-of-phase-post">{{
           t('asOfBar.phaseLabel.post_game')
         }}</v-btn>
@@ -50,7 +53,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-// シーズン画面から過去分のロスター・離脱・チーム編成を直す時の、日付（と試合前／試合後）の選択。
+// シーズン画面から過去分のロスター・離脱・チーム編成を直す時の、日付（と試合前／試合中／試合後）の選択。
 // 読む GET と保存する POST は、この日付と区分を必ず同じ値で送る（呼び出し側の義務）。
 const props = defineProps<{
   date: string

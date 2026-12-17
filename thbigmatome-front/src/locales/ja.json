@@ -295,6 +295,29 @@
     "deleteFailed": "消せませんでした",
     "warningLine": "警告: {message}"
   },
+  "membershipChanges": {
+    "title": "変更記録（{count}件）",
+    "noHistory": "変更記録はありません。",
+    "fetchFailed": "変更記録の取得に失敗しました",
+    "join": "登録",
+    "contract": "契約",
+    "release": "放出",
+    "headers": {
+      "date": "日付",
+      "phase": "区分",
+      "player": "選手名",
+      "type": "種別",
+      "contract": "契約",
+      "card": "カード",
+      "actions": "操作"
+    },
+    "openMembers": "{name}の{date}をチーム編成で開く",
+    "delete": "{name}の{date}の{type}を消す",
+    "confirmDelete": "{name} {date}（{phase}）の{type}を消す",
+    "deleted": "消しました",
+    "deleteFailed": "消せませんでした",
+    "warningLine": "警告: {message}"
+  },
   "gameResult": {
     "game": "Game",
     "basicInfo": "基本情報",

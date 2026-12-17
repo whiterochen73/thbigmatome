@@ -471,6 +471,9 @@ const props = defineProps<{
   readonly?: boolean
 }>()
 
+// changed: 保存に成功した（変更記録が増えた）。シーズン画面が変更記録などを読み直す
+const emit = defineEmits<{ changed: [] }>()
+
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -1115,6 +1118,7 @@ const saveTeamMembers = async () => {
     for (const warning of warnings) {
       showSnackbar(`警告: ${warning}`, 'warning')
     }
+    emit('changed')
   } catch (error: unknown) {
     const axiosError = error as {
       response?: {

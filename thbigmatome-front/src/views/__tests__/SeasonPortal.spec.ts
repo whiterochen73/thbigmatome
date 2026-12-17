@@ -34,7 +34,10 @@ vi.mock('axios', () => ({
 }))
 
 const { mounts } = vi.hoisted(() => ({
-  mounts: { roster: 0, members: 0, absences: 0, history: 0 } as Record<string, number>,
+  mounts: { roster: 0, members: 0, absences: 0, history: 0, membershipChanges: 0 } as Record<
+    string,
+    number
+  >,
 }))
 
 // Stub heavy child components
@@ -78,6 +81,18 @@ vi.mock('@/components/squad/LineupTemplateEditor.vue', () => ({
 }))
 vi.mock('@/components/squad/SquadTextGenerator.vue', () => ({
   default: { name: 'SquadTextGenerator', template: '<div />' },
+}))
+vi.mock('@/components/season/MembershipChangeHistory.vue', () => ({
+  default: {
+    name: 'MembershipChangeHistory',
+    props: ['teamId', 'seasonStart', 'seasonEnd'],
+    emits: ['open-at', 'changed'],
+    created() {
+      mounts.membershipChanges++
+    },
+    template:
+      '<div data-stub="membership-changes" :data-start="seasonStart" :data-end="seasonEnd" />',
+  },
 }))
 vi.mock('@/components/season/PromotionHistoryTab.vue', () => ({
   default: {
@@ -857,6 +872,50 @@ describe('SeasonPortal', () => {
         await flushPromises()
         expect(mounts.members).toBe(before.members + 1)
         expect(mounts.absences).toBe(before.absences + 1)
+      })
+
+      // Test Basis: §8.4 RC-S-4 / RC-UI-06
+      it('チーム編成タブの下に変更記録が出て、日程の範囲を渡す', async () => {
+        const wrapper = await mountSeasonPortal({ season, query: '?tab=members' })
+        const stub = wrapper.find('[data-stub="membership-changes"]')
+        expect(stub.exists()).toBe(true)
+        expect(stub.attributes('data-start')).toBe('2026-04-01')
+        expect(stub.attributes('data-end')).toBe('2026-10-31')
+      })
+
+      it('変更記録の open-at で、チーム編成タブのまま日付・区分が変わる', async () => {
+        const wrapper = await mountSeasonPortal({ season, query: '?tab=members' })
+        wrapper
+          .findComponent({ name: 'MembershipChangeHistory' })
+          .vm.$emit('open-at', { tab: 'members', date: '2026-05-06', phase: 'post_game' })
+        await flushPromises()
+        const stub = wrapper.find('[data-stub="members"]')
+        expect(stub.attributes('data-as-of')).toBe('2026-05-06')
+        expect(stub.attributes('data-phase')).toBe('post_game')
+        expect(wrapper.vm.$route.query.tab).toBe('members')
+      })
+
+      it('変更記録の changed で、ロスター・チーム編成・離脱者・履歴・変更記録が作り直される', async () => {
+        const wrapper = await mountSeasonPortal({ season, query: '?tab=members' })
+        await visitAllTabs(wrapper)
+        await wrapper.vm.$router.push({ query: { tab: 'members' } })
+        await flushPromises()
+        const before = { ...mounts }
+        wrapper.findComponent({ name: 'MembershipChangeHistory' }).vm.$emit('changed')
+        await flushPromises()
+        expect(mounts.roster).toBe(before.roster + 1)
+        expect(mounts.members).toBe(before.members + 1)
+        expect(mounts.absences).toBe(before.absences + 1)
+        expect(mounts.membershipChanges).toBe(before.membershipChanges + 1)
+      })
+
+      it('チーム編成（TeamMembers）の changed で、変更記録が取り直される（作り直される）', async () => {
+        const wrapper = await mountSeasonPortal({ season, query: '?tab=members' })
+        const before = { ...mounts }
+        wrapper.findComponent({ name: 'TeamMembers' }).vm.$emit('changed')
+        await flushPromises()
+        expect(mounts.membershipChanges).toBe(before.membershipChanges + 1)
+        expect(mounts.roster).toBeGreaterThanOrEqual(before.roster)
       })
 
       it('changed が出ていなければ作り直されない', async () => {

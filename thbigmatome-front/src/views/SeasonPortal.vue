@@ -490,6 +490,16 @@
             :team-id="teamId"
             :as-of-date="asOfDate"
             :phase="asOfPhase"
+            @changed="recordsChanged"
+          />
+          <MembershipChangeHistory
+            :key="`membership-changes-${recordsVersion}`"
+            class="mt-4"
+            :team-id="teamId"
+            :season-start="dateOnly(season.start_date)"
+            :season-end="dateOnly(season.end_date)"
+            @open-at="openAt"
+            @changed="recordsChanged"
           />
         </div>
       </v-tabs-window-item>
@@ -729,6 +739,7 @@ import type { Team } from '@/types/team'
 import SeasonRosterTab from '@/components/season/SeasonRosterTab.vue'
 import SeasonAbsenceTab from '@/components/season/SeasonAbsenceTab.vue'
 import AsOfDateBar from '@/components/season/AsOfDateBar.vue'
+import MembershipChangeHistory from '@/components/season/MembershipChangeHistory.vue'
 import PromotionHistoryTab from '@/components/season/PromotionHistoryTab.vue'
 import TeamMembers from '@/views/TeamMembers.vue'
 // リリース非表示: オーダータブ用コンポーネント（ポストリリースで復活予定）

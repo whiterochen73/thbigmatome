@@ -27,7 +27,10 @@ const i18n = createI18n({
       asOfBar: realJa.asOfBar,
       violationList: realJa.violationList,
       actions: realJa.actions,
-      teamMembers: { costTypes: realJa.teamMembers.costTypes },
+      teamMembers: {
+        costTypes: realJa.teamMembers.costTypes,
+        contractNames2027: realJa.teamMembers.contractNames2027,
+      },
       asyncState: { error: '読み込みに失敗しました。', retry: '再読み込み' },
       membershipChanges: (realJa as Record<string, unknown>).membershipChanges,
     },
@@ -84,6 +87,35 @@ describe('MembershipChangeHistory', () => {
     vi.clearAllMocks()
     vi.mocked(axios.delete).mockReset()
     confirmOpen.mockReset()
+  })
+
+  it('契約の列は、2027 の呼び名の記録は表と同じ契約名、そうでない記録は旧名で出す', async () => {
+    vi.mocked(axios.get).mockResolvedValueOnce({
+      data: [
+        row({ id: 1, selected_cost_type: 'normal_cost', contract_named_2027: false, contract_kind: 'normal' }),
+        row({ id: 2, selected_cost_type: 'normal_cost', contract_named_2027: true, contract_kind: 'pitcher' }),
+        row({ id: 3, selected_cost_type: 'normal_cost', contract_named_2027: true, contract_kind: 'fielder' }),
+        row({ id: 4, selected_cost_type: 'relief_only_cost', contract_named_2027: true, contract_kind: 'relief' }),
+        row({ id: 5, selected_cost_type: 'two_way_cost', contract_named_2027: true, contract_kind: 'two_way' }),
+        row({ id: 6, selected_cost_type: 'two_way_cost', contract_named_2027: false, contract_kind: 'two_way' }),
+        row({ id: 7, kind: 'release', selected_cost_type: null, contract_named_2027: false, contract_kind: 'normal' }),
+      ],
+    })
+    const wrapper = mountComponent()
+    await flushPromises()
+
+    const cells = wrapper
+      .findAll('tbody tr')
+      .map((tr) => tr.findAll('td')[4].text())
+    // 並びは日付・区分・API の順の降順（同じ日付なので API の逆順）
+    expect(cells).toEqual(['', '二刀流', '二刀流契約', '中継ぎ契約', '野手契約', '投手契約', '通常'])
+  })
+
+  it('古いレスポンス（呼び名の値が無い）は旧名のまま', async () => {
+    vi.mocked(axios.get).mockResolvedValueOnce({ data: [row({ selected_cost_type: 'normal_cost' })] })
+    const wrapper = mountComponent()
+    await flushPromises()
+    expect(wrapper.findAll('tbody tr')[0].findAll('td')[4].text()).toBe('通常')
   })
 
   it('全件を取り、種別を登録・契約・放出で出し、契約とカードの版名の列がある。見出しは（N件）', async () => {

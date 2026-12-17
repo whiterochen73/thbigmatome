@@ -96,6 +96,40 @@ class TeamMembershipWriter
     Result.new(warnings: warnings, changes: counts)
   end
 
+  # 変更記録 1 件を消す（RC-API-03。設計: context/thbig-dugout-roster-correction-design.md §4）。
+  #   - 後に記録が残る登録は誰に対しても止める（RC-INV-04）。放出なら対の降格も一緒に消す（RC-INV-03）
+  #   - 選手の記録が 0 件になれば、行の写しを在籍なし・2軍に書き直す（行は消さない。RC-INV-05）
+  #   - 消した時点以降を、今のコスト表で差分だけ検査し直す（チーム合計 200 も）。コミッショナー以外は新たな違反で止め、コミッショナーは警告にする（RC-INV-01）
+  #   - 登録の時だけ当てる検査（現行のカード・同キャラ・兄弟チーム・書いた時点の選べない契約）は当てない（RC-INV-08）
+  #   - カードが変わる削除は、その日から登板の保存値を作り直す。失敗は警告（RC-INV-06）
+  # 戻り値は Result（warnings は文字列の配列。changes は消した記録の件数 { 種別 => 1 }）。拒否は Rejected（記録は 1 件も消えない。RC-INV-09）
+  def destroy!(change)
+    warnings = []
+    membership = change.team_membership
+    point = [ change.effective_on, change.phase ]
+
+    ActiveRecord::Base.transaction do
+      @team.lock!
+      before = load_state
+      reject_if_orphaning!(before, change)
+      card_before = before.entry(membership.id, point[0], point[1])&.player_card_id
+
+      SeasonRoster.where(team_membership_change_id: change.id).destroy_all
+      change.destroy!
+      emptied = reset_row_if_no_changes!(membership)
+
+      after = load_state
+      check_deletion!(before, after, point, warnings)
+      after.rebuild_cache!
+      # 書き直した行は、昇降格の記録が残っていても 2軍にとどめる（写しの作り直しは昇降格の最後の値を使う）
+      emptied&.update_columns(squad: "second")
+      card_after = after.entry(membership.id, point[0], point[1])&.player_card_id
+      rebuild_pitcher_history([ membership.player_id ].select { card_before != card_after }, point[0], warnings)
+    end
+
+    Result.new(warnings: warnings, changes: { change.kind.to_sym => 1 })
+  end
+
   private
 
   # カードを変えた選手の登板の保存値を、変更の日から作り直す（PitcherHistoryRebuild。設計書 §4.5）。
@@ -269,6 +303,69 @@ class TeamMembershipWriter
       first = found.first
       message = first.date == date && first.phase == phase ? first.message : RosterConstraintChecker.dated_message(first)
       raise Rejected.new(message, found)
+    end
+  end
+
+  # RC-INV-04: 登録（join）を消した後に、次の登録までの間の記録（契約・放出・昇降格）が残るなら、誰に対しても止める（先にそれらを消してもらう）
+  def reject_if_orphaning!(state, change)
+    return unless change.kind == "join"
+
+    membership = change.team_membership
+    records = state.change_records(membership.id)
+    mine = records.find { |r| r.id == change.id } or return
+    next_join = records.find { |r| r.kind == "join" && (r.sort_key <=> mine.sort_key) > 0 }
+    contracts = records.count { |r| r.kind == "contract" && after_join?(r, mine, next_join) }
+    releases = records.count { |r| r.kind == "release" && after_join?(r, mine, next_join) }
+    first_join = records.first.id == mine.id
+    rosters = membership.season_rosters.count { |r| roster_between?(r, mine, next_join, first_join) }
+    return if contracts.zero? && releases.zero? && rosters.zero?
+
+    counts = { "契約" => contracts, "放出" => releases, "昇降格" => rosters }.reject { |_, n| n.zero? }.map { |label, n| "#{label} #{n} 件" }
+    raise Rejected, "#{membership.player.name}の#{change.effective_on}の登録より後に、#{counts.join('・')}の記録があります。先にそれらを消してください。"
+  end
+
+  def after_join?(record, join, next_join)
+    (record.sort_key <=> join.sort_key) > 0 && (next_join.nil? || (record.sort_key <=> next_join.sort_key) < 0)
+  end
+
+  # 昇降格の記録が、登録の時点以降で、次の登録より前にあるか。登録と同じ時点のものは作成順で決める（登録より後に作られたものだけ数える。
+  # 放出と同じ時点で再登録した時、放出と対の降格は登録より前に作られたので数えない）。ただし最初の登録（それ以前に記録が無い）は作成順を問わない
+  # （初期記録の rake の join は、同じ時点の昇格より後に作られるため。数えないと昇降格が宙に浮く）
+  def roster_between?(roster, join, next_join, first_join)
+    key = [ roster.registered_on, SeasonRoster.phase_rank(roster.phase) ]
+    order = key <=> join.point_key
+    return false if order < 0
+    return false if order.zero? && !first_join && roster.created_at < join.created_at
+    return true if next_join.nil?
+
+    order = key <=> next_join.point_key
+    order < 0 || (order.zero? && roster.created_at < next_join.created_at)
+  end
+
+  # RC-INV-05: 変更記録が 0 件になった行は、写しを在籍なし・2軍に書き直す（行は消さない）。書き直した行を返す
+  def reset_row_if_no_changes!(membership)
+    return nil if TeamMembershipChange.exists?(team_membership_id: membership.id)
+
+    membership.update_columns(on_team: false, squad: "second", updated_at: Time.current)
+    membership
+  end
+
+  # RC-INV-01: 消した時点以降の、消す前に無かった（悪化した）違反。コスト表は今のものを、チーム合計 200 にも使う（過去のコスト表は復元できない）
+  def check_deletion!(before, after, point, warnings)
+    checker = RosterConstraintChecker.new(team: @team, season: @season, cost_list: @cost_list, team_total_cost_list: @cost_list)
+    found = checker.new_violations(before, after, point)
+    found, deferred = RosterConstraintChecker.split_deferred(found, *point)
+    deferred.each { |v| warnings << RosterConstraintChecker.dated_message(v) }
+    # チーム全体の合計コストは、超えたまま続く後の時点ごとに同じ警告を重ねない（最初の時点だけ）
+    first_total = found.find { |v| v.kind == "team_total_cost" }
+    found = found.reject { |v| v.kind == "team_total_cost" && !v.equal?(first_total) }
+    return if found.empty?
+
+    at_point = ->(v) { v.date == point[0] && v.phase == point[1] ? v.message : RosterConstraintChecker.dated_message(v) }
+    if @commissioner
+      found.each { |v| warnings << at_point.call(v) }
+    else
+      raise Rejected.new(at_point.call(found.first), found)
     end
   end
 end

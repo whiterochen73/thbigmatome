@@ -109,7 +109,7 @@ namespace :season_records do
     選手（team_memberships の行）ごとに join を 1 件。日付は最初の昇降格の日とシーズン開始日（日程の最初の日）の早い方、区分は pre_game、
     値は移行時点の契約・カード・コスト除外・表示名。昇降格の記録もシーズン開始日もなければ現在日カーソルの日付。
     移行前の契約変更・放出は記録が無く復元できない（移行前の日付の検査は今の契約で行う。設計書 §5.2 段2）。
-    すでに記録がある行・シーズンの無いチームの行は作らない（何度流しても同じ結果。シーズンの無いチームは記録が無い行を今の値で読む）。
+    すでに記録がある行・記録が無く放出済み（on_team: false）の行・シーズンの無いチームの行は作らない（何度流しても同じ結果。シーズンの無いチームは記録が無い行を今の値で読む）。
     既定は試運転（DB を書かない）。APPLY=1 の時だけ書く。
       bundle exec rake season_records:backfill_membership_changes                 # 試運転（作る件数を標準出力へ）
       OUT=/path/to/backfill.csv bundle exec rake season_records:backfill_membership_changes  # 作る記録の CSV もファイルへ
@@ -141,6 +141,11 @@ namespace :season_records do
           totals[:memberships] += 1
           if tm.team_membership_changes.any?
             totals[:already] += 1
+            next
+          end
+          # 記録が無く放出済み（on_team: false）の行には作らない。登録の記録を全部消した行（RC-INV-05）に、全期間在籍の join を作ってしまうため
+          if !tm.on_team
+            totals[:released_no_record] += 1
             next
           end
 
@@ -182,7 +187,7 @@ namespace :season_records do
     puts "# 初期記録を作る: #{rows.size} 件（チーム #{rows.map(&:first).uniq.size} / 選手 #{rows.map { |r| r[3] }.uniq.size}）"
     puts "#   日付の出どころ: 最初の昇降格が開始日より前 #{by_source['first_roster']} / シーズン開始日 #{by_source['season_start']} / 現在日カーソル #{by_source['current_date']}"
     puts "#   （参考）最初の昇降格がシーズン開始日より後の選手: #{totals[:later_first_roster]} 件（開始日に登録したものとして読む）"
-    puts "# 作らない: 記録あり #{totals[:already]} 件 / シーズンの無いチームの行 #{totals[:no_season]} 件"
+    puts "# 作らない: 記録あり #{totals[:already]} 件 / 記録が無く放出済み（on_team: false）の行 #{totals[:released_no_record]} 件 / シーズンの無いチームの行 #{totals[:no_season]} 件"
   end
 
   desc <<~DESC

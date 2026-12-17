@@ -129,4 +129,25 @@ RSpec.describe "season_records:backfill_membership_changes" do
       expect(rows.map { |r| r["date_source"] }.sort).to eq(%w[first_roster season_start season_start])
     end
   end
+
+  # RC-INV-05（設計 §4.4・§8.2）: 記録が無く on_team: false の行（登録の記録を全部消した行）に、全期間在籍の join を作らない
+  context "記録が無く放出済み（on_team: false）の行" do
+    let!(:released_no_record) { create(:team_membership, team: team, on_team: false, squad: "second") }
+
+    it "試運転も APPLY=1 も join を作らない。件数を「作らない」の行に出す。on_team: true の行には今までどおり作る" do
+      output = run_task
+      expect(output).to include("初期記録を作る: 3 件")
+      expect(output).to include("記録が無く放出済み（on_team: false）の行 1 件")
+
+      run_task("APPLY" => "1")
+      expect(TeamMembershipChange.where(team_membership: released_no_record)).to be_empty
+      expect(TeamMembershipChange.where(team_membership: no_record).pluck(:kind)).to eq([ "join" ])
+      expect(released_no_record.reload.on_team).to be(false)
+    end
+
+    it "2 回流しても結果が同じ" do
+      run_task("APPLY" => "1")
+      expect { run_task("APPLY" => "1") }.not_to change(TeamMembershipChange, :count)
+    end
+  end
 end

@@ -2,15 +2,21 @@ require "rails_helper"
 
 # Test Basis: context/thbig-dugout-2027-prep-design.md Y27-E01 / Y27-E02 / §7.1 / §8.1（RuleSet）
 RSpec.describe RuleSet do
+  # Test Basis: dh-registration-design DH-R08（dh_always は RuleSet から外す）
+  it "dh_always を持たない（DH-R08）" do
+    expect(described_class.for_year(2027)).not_to respond_to(:dh_always)
+    expect(YAML.safe_load_file(described_class::CONFIG_PATH).values.flat_map(&:keys)).not_to include("dh_always")
+  end
+
   describe ".for_year" do
-    it "nil は legacy（2026 まで）。DH 常時なし・上限なし・オープナー加算なし" do
+    it "nil は legacy（2026 まで）。上限なし・オープナー加算なし" do
       rs = described_class.for_year(nil)
-      expect(rs).to have_attributes(year: nil, dh_always: false, field_cost_limit: nil, opener_surcharge: false)
+      expect(rs).to have_attributes(year: nil, field_cost_limit: nil, opener_surcharge: false)
     end
 
-    it "2027 は DH 常時あり・上限 70・オープナー加算あり" do
+    it "2027 は 上限 70・オープナー加算あり" do
       rs = described_class.for_year(2027)
-      expect(rs).to have_attributes(year: 2027, dh_always: true, field_cost_limit: 70, opener_surcharge: true)
+      expect(rs).to have_attributes(year: 2027, field_cost_limit: 70, opener_surcharge: true)
     end
 
     it "legacy は通常契約を選べる。2027 は選べない（契約の切り替えの設計 §6.1）" do

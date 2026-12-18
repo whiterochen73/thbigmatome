@@ -80,6 +80,19 @@ RSpec.describe NoGameDateNormalizer, :pitcher_fatigue do
     end
   end
 
+  # Test Basis: dh-registration-design DH-R05（no_game が true の行には DH の検証を当てない。境目以降に DH false の行を no_game にしても例外にならない）
+  describe "境目以降の apply!（DH false の行）" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    it "DH false の行を no_game にしても例外にならず、DH の保存値は変わらない" do
+      rows[2].update_columns(designated_hitter_enabled: false)
+      travel_to(ActiveSupport::TimeZone["Asia/Tokyo"].local(2026, 12, 21, 9, 0, 0)) do
+        expect { run_normalizer.apply! }.not_to raise_error
+      end
+      expect(rows[2].reload).to have_attributes(no_game: true, designated_hitter_enabled: false)
+    end
+  end
+
   describe "apply!" do
     it "種別をマスタの種別に戻し、真偽値を真にする。登板の結果区分は no_game になり、ほかの日の登板は変わらない" do
       run_normalizer.apply!

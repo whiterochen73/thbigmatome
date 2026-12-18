@@ -10,6 +10,7 @@ class Api::V1::GameController < Api::V1::BaseController
     end
 
     rule_set = season_schedule.rule_set
+    dh_selectable = season_schedule.dh_selectable?
     year = season_schedule.date.year
     competition_entry = CompetitionEntry.joins(:competition)
                                         .where(team_id: team.id)
@@ -35,8 +36,13 @@ class Api::V1::GameController < Api::V1::BaseController
       venue: season_schedule.venue,
       game_log: season_schedule.game_log,
       home_away: season_schedule.home_away,
-      # DH 常時ありの行は保存値によらず true（保存値は書き換えない。Y27-INV04）
-      designated_hitter_enabled: rule_set.dh_always ? true : season_schedule.designated_hitter_enabled,
+      # DH を選べない行（real_date か結果の初回保存が境目（SeasonSchedule::DH_FIXED_FROM）以降）は保存値によらず true（保存値は書き換えない。DH-R04）
+      designated_hitter_enabled: dh_selectable ? season_schedule.designated_hitter_enabled : true,
+      dh_selectable: dh_selectable,
+      # 境目の日付（YYYY-MM-DD）。画面が real_date の変更で当て直すのに使う（境目の定数はサーバーの 1 か所）
+      dh_fixed_from: SeasonSchedule::DH_FIXED_FROM.iso8601,
+      # real_date を空にした時の判定（画面が real_date の変更で当て直すのに使う）
+      dh_selectable_without_real_date: season_schedule.dh_selectable_without_real_date?,
       rule_set: rule_set_json(rule_set, season_schedule),
       score: season_schedule.score,
       opponent_score: season_schedule.opponent_score,
@@ -71,7 +77,7 @@ class Api::V1::GameController < Api::V1::BaseController
         warnings << "得点は保存しましたが、投手の判定の作り直しに失敗しました。後で作り直しが必要です（登板記録の区分が古いままです）"
       end
       warnings.concat(time_limited_lineup_warnings(season_schedule)) if update_params.key?(:starting_lineup)
-      render json: season_schedule.as_json.merge("warnings" => warnings).merge(head_names(season_schedule).stringify_keys), status: :ok
+      render json: season_schedule.as_json.merge("warnings" => warnings).merge(dh_state_json(season_schedule)).merge(head_names(season_schedule).stringify_keys), status: :ok
     else
       render json: { errors: season_schedule.errors.full_messages }, status: :unprocessable_content
     end
@@ -81,10 +87,15 @@ class Api::V1::GameController < Api::V1::BaseController
 
   private
 
+  # 保存後の DH の判定。初回の結果の保存で選べるかが変わるので、画面が更新に使う
+  def dh_state_json(season_schedule)
+    { "dh_selectable" => season_schedule.dh_selectable?, "dh_selectable_without_real_date" => season_schedule.dh_selectable_without_real_date? }
+  end
+
   # 上限は、年の無い行（legacy）でも最新の年の値を返す（フィールドコスト計算機を全試合日で出す。Y27-P2）。画面は年を比べない
   def rule_set_json(rule_set, season_schedule)
     limit = season_schedule.rules_year.nil? ? RuleSet.latest.field_cost_limit : rule_set.field_cost_limit
-    { year: rule_set.year, dh_always: rule_set.dh_always, field_cost_limit: limit }
+    { year: rule_set.year, field_cost_limit: limit }
   end
 
   # 先発メンバーに期間外の時限選手がいれば警告にする（cmd_1896。止めずに保存する。1軍でない投手の登板の警告と同じ扱い）

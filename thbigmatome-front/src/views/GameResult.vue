@@ -351,6 +351,8 @@
           <v-col cols="12" sm="6" md="4">
             <v-select
               v-model="gameData.designated_hitter_enabled"
+              data-testid="dh-select"
+              :disabled="!dhSelectable"
               :items="dhItems"
               item-title="name"
               item-value="value"
@@ -574,6 +576,7 @@ import DateTypeDialog from '@/components/gameDay/DateTypeDialog.vue'
 import { dateTypeAppearance } from '@/components/gameDay/dateTypeAppearance'
 import type { PlayerAbsence } from '@/types/playerAbsence'
 import type { PitcherAppearanceRecord } from '@/types/pitcherAppearance'
+import { isDhSelectable } from '@/utils/dhSelectable'
 import { useAppBarTitle } from '@/composables/useAppBarTitle'
 import {
   GAME_LOG_MAX_BYTES,
@@ -699,6 +702,22 @@ const venueItems = (['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'tlb'] as const).map((va
   name: t(`gameResult.venue.${value}`),
   value,
 }))
+
+// DH を選べるか。real_date を画面で変えたら、その場でサーバーと同じ境目で当て直す（DH-R06）
+const dhSelectable = computed(() =>
+  isDhSelectable(
+    gameData.value.real_date,
+    gameData.value.dh_selectable_without_real_date,
+    gameData.value.dh_fixed_from,
+  ),
+)
+// 選べない時は DH ありで固定する。保存値が null の行は DH ありを選んだ状態で開く（DH-R07。開くだけでは保存値は書き換わらない）
+watch(
+  () => [dhSelectable.value, gameData.value.designated_hitter_enabled] as const,
+  ([selectable, value]) => {
+    if (!selectable && value !== true) gameData.value.designated_hitter_enabled = true
+  },
+)
 
 const dhItems = [
   { name: t('gameResult.dhSystem.enabled'), value: true },
@@ -1293,11 +1312,17 @@ const fetchGame = async () => {
     const response = await axios.get(`/game/${requestedId}`)
     // 応答を待つ間に別の日へ移っていたら、遅れて届いた古い日の応答は捨てる
     if (requestedId !== String(scheduleId.value)) return
+    // DH-R07: 保存値が null の行は DH ありで開く（基準線の前に入れるので、開いただけでは未保存の変更にならない）。応答の写しに入れる
+    const serverDh = response.data?.designated_hitter_enabled ?? null
     gameData.value = response.data
+      ? { ...response.data, designated_hitter_enabled: serverDh ?? true }
+      : response.data
     loadedScheduleId.value = requestedId
     if (gameData.value) {
       gameDate.value = new Date(gameData.value.game_date)
       takeBaseline()
+      // 上の段の「DH あり/なし」は保存済みの値で出す。画面の既定で補った true は保存値ではないので入れない
+      savedFields.value.designatedHitter = serverDh
       savedHeadNames.value = {
         opponentShortName: gameData.value.opponent_team_short_name ?? '',
         opponentName: gameData.value.opponent_team ?? '',
@@ -1605,6 +1630,10 @@ const saveGame = async () => {
     if (savingScheduleId !== String(scheduleId.value)) {
       showSnackbar(t('gameResult.saveSuccess'))
       return
+    }
+    // 初回の結果の保存で DH を選べるかが変わる（登録の時刻が付く）ので、サーバーの最新の判定に更新する
+    if (response?.data?.dh_selectable_without_real_date !== undefined) {
+      gameData.value.dh_selectable_without_real_date = response.data.dh_selectable_without_real_date
     }
     takeBaseline()
     // 保存した相手・予告先発の名前は、サーバの応答から取る。応答に無い時（古いサーバ）は、相手はチーム一覧から引き、

@@ -11,7 +11,7 @@ RSpec.describe RulesYearStamp do
     team = create(:team, **attrs)
     season = create(:season, team: team, current_date: current)
     days_before.times { |i| create(:season_schedule, season: season, date: current - (days_before - i), rules_year: nil, score: 1, opponent_score: 0) }
-    days_after.times { |i| create(:season_schedule, season: season, date: current + i, rules_year: nil, designated_hitter_enabled: false) }
+    days_after.times { |i| create(:season_schedule, season: season, date: current + i, rules_year: nil, designated_hitter_enabled: false, real_date: Date.new(2026, 6, 1)) }
     [ team, season ]
   end
 

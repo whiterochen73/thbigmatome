@@ -40,6 +40,11 @@ export interface GameData {
   game_log: string | null
   home_away: 'home' | 'visitor' | null
   designated_hitter_enabled: boolean | null
+  // DH を選べるか（サーバーの判定。選べない行は designated_hitter_enabled が true で返る）と、real_date を空にした時の判定
+  dh_selectable?: boolean
+  dh_selectable_without_real_date?: boolean
+  // DH を選べなくなる最初の日（YYYY-MM-DD。サーバーの定数）
+  dh_fixed_from?: string
   opponent_team_id: number | null
   // 保存済みの相手の短縮形（無ければ正式名）と予告先発の選手名。決まっていなければ null（GET /game/:id が返す）
   opponent_team_short_name?: string | null
@@ -56,7 +61,6 @@ export interface GameData {
   // この試合日のルール（GET /game/:id が返す。無い応答では上限を出さない）
   rule_set?: {
     year: number | null
-    dh_always: boolean
     field_cost_limit: number | null
   }
 }

@@ -464,10 +464,143 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
 
   type Wrapper = Awaited<ReturnType<typeof mountDay>>
 
+  // Test Basis: dh-registration-design DH-R06 / DH-R07
+  describe('DH の選択欄', () => {
+    const dhSelect = (w: Wrapper) => w.findComponent('[data-testid="dh-select"]')
+
+    // Test Basis: dh-registration-design DH-R07
+    it('保存値 null で選べる行は、DH ありを選んだ状態で開き、触れる', async () => {
+      const wrapper = await mountDay({
+        game: {
+          designated_hitter_enabled: null,
+          dh_selectable: true,
+          dh_selectable_without_real_date: true,
+          dh_fixed_from: '2026-12-20',
+        },
+      })
+      expect(wrapper.vm.gameData.designated_hitter_enabled).toBe(true)
+      expect(dhSelect(wrapper).props('disabled')).toBe(false)
+      expect(wrapper.vm.setupDirty).toBe(false)
+    })
+
+    // Test Basis: dh-registration-design DH-R07
+    it('保存値 false で選べる行は false のまま開く', async () => {
+      const wrapper = await mountDay({
+        game: {
+          designated_hitter_enabled: false,
+          dh_selectable: true,
+          dh_selectable_without_real_date: true,
+          dh_fixed_from: '2026-12-20',
+        },
+      })
+      expect(wrapper.vm.gameData.designated_hitter_enabled).toBe(false)
+    })
+
+    // Test Basis: dh-registration-design DH-R06
+    it('選べない行（real_date 2026-12-20）は DH あり固定で触れない', async () => {
+      const wrapper = await mountDay({
+        game: {
+          designated_hitter_enabled: true,
+          real_date: '2026-12-20',
+          dh_selectable: false,
+          dh_selectable_without_real_date: true,
+          dh_fixed_from: '2026-12-20',
+        },
+      })
+      expect(dhSelect(wrapper).props('disabled')).toBe(true)
+      expect(wrapper.vm.gameData.designated_hitter_enabled).toBe(true)
+    })
+
+    // Test Basis: dh-registration-design DH-R06
+    it('real_date を 2026-12-20 に変えると、その場で固定される（false だった値も true に直る）', async () => {
+      const wrapper = await mountDay({
+        game: {
+          designated_hitter_enabled: false,
+          real_date: '2026-12-19',
+          dh_selectable: true,
+          dh_selectable_without_real_date: true,
+          dh_fixed_from: '2026-12-20',
+        },
+      })
+      expect(dhSelect(wrapper).props('disabled')).toBe(false)
+      wrapper.vm.gameData.real_date = '2026-12-20'
+      await flushPromises()
+      expect(dhSelect(wrapper).props('disabled')).toBe(true)
+      expect(wrapper.vm.gameData.designated_hitter_enabled).toBe(true)
+    })
+
+    // Test Basis: dh-registration-design DH-R06
+    it('real_date を 2026-12-19 に戻すと触れるようになる', async () => {
+      const wrapper = await mountDay({
+        game: {
+          designated_hitter_enabled: true,
+          real_date: '2026-12-20',
+          dh_selectable: false,
+          dh_selectable_without_real_date: true,
+          dh_fixed_from: '2026-12-20',
+        },
+      })
+      wrapper.vm.gameData.real_date = '2026-12-19'
+      await flushPromises()
+      expect(dhSelect(wrapper).props('disabled')).toBe(false)
+    })
+
+    // Test Basis: dh-registration-design DH-R06
+    it('選べない行は、保存した後も DH あり固定のまま触れない', async () => {
+      const wrapper = await mountDay({
+        game: {
+          designated_hitter_enabled: true,
+          real_date: '2026-12-20',
+          dh_selectable: false,
+          dh_selectable_without_real_date: false,
+          dh_fixed_from: '2026-12-20',
+        },
+      })
+      mockPut.mockResolvedValueOnce({ data: { id: 100, warnings: [] } })
+      await wrapper.vm.saveGame()
+      await flushPromises()
+      expect(dhSelect(wrapper).props('disabled')).toBe(true)
+      expect(wrapper.vm.gameData.designated_hitter_enabled).toBe(true)
+    })
+
+    // Test Basis: dh-registration-design DH-R06
+    it('初回の結果の保存で選べなくなった時は、応答の判定で固定する（real_date が無い行）', async () => {
+      const wrapper = await mountDay({
+        game: {
+          designated_hitter_enabled: true,
+          dh_selectable: true,
+          dh_selectable_without_real_date: true,
+          dh_fixed_from: '2026-12-20',
+        },
+      })
+      expect(dhSelect(wrapper).props('disabled')).toBe(false)
+      mockPut.mockResolvedValueOnce({ data: { id: 100, dh_selectable_without_real_date: false } })
+      await wrapper.vm.saveGame()
+      await flushPromises()
+      expect(dhSelect(wrapper).props('disabled')).toBe(true)
+    })
+
+    // Test Basis: dh-registration-design DH-R06
+    it('real_date を空にしたら、サーバーが返した「real_date が無い時の判定」で当て直す', async () => {
+      const wrapper = await mountDay({
+        game: {
+          designated_hitter_enabled: true,
+          real_date: '2026-12-19',
+          dh_selectable: true,
+          dh_selectable_without_real_date: false,
+          dh_fixed_from: '2026-12-20',
+        },
+      })
+      wrapper.vm.gameData.real_date = null
+      await flushPromises()
+      expect(dhSelect(wrapper).props('disabled')).toBe(true)
+    })
+  })
+
   // Test Basis: thbig-dugout-2027-prep-design.md §8.1 GameResult・§7.2・Y27-P2・Y27-S5
   it('フィールドコストの段を開くと計算機が出て、limit に rule_set.field_cost_limit が渡る', async () => {
     const wrapper = await mountDay({
-      game: { rule_set: { year: 2027, dh_always: true, field_cost_limit: 70 } },
+      game: { rule_set: { year: 2027, field_cost_limit: 70 } },
     })
     expect(wrapper.find('[data-testid="field-cost-calculator"]').exists()).toBe(false)
     wrapper.vm.pickStep('fieldCost')
@@ -482,7 +615,7 @@ describe.each(LAYOUTS)('GameResult 試合日ページ: $name', ({ width, kind })
 
   it('legacy の行（rules_year が null）でも、サーバーが返す上限 70 がそのまま渡る', async () => {
     const wrapper = await mountDay({
-      game: { rule_set: { year: null, dh_always: false, field_cost_limit: 70 } },
+      game: { rule_set: { year: null, field_cost_limit: 70 } },
     })
     wrapper.vm.pickStep('fieldCost')
     await flushPromises()

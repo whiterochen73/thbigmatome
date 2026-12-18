@@ -54,78 +54,26 @@ RSpec.describe "ルールの年（サーバー）", type: :request do
     end
   end
 
-  describe "GET /api/v1/game/:id" do
+  describe "GET /api/v1/game/:id の rule_set" do
     include_context "authenticated user"
     let(:season) { create(:season) }
 
-    def show(ss)
-      get "/api/v1/game/#{ss.id}", as: :json
-      expect(response).to have_http_status(:ok)
-      response.parsed_body
-    end
-
-    [ true, false, nil ].each do |stored|
-      it "legacy の行は保存値 #{stored.inspect} をそのまま返す" do
-        ss = create(:season_schedule, season: season, rules_year: nil, designated_hitter_enabled: stored)
-        expect(show(ss)["designated_hitter_enabled"]).to eq(stored)
-      end
-    end
-
-    it "legacy の行の rule_set は year null・DH なし・上限は最新の年の値 70（Y27-P2）" do
+    it "legacy の行の rule_set は year null・上限は最新の年の値 70（Y27-P2）。dh_always は返さない（DH-R08）" do
       ss = create(:season_schedule, season: season, rules_year: nil)
-      expect(show(ss)["rule_set"]).to eq({ "year" => nil, "dh_always" => false, "field_cost_limit" => 70 })
+      get "/api/v1/game/#{ss.id}", as: :json
+      expect(response.parsed_body["rule_set"]).to eq({ "year" => nil, "field_cost_limit" => 70 })
     end
 
-    [ nil, false, true ].each do |stored|
-      it "2027 の行は保存値 #{stored.inspect} でも true を返す" do
-        ss = create(:season_schedule, season: season, rules_year: nil, designated_hitter_enabled: stored)
-        ss.update_columns(rules_year: 2027)
-        json = show(ss)
-        expect(json["designated_hitter_enabled"]).to be(true)
-        expect(json["rule_set"]).to eq({ "year" => 2027, "dh_always" => true, "field_cost_limit" => 70 })
-      end
-    end
-
-    it "2027 の行を読んでも保存値は書き換わらない" do
+    it "2027 の行の rule_set は year 2027・上限 70" do
       ss = create(:season_schedule, season: season, rules_year: 2027)
-      show(ss)
-      expect(ss.reload.designated_hitter_enabled).to be_nil
+      get "/api/v1/game/#{ss.id}", as: :json
+      expect(response.parsed_body["rule_set"]).to eq({ "year" => 2027, "field_cost_limit" => 70 })
     end
   end
 
   describe "PUT /api/v1/game/:id" do
     include_context "authenticated user"
     let(:season) { create(:season) }
-
-    it "2027 の行で false は 422、保存値は変わらない" do
-      ss = create(:season_schedule, season: season, rules_year: 2027)
-      put "/api/v1/game/#{ss.id}", params: { designated_hitter_enabled: false }, as: :json
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(ss.reload.designated_hitter_enabled).to be_nil
-    end
-
-    it "2027 の行で true は 200" do
-      ss = create(:season_schedule, season: season, rules_year: 2027)
-      put "/api/v1/game/#{ss.id}", params: { designated_hitter_enabled: true }, as: :json
-      expect(response).to have_http_status(:ok)
-      expect(ss.reload.designated_hitter_enabled).to be(true)
-    end
-
-    it "legacy の行は true・false・null が今までどおり通る" do
-      ss = create(:season_schedule, season: season, rules_year: nil)
-      [ true, false, nil ].each do |v|
-        put "/api/v1/game/#{ss.id}", params: { designated_hitter_enabled: v }, as: :json
-        expect(response).to have_http_status(:ok)
-        expect(ss.reload.designated_hitter_enabled).to eq(v)
-      end
-    end
-
-    it "legacy の行で DH 以外の値を保存しても DH の保存値は変わらない" do
-      ss = create(:season_schedule, season: season, rules_year: nil, designated_hitter_enabled: false)
-      put "/api/v1/game/#{ss.id}", params: { score: 3, opponent_score: 1 }, as: :json
-      expect(response).to have_http_status(:ok)
-      expect(ss.reload.designated_hitter_enabled).to be(false)
-    end
 
     it "rules_year は PUT で変えられない（Y27-INV02）" do
       ss = create(:season_schedule, season: season, rules_year: nil)

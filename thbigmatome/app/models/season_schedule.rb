@@ -21,10 +21,38 @@ class SeasonSchedule < ApplicationRecord
 
   # ルールの年の印（cmd_2000 / Y27-E03）。null は 2026 までのルール（legacy）。書くのは seasons#create（日程マスタの値を写す）と、今のチームの現在日以降の行へ印を付ける rake contract:stamp_rules_year（cmd_2010。RulesYearStamp）
   validates :rules_year, inclusion: { in: ->(_) { RuleSet.years } }, allow_nil: true
-  validate :designated_hitter_not_off_when_always, if: :will_save_change_to_designated_hitter_enabled?
+
+  # DH を選べるかの基準日（dh-registration-design DH-R03）。この日以降は DH あり固定。境目はここの 1 か所だけ。
+  # 日本時間の 2026-12-20 00:00 = 日付が 2026-12-20 以降（Operator 2026-12-18。ルールの切り替わりはコスト会議 12/19）（real_date は日付・登録時刻と今日は日本時間の日付へ直して比べる）
+  DH_FIXED_FROM = Date.new(2026, 12, 20)
+  DH_TIME_ZONE = "Asia/Tokyo".freeze
+
+  # 結果が初めて入った保存の時刻を付ける（DH-R01）。検証に先立って付け、検証なしの保存でも付くよう before_save でも走らせる
+  before_validation :stamp_result_registered_at
+  before_save :stamp_result_registered_at
+  validate :designated_hitter_not_off_when_fixed, if: :dh_state_changing?
 
   def rule_set
     RuleSet.for_year(rules_year)
+  end
+
+  # DH の選択可否の基準日。real_date があればその日付、無ければ結果の初回保存の日（日本時間）、それも無ければ今日（日本時間）
+  def dh_reference_date
+    real_date || dh_reference_date_without_real_date
+  end
+
+  # real_date を無いものとした基準日。画面が real_date を消した時の当て直しに使う（show が dh_selectable_without_real_date で返す）
+  def dh_reference_date_without_real_date
+    result_registered_at&.in_time_zone(DH_TIME_ZONE)&.to_date || Time.current.in_time_zone(DH_TIME_ZONE).to_date
+  end
+
+  def dh_selectable_without_real_date?
+    dh_reference_date_without_real_date < DH_FIXED_FROM
+  end
+
+  # DH を選べるか（DH-R03）。選べない行は DH あり固定
+  def dh_selectable?
+    dh_reference_date < DH_FIXED_FROM
   end
 
   # 試合日（種別が GAME_DATE_TYPES）。登録・疲労・負傷の計算と 1軍最低人数の検査はノーゲームの日も対象（台帳 D-11）
@@ -117,11 +145,25 @@ class SeasonSchedule < ApplicationRecord
 
   private
 
-  # DH 常時ありの行で DH を false に変える保存は断る（値が変わる時だけ検査する。Y27-INV05）
-  def designated_hitter_not_off_when_always
-    return unless designated_hitter_enabled == false && RuleSet.years.include?(rules_year) && rule_set.dh_always
+  def result_entered?
+    !score.nil? || !opponent_score.nil? || no_game == true
+  end
 
-    errors.add(:designated_hitter_enabled, "は、DH 常時ありのルールの試合では false にできません")
+  def stamp_result_registered_at
+    self.result_registered_at ||= Time.current if result_entered?
+  end
+
+  # DH・基準日の元（real_date・結果の初回保存）が今回の保存で変わる時だけ検査する（既に false の行の無関係な保存は止めない）
+  def dh_state_changing?
+    will_save_change_to_designated_hitter_enabled? || will_save_change_to_real_date? || will_save_change_to_result_registered_at?
+  end
+
+  # 保存後に DH を選べない状態になる行で、DH が false の保存は断る（DH-R05）
+  def designated_hitter_not_off_when_fixed
+    return if no_game # 試合が無いので DH に意味が無い（NoGameDateNormalizer の save! を止めない。DH-R05）
+    return unless designated_hitter_enabled == false && !dh_selectable?
+
+    errors.add(:designated_hitter_enabled, "は、#{DH_FIXED_FROM.strftime("%Y-%m-%d")} 以降に登録された試合では false にできません（DH ありで固定です）")
   end
 
   # 地方球場名は、選んだ球場が地方球場の時だけ持てる

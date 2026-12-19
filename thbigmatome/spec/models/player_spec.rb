@@ -229,4 +229,46 @@ RSpec.describe Player, type: :model do
       expect(Player.find(pitcher.id).available_cost_types).to eq([ "normal_cost" ])
     end
   end
+
+  # cmd_2039: カード別の行は「そのカードのコスト」。カード別の行の中で種類の順に探し切ってから、選手の基本の行へ落ちる（2 段）。
+  # 2026年12月版は基本の行が pitcher_only_cost などの種類別の値を持つので、1 種類ずつ「カード別→基本」と見ると基本の行の値を先に拾ってしまう。
+  describe '#cost_value_for_card（カード別の行と基本の行の優先）' do
+    let(:cost) { create(:cost, start_date: Date.new(2026, 12, 1), end_date: nil) }
+    let(:card_set) { create(:card_set, year: 2026, set_type: "pm2026", name: "PM2026") }
+    let(:player) { create(:player, name: "二刀流の人", number: "9", series: "touhou") }
+    let!(:pitcher_card) { create(:player_card, player: player, card_set: card_set, card_type: "pitcher", is_pitcher: true) }
+    let!(:other_pitcher_card) { create(:player_card, player: player, card_set: card_set, card_type: "pitcher", is_pitcher: true, variant: "別") }
+    let!(:base_row) { create(:cost_player, cost: cost, player: player, normal_cost: 8, pitcher_only_cost: 2, fielder_only_cost: 3, two_way_cost: 11, relief_only_cost: 4) }
+
+    before { stub_const("Player::SPECIAL_PITCHER_FIELDER_PLAYER_IDS", []) }
+
+    def value(card) = Player.find(player.id).cost_value_for_card(card, cost)
+
+    it 'カード別の行が normal だけなら、基本の行に種類別の値があってもカード別の値が勝つ' do
+      create(:cost_player, cost: cost, player: player, player_card: pitcher_card, normal_cost: 10)
+      expect(value(pitcher_card)).to eq(10)
+    end
+
+    it 'カード別の行が該当の種類を持つ時はその種類の値（種類の順は変えない）' do
+      create(:cost_player, cost: cost, player: player, player_card: pitcher_card, normal_cost: 10, pitcher_only_cost: 6)
+      expect(value(pitcher_card)).to eq(6)
+    end
+
+    it 'カード別の行がどの種類も持たない時だけ基本の行へ落ちる（行はあるが値が空）' do
+      create(:cost_player, cost: cost, player: player, player_card: pitcher_card, normal_cost: nil)
+      expect(value(pitcher_card)).to eq(2)
+    end
+
+    it 'カード別の行が無いカードは基本の行（種類の順で pitcher_only_cost）' do
+      create(:cost_player, cost: cost, player: player, player_card: pitcher_card, normal_cost: 10)
+      expect(value(other_pitcher_card)).to eq(2)
+    end
+
+    it 'cost_value_or_nil は 1 種類だけ引く（カード別になければ基本の行）' do
+      create(:cost_player, cost: cost, player: player, player_card: pitcher_card, normal_cost: 10)
+      pl = Player.find(player.id)
+      expect(pl.cost_value_or_nil("pitcher_only_cost", cost, exact_player_card_id: pitcher_card.id)).to eq(2)
+      expect(pl.cost_value_or_nil("normal_cost", cost, exact_player_card_id: pitcher_card.id)).to eq(10)
+    end
+  end
 end

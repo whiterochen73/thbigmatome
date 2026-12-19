@@ -11,6 +11,12 @@ module Thbigmatome
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.0
 
+    # YJIT は切る（load_defaults 7.2 以降は既定で有効）。有効だと、全チームの付け替え（cards:swap_to_current APPLY）のような
+    # 長い書き込みが、Ruby 3.4.4・3.4.13 のどちらでも「hash representation was changed during iteration」
+    # （RosterState#view の TeamMembership.new）か Segmentation fault（RosterConstraintChecker#info_for）で落ちる。
+    # YJIT を切ると全件通る（cmd_2010 subtask_2010d）。戻す時は、全チームの付け替えの APPLY を通して確かめること
+    config.yjit = false
+
     config.session_store :cookie_store, key: '_tohobigmatome_session'
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use ActionDispatch::Session::CookieStore

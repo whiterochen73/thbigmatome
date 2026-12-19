@@ -166,12 +166,21 @@ class Player < ApplicationRecord
     types
   end
 
+  # カード別の行（exact_player_card_id）があれば、その行の中で種類の順に探し切ってから、選手の基本の行へ種類の順に落ちる（2 段）。
+  # 1 種類ずつ「カード別→基本」と見ると、カード別の行が normal だけの時に、基本の行にある pitcher_only_cost などを先に拾ってしまう（cmd_2039）
   def cost_value_for_types(cost_types, cost_list, exact_player_card_id: nil)
     cost_list_id = extract_cost_list_id(cost_list)
     return 0 unless cost_list_id
 
-    Array(cost_types).each do |cost_type|
-      value = lookup_cost_value(cost_type, cost_list_id, exact_player_card_id: exact_player_card_id)
+    types = Array(cost_types)
+    if exact_player_card_id
+      types.each do |cost_type|
+        value = lookup_exact_cost_value(cost_type, cost_list_id, exact_player_card_id)
+        return value if value.present?
+      end
+    end
+    types.each do |cost_type|
+      value = lookup_base_cost_value(cost_type, cost_list_id)
       return value if value.present?
     end
 
@@ -276,12 +285,24 @@ class Player < ApplicationRecord
     card.present? && original_series_card?(card)
   end
 
+  # 1 種類だけ引く: カード別の行 → 無ければ基本の行
   def lookup_cost_value(cost_type, cost_list_id, exact_player_card_id: nil)
+    exact = lookup_exact_cost_value(cost_type, cost_list_id, exact_player_card_id)
+    return exact if exact.present?
+
+    lookup_base_cost_value(cost_type, cost_list_id)
+  end
+
+  def lookup_exact_cost_value(cost_type, cost_list_id, exact_player_card_id)
+    return nil if exact_player_card_id.nil?
+
     exact = lookup_cost_players.find do |cp|
       cp.cost_id == cost_list_id && cp.player_card_id == exact_player_card_id
     end
-    return exact.public_send(cost_type) if exact&.public_send(cost_type).present?
+    exact&.public_send(cost_type)
+  end
 
+  def lookup_base_cost_value(cost_type, cost_list_id)
     base = lookup_cost_players.find do |cp|
       cp.cost_id == cost_list_id && cp.player_card_id.nil?
     end

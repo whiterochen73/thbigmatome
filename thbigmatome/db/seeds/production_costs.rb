@@ -8,7 +8,8 @@ require Rails.root.join("lib/cost_player_seed_resolver").to_s
 puts "Seeding Costs..."
 costs_data = [
   { name: "2024年12月コスト改定", start_date: "2024-12-14", end_date: "2025-12-27" },
-  { name: "2025年12月コスト改定", start_date: "2025-12-28", end_date: nil }
+  { name: "2025年12月コスト改定", start_date: "2025-12-28", end_date: "2026-12-18" },
+  { name: "2026年12月コスト改定", start_date: "2026-12-19", end_date: nil }
 ]
 costs_data.each do |attrs|
   cost = Cost.find_or_initialize_by(name: attrs[:name])

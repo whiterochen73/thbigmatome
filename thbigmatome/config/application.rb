@@ -11,6 +11,13 @@ module Thbigmatome
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.0
 
+    # YJIT は切る（load_defaults 7.2 以降は既定で有効）。
+    # 有効だと、全チームの付け替え（cards:swap_to_current）の試運転で 5 回中 3 回落ちた
+    # （「hash representation was changed during iteration」か Segmentation fault。Ruby 3.4.4・3.4.13）。
+    # 無効でも 8 回中 1 回落ちたので、切っても安全の保証ではない。落ちたら同じコマンドを流し直す。
+    # 出どころ: cmd_2034 のリリース手順書 §8-A
+    config.yjit = false
+
     config.session_store :cookie_store, key: '_tohobigmatome_session'
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use ActionDispatch::Session::CookieStore

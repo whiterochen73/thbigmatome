@@ -19,7 +19,14 @@ COPY package.json yarn.lock .yarnrc.yml ./
 RUN yarn install --immutable
 
 COPY . .
-RUN yarn build
+# 型の検査（vue-tsc --build）と vite build は直列で走らせる。
+# package.json の `yarn build` は run-p で並列のため、2GB の VPS では両方の heap が重なって落ちる
+# （2026-12-19 v1.1.0 の反映で FATAL ERROR: Ineffective mark-compacts near heap limit）。
+# 型の検査は heap 約 900MB を要し、Node の既定上限は cgroup の容量に比例して小さくなるため、明示して固定する。
+# CI は型の検査を走らせていないので、ここを外さないこと。
+ENV NODE_OPTIONS=--max-old-space-size=1024
+RUN yarn type-check && yarn build-only
+ENV NODE_OPTIONS=
 
 # ---- Serve Stage ----
 FROM nginx:alpine

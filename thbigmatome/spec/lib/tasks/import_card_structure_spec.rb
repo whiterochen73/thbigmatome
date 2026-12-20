@@ -7,13 +7,14 @@ require "csv"
 # Test Basis:
 #   - Operator 決定（2026-11-13）: 「4件とも推奨どおり」（context/thbig-card-data-reread-all.md §5.1〜§5.5 の案 A）
 #   - 同 §2.6（登板時の捕手 6 枚 + 362）・§2.7（特例起用 8 枚）・§2.11（能力欄 34 枚 38 件と守備欄の注記 3 件）
+#   - cmd_2044（2026-12-20）: ハチナイ6.3 の PDF で水原 碧澄 232・西宮 アリス 250・夏葉 舞 264・真白 玲 279 の「代打可」が外れた（能力欄 38 件 → 34 件）
 #   - オープナーの暫定措置の終了は Operator 了承済み（2026-10-27 の暫定措置が定義の投入で終わる）
 #   - 値は画像で確かめた（tmp/card_images。件数は subtask_1892a の報告に記録）
 CARD_STRUCTURE_DIR = Rails.root.join("db/import").to_s
 
 OPENER_SEQS = [ 10, 13, 35, 91, 119, 146 ].freeze
 ABILITY_SEQS = {
-  "代打可" => [ 82, 84, 92, 114, 137, 232, 250, 264, 279, 398 ],
+  "代打可" => [ 82, 84, 92, 114, 137, 398 ], # 232・250・264・279 はハチナイ6.3 で外れた（cmd_2044）
   "オープナー可" => OPENER_SEQS,
   "クイック○" => [ 55, 87, 174, 222 ],
   "WPしない" => [ 7, 82, 148, 369 ],
@@ -74,8 +75,8 @@ RSpec.shared_examples "カードの構造（能力欄・特例起用・登板時
       expect(AbilityDefinition.pluck(:name)).to match_array(ABILITY_SEQS.keys + DEFENSE_NOTES.keys)
     end
 
-    it "能力ごとの件数と対象カードが CSV どおり（38 件 + 守備欄の注記 3 件）" do
-      expect(PlayerCardAbility.where(player_card_id: legacy_cards.select(:id)).count).to eq(41)
+    it "能力ごとの件数と対象カードが CSV どおり（34 件 + 守備欄の注記 3 件）" do
+      expect(PlayerCardAbility.where(player_card_id: legacy_cards.select(:id)).count).to eq(37)
       (ABILITY_SEQS.merge(DEFENSE_NOTES)).each do |name, seqs|
         actual = PlayerCardAbility.where(player_card_id: legacy_cards.select(:id)).joins(:ability_definition).where(ability_definitions: { name: name })
                                   .map { |a| a.player_card_id }.sort
@@ -172,9 +173,9 @@ RSpec.describe "カードの構造（cmd_1892）" do
     let(:abilities) { CSV.read(File.join(CARD_STRUCTURE_DIR, "player_card_abilities.csv"), headers: true).select { |r| r["card_seq"].to_i <= 432 } }
     let(:defenses) { CSV.read(File.join(CARD_STRUCTURE_DIR, "player_card_defenses.csv"), headers: true).select { |r| r["card_seq"].to_i <= 432 } }
 
-    it "player_card_abilities.csv は 41 行（38 件 + 守備欄の注記 3 件）で、列は既存どおり" do
+    it "player_card_abilities.csv は 37 行（34 件 + 守備欄の注記 3 件）で、列は既存どおり" do
       expect(CSV.read(File.join(CARD_STRUCTURE_DIR, "player_card_abilities.csv"), headers: true).headers).to eq(%w[card_seq ability_definition_name condition_name role sort_order])
-      expect(abilities.size).to eq(41)
+      expect(abilities.size).to eq(37)
       expect(abilities.map { |r| r["ability_definition_name"] }.tally).to eq(
         ABILITY_SEQS.transform_values(&:size).merge(DEFENSE_NOTES.transform_values(&:size)).transform_values(&:itself)
       )

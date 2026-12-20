@@ -402,10 +402,17 @@ class CardImporter
     sync_abilities(card_map)
   end
 
-  def each_card(csv_rows, card_map)
-    group_by_seq(csv_rows).each do |seq, rs|
+  # all_cards: true なら、CSV に行が 1 つも無いカードも空の行の集合で回す（そのカードの子の行を消すため）。
+  # 既定は CSV に行があるカードだけ（行の無い表のカードは触らない）。
+  def each_card(csv_rows, card_map, all_cards: false)
+    by_seq = group_by_seq(csv_rows)
+    by_seq.each do |seq, rs|
       pc = card_map[seq]
       yield pc, rs, seq if pc
+    end
+    return unless all_cards
+    card_map.each do |seq, pc|
+      yield pc, [], seq unless by_seq.key?(seq)
     end
   end
 
@@ -528,7 +535,8 @@ class CardImporter
 
   def sync_abilities(card_map)
     say "=== Step 5: player_card_abilities.csv ==="
-    each_card(csv("player_card_abilities.csv"), card_map) do |pc, rs, seq|
+    # 能力は「代打可」だけを持つカードの行が CSV から消える形で外れる（ハチナイ6.3, cmd_2044）ので、行の無いカードも回して消す
+    each_card(csv("player_card_abilities.csv"), card_map, all_cards: true) do |pc, rs, seq|
       complete = true
       desired = []
       rs.each do |row|

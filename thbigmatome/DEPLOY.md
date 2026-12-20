@@ -136,6 +136,31 @@ VPS上の画像配置:
 5. 開発 DB（または写し）で `import:card_images` を流し、**セットごとの画像つきカード数がカード数と一致**すること、2 回目の `Attached` が 0 であることを確かめる
 6. 本番では、カードの取り込み（`import:card_data`）の後・付け替えの前に、2-3 の手順で付ける（画像を VPS の `card_images/` へ送る → コンテナへ写す → rake）。セットごとの画像つきカード数がカード数と一致してから付け替えへ進む。既存のカードの画像は付け直さない（付いているものは飛ばす）。版が変わって中身が変わったカードの画像だけは、該当の添付を外してから付ける
 
+### 2-3c. ハチナイ 6.3 版の修正の取り込み（cmd_2044）
+
+カードセットは変えない（`card_set` の名前「ハチナイ6.1」・set_type・card_seq 163〜279 はそのまま。`card_source` も `hachinai6.1` のまま。PM2027 の 12/10 版と同じ型）。直したのは `db/import/` の CSV 2 本（`player_cards.csv`・`player_card_abilities.csv`）と、取り込みの `lib/card_importer.rb`（能力の行が CSV から 1 つも無くなったカードの能力を消す）。中身が変わったのは投手カード 23 枚（バント・走力・打撃表）と、「代打可」を外した 4 枚（水原 碧澄 232・西宮 アリス 250・夏葉 舞 264・真白 玲 279）。画像は 117 枚すべて作り直した（印字が 2025 → 2026）。差の全部はハーネス側の `context/thbig-hachinai63-diff.md`（このリポジトリの外）。
+
+順番は ① 直前ダンプ → ② コードを入れる（`import:card_data` を直したので、先にコードが要る）→ ③ `DRY_RUN=1` の `import:card_data` → ④ 本取り込み → ⑤ 画像の付け直し。
+
+```bash
+# ③ dry-run。期待値: created=0 matched_changed=23 matched_changed_identity=0 conflict=0 ambiguous=0 child_added=0 child_removed=4
+#   （child_removed の 4 件は kind=child_removed・tier=ability の 232・250・264・279。ほかのカードの子の行が消えるなら止めて調べる）
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e DRY_RUN=1 -e REPORT_PATH=/tmp/import_hachinai63_dry.csv rails bundle exec rake import:card_data < /dev/null
+
+# ④ 本取り込み（同じ数が出る。もう一度 DRY_RUN=1 で流すと matched_changed=0・child_removed=0 になる）
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e REPORT_PATH=/tmp/import_hachinai63.csv rails bundle exec rake import:card_data < /dev/null
+
+# ⑤ 画像: ハチナイ6.1 の 117 枚の添付を外してから、6.3 の画像を同じ名前の置き場（card_images/hachinai6.1/trimmed/）へ送って付ける
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T rails bundle exec rails runner \
+  'cs = CardSet.find_by!(name: "ハチナイ6.1"); n = 0; cs.player_cards.find_each { |pc| (pc.card_image.purge; n += 1) if pc.card_image.attached? }; puts "purged #{n}"' < /dev/null
+#   送り方・コンテナへの写し方・import:card_images は 2-3 と同じ。送る先は /home/deploy/card_images/hachinai6.1/trimmed/（手元の作り先は tmp/card_images/hachinai6.3/trimmed/ の 117 枚。上書きする）
+```
+
+確かめること: ハチナイ6.1 の画像つきカードが 117 枚になる・2 回目の `import:card_images` の `Attached` が 0・画像の URL が 200 の image/png。涼宮 ハルヒ（card_seq 240）の打撃表は、6.1 の取り込みから変えていない。CSV は 5 列め（1〜8 行は PDF の「5|P」の左側、9〜19 行は K、20 行は UP）まで持つが、PDF は 9 行め以降の 5 列めに投球表の値しか印字していない（PDF に印字の無い K を CSV が補っている形。6.1 から同じ）。
+
 ### 2-4. PM の在籍カードの付け替え（PM2026 → PM2027）
 
 在籍中の所属のカードを、現行外の PM2026 から PM2027 の同じ Player・同じ種別・同じ variant のカードへ替える。カード・コスト seed の取り込みの後に流す。

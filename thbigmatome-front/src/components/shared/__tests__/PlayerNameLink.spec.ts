@@ -91,3 +91,118 @@ describe('PlayerNameLink のホバー画像', () => {
     expect(vm.resolvedImageUrl).toBeNull()
   })
 })
+
+// Test Basis: cmd_2041。二刀流契約（two_way_cost）は show-both を渡されなくても投手・野手の 2 枚を出す。
+// 1 枚目は在籍のカード、反対側は同じカードセットのものを先に選ぶ
+describe('PlayerNameLink の二刀流契約（2 枚表示）', () => {
+  const setCard = (id: number, setId: number, type: 'pitcher' | 'batter', over = {}) =>
+    card(id, { card_set_id: setId, card_type: type, ...over })
+
+  function mockApi(opts: {
+    pitchers: unknown[]
+    batters: unknown[]
+    anchor?: unknown
+  }) {
+    vi.mocked(axios.get).mockImplementation(async (url: string, config?: any) => {
+      if (url.startsWith('/player_cards/')) return { data: opts.anchor }
+      return {
+        data: { player_cards: config?.params?.card_type === 'pitcher' ? opts.pitchers : opts.batters },
+      }
+    })
+  }
+
+  async function hoverBoth(props: Record<string, unknown>) {
+    const wrapper = mount(PlayerNameLink, {
+      props: { playerId: nextPlayerId++, playerName: '初瀬 麻里安', ...props },
+      global: { plugins: [vuetify, router] },
+    })
+    await wrapper.find('.player-name-link').trigger('mouseenter')
+    await flushPromises()
+    return (wrapper.vm as unknown as { bothCardsData: { label: string; cardId: number }[] })
+      .bothCardsData
+  }
+
+  beforeEach(() => {
+    vi.mocked(axios.get).mockReset()
+  })
+
+  it('two_way_cost なら show-both が無くても 2 枚（投手・野手）', async () => {
+    mockApi({
+      pitchers: [setCard(1, 10, 'pitcher')],
+      batters: [setCard(2, 10, 'batter')],
+    })
+    const r = await hoverBoth({ costType: 'two_way_cost' })
+    expect(r.map((c) => [c.label, c.cardId])).toEqual([
+      ['投手', 1],
+      ['野手', 2],
+    ])
+  })
+
+  it('二刀流以外の契約は 1 枚（従来どおり）', async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: { player_cards: [card(5)] } })
+    const wrapper = mount(PlayerNameLink, {
+      props: { playerId: nextPlayerId++, playerName: '八雲 紫', costType: 'normal_cost' },
+      global: { plugins: [vuetify, router] },
+    })
+    await wrapper.find('.player-name-link').trigger('mouseenter')
+    await flushPromises()
+    const vm = wrapper.vm as unknown as { resolvedImageUrl: string | null; bothCardsData: unknown[] }
+    expect(vm.resolvedImageUrl).toBe('https://example.test/5.png')
+    expect(vm.bothCardsData).toHaveLength(0)
+  })
+
+  it('在籍のカードを自分の側に使い、反対側は同じセットのカードを選ぶ（別の版・別セットを出さない）', async () => {
+    mockApi({
+      pitchers: [setCard(1, 10, 'pitcher'), setCard(3, 20, 'pitcher')],
+      batters: [setCard(4, 20, 'batter'), setCard(2, 10, 'batter', { version_label: 'エイプリル' })],
+      anchor: setCard(3, 20, 'pitcher', { card_set: { id: 20 } }),
+    })
+    const r = await hoverBoth({ costType: 'two_way_cost', playerCardId: 3 })
+    expect(r.map((c) => [c.label, c.cardId])).toEqual([
+      ['投手', 3],
+      ['野手', 4],
+    ])
+  })
+
+  it('在籍のカードが野手側でも、投手側は同じセットから選ぶ', async () => {
+    mockApi({
+      pitchers: [setCard(1, 10, 'pitcher'), setCard(3, 20, 'pitcher')],
+      batters: [setCard(4, 20, 'batter')],
+      anchor: setCard(4, 20, 'batter'),
+    })
+    const r = await hoverBoth({ costType: 'two_way_cost', playerCardId: 4 })
+    expect(r.map((c) => [c.label, c.cardId])).toEqual([
+      ['投手', 3],
+      ['野手', 4],
+    ])
+  })
+
+  it('同じセットに反対側が無ければ、今の選び方（現行セットの通常カード）に落とす', async () => {
+    mockApi({
+      pitchers: [setCard(1, 30, 'pitcher')],
+      batters: [setCard(8, 5, 'batter', { card_set_current: false }), setCard(9, 40, 'batter')],
+      anchor: setCard(1, 30, 'pitcher'),
+    })
+    const r = await hoverBoth({ costType: 'two_way_cost', playerCardId: 1 })
+    expect(r.map((c) => [c.label, c.cardId])).toEqual([
+      ['投手', 1],
+      ['野手', 9],
+    ])
+  })
+
+  it('反対側がどこにも無ければ 1 枚', async () => {
+    mockApi({
+      pitchers: [setCard(1, 30, 'pitcher')],
+      batters: [],
+      anchor: setCard(1, 30, 'pitcher'),
+    })
+    const r = await hoverBoth({ costType: 'two_way_cost', playerCardId: 1 })
+    expect(r.map((c) => [c.label, c.cardId])).toEqual([['投手', 1]])
+  })
+
+  it('明示の show-both でも動く（大会ロスター）', async () => {
+    mockApi({ pitchers: [setCard(1, 10, 'pitcher')], batters: [setCard(2, 10, 'batter')] })
+    const r = await hoverBoth({ showBoth: true })
+    expect(r).toHaveLength(2)
+  })
+})

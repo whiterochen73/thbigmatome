@@ -24,7 +24,7 @@
           <v-progress-circular indeterminate size="24" color="primary" />
         </div>
       </template>
-      <template v-else-if="showBoth">
+      <template v-else-if="bothMode">
         <template v-if="bothCardsData.length > 0">
           <div class="d-flex">
             <div v-for="card in bothCardsData" :key="card.label" style="width: 280px">
@@ -99,11 +99,14 @@ const fetchDoneBoth = ref(false)
 
 // Module-level caches shared across all instances
 const cache = new Map<string, { cardId: number | null; imageUrl: string | null }>()
-const cacheBoth = new Map<number, CardInfo[]>()
+const cacheBoth = new Map<string, CardInfo[]>()
 
 interface ListedCard {
   id: number
   image_url: string | null
+  card_set_id?: number
+  card_set?: { id: number }
+  card_type?: 'pitcher' | 'batter'
   card_set_current?: boolean
   official_use_prohibited?: boolean
   version_label?: string | null
@@ -116,9 +119,26 @@ function pickCard(cards: ListedCard[]): ListedCard | null {
   return usable.find((c) => !c.version_label) ?? usable[0] ?? cards[0] ?? null
 }
 
+// 二刀流契約は呼び出し側が show-both を付け忘れても投手・野手の 2 枚を出す
+const bothMode = computed(() => !!props.showBoth || props.costType === 'two_way_cost')
+
+function setIdOf(c: ListedCard): number | undefined {
+  return c.card_set_id ?? c.card_set?.id
+}
+
+// 反対側の種別のカード。在籍のカードと同じセットにあればそこから、無ければ pickCard
+function pickOpposite(cards: ListedCard[], anchor: ListedCard | null): ListedCard | null {
+  const anchorSet = anchor ? setIdOf(anchor) : undefined
+  if (anchorSet !== undefined) {
+    const sameSet = pickCard(cards.filter((c) => setIdOf(c) === anchorSet))
+    if (sameSet) return sameSet
+  }
+  return pickCard(cards)
+}
+
 const resolvedCardType = computed(() => {
   if (props.cardType) return props.cardType
-  if (props.showBoth) return undefined
+  if (bothMode.value) return undefined
   switch (props.costType) {
     case 'pitcher_only_cost':
     case 'relief_only_cost':
@@ -133,7 +153,7 @@ const resolvedCardType = computed(() => {
 })
 
 const popoverWidth = computed(() => {
-  if (!props.showBoth) return 280
+  if (!bothMode.value) return 280
   if (!fetchDoneBoth.value) return 280
   return bothCardsData.value.length > 1 ? 560 : 280
 })
@@ -141,7 +161,8 @@ const popoverWidth = computed(() => {
 async function fetchBothCards() {
   if (fetchDoneBoth.value) return
 
-  const cached = cacheBoth.get(props.playerId)
+  const cacheKey = `${props.playerId}_${props.playerCardId ?? ''}`
+  const cached = cacheBoth.get(cacheKey)
   if (cached) {
     bothCardsData.value = cached
     fetchDoneBoth.value = true
@@ -150,33 +171,44 @@ async function fetchBothCards() {
 
   loadingCard.value = true
   try {
-    const [pitcherRes, batterRes] = await Promise.all([
+    const [pitcherRes, batterRes, anchorRes] = await Promise.all([
       axios.get('/player_cards', {
         params: { player_id: props.playerId, card_type: 'pitcher', per_page: 100 },
       }),
       axios.get('/player_cards', {
         params: { player_id: props.playerId, card_type: 'batter', per_page: 100 },
       }),
+      // 在籍のカードそのもの。取れなくても選手のカードから選ぶ
+      props.playerCardId
+        ? axios.get(`/player_cards/${props.playerCardId}`).catch(() => null)
+        : Promise.resolve(null),
     ])
+    const anchor: ListedCard | null = anchorRes?.data ?? null
+    const anchorType = anchor?.card_type
+    const pitchers: ListedCard[] = pitcherRes.data.player_cards ?? []
+    const batters: ListedCard[] = batterRes.data.player_cards ?? []
+    const pitcherCard =
+      anchorType === 'pitcher' ? anchor : pickOpposite(pitchers, anchorType ? anchor : null)
+    const batterCard =
+      anchorType === 'batter' ? anchor : pickOpposite(batters, anchorType ? anchor : null)
+
     const result: CardInfo[] = []
-    const pitcherCard = pickCard(pitcherRes.data.player_cards ?? [])
     if (pitcherCard)
       result.push({
         label: '投手',
         imageUrl: pitcherCard.image_url ?? null,
         cardId: pitcherCard.id ?? null,
       })
-    const batterCard = pickCard(batterRes.data.player_cards ?? [])
     if (batterCard)
       result.push({
         label: '野手',
         imageUrl: batterCard.image_url ?? null,
         cardId: batterCard.id ?? null,
       })
-    cacheBoth.set(props.playerId, result)
+    cacheBoth.set(cacheKey, result)
     bothCardsData.value = result
   } catch {
-    cacheBoth.set(props.playerId, [])
+    cacheBoth.set(cacheKey, [])
     bothCardsData.value = []
   } finally {
     loadingCard.value = false
@@ -185,7 +217,7 @@ async function fetchBothCards() {
 }
 
 async function fetchCardData() {
-  if (props.showBoth) {
+  if (bothMode.value) {
     return fetchBothCards()
   }
   if (fetchDone.value) return
@@ -241,7 +273,7 @@ function onHover() {
 }
 
 function navigateToCard() {
-  if (props.showBoth) {
+  if (bothMode.value) {
     const firstCard = bothCardsData.value[0]
     if (firstCard?.cardId) {
       router.push({ name: 'PlayerCardDetail', params: { id: firstCard.cardId } })

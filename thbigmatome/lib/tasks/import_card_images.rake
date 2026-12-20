@@ -16,6 +16,7 @@ namespace :import do
       "hachinai6.1" => "ハチナイ6.1",
       "PM2026"      => "PM2026",
       "PM2027"      => "PM2027",
+      "THBIG2026"   => "THBIG2026",
       "tamayomi2"   => "球詠2"
     }.freeze
 

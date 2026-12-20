@@ -103,7 +103,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
   rails bundle exec rake import:card_images
 ```
 
-全セットを付けたあとは、セットごとの画像つきカード数が CSV の行数と一致すること（2025THBIG 162・ハチナイ6.1 117・PM2026 135・PM2027 144（12/10 版の追加 19 枚は画像が付くまで数えない。cmd_2007）・球詠2 18。THBIG2026 の 171 枚は画像が付くまで数えない。cmd_2009）、画像の URL を実際に GET して 200 の image/png が返ることを確かめる（cmd_1901）。
+全セットを付けたあとは、セットごとの画像つきカード数が CSV の行数と一致すること（2025THBIG 162・ハチナイ6.1 117・PM2026 135・PM2027 163・THBIG2026 171・球詠2 18。PM2026 の残り 4 枚は CSV に行が無い旧カードで、画像を付けない）、画像の URL を実際に GET して 200 の image/png が返ることを確かめる（cmd_1901）。
 画像の URL（`/rails/active_storage/.../p3_c2.png`）は `.png` で終わるため、`thbigmatome-front/nginx.prod.conf` の `location ^~ /rails/active_storage/` が無いと静的ファイル用の regex に当たって Rails に届かず 404 になる。
 
 `CARD_CSV_PATH` の既定は `db/import/player_cards.csv`（`import:card_data`・`db/seeds/import_cards.rb` と同じ CSV）。別の CSV を使う時だけ `-e CARD_CSV_PATH=...` を付ける。
@@ -119,8 +119,22 @@ VPS上の画像配置:
 ├── hachinai6.1/trimmed/*.png
 ├── PM2026/trimmed/*.png
 ├── PM2027/trimmed/*.png
+├── THBIG2026/trimmed/*.png
 └── tamayomi2/trimmed/*.png
 ```
+
+新しいカードセット・新しい版の画像を作る手順は次の 2-3b。
+
+### 2-3b. 年度更新でのカード画像（作るのは取り込みの前・本番で付けるのは取り込みの後で付け替えの前）
+
+新しいカードセット・新しい版（例: THBIG2026、PM2027 の 12/10 版）を入れる年度更新では、画像を作る段（1〜5）を**本番の反映より前に**済ませ、本番で付ける段（6）を**カードの取り込み（`import:card_data`）の後、在籍の付け替え（2-4・2-5）の前に**行う。`import:card_images` は DB にカードセットとカードが無いと `WARN: CardSet ... not in DB, skipping` で飛ばすので、取り込みより前には付けられない。付け忘れると、付け替えた直後に監督の画面でカード画像が出なくなる（2026-12-20 に THBIG2026 の 171 枚が画像 0 だった）。
+
+1. PDF から画像を切る（道具と使い方: `scripts/card_images/README.md`）。出典のディレクトリ名は CSV の `card_source` と同じにする（`THBIG2026/trimmed/p{ページ}_c{位置}.png`）
+2. PDF の並びが CSV の card_seq の並びと合うかを `match_cards.py` で調べる。合わなければ付け直す。**2026-12 の PM2027 12/10 版は、追加の 19 枚が PDF では途中に挟まり CSV では末尾だったため、位置の式のままでは 9 枚目から取り違えた**
+3. 名前欄を CSV の名前と目で照合する（`make_sheet.py`。先頭・末尾・各ページ 1 枚と、同名・2 枚持ちは全部）
+4. `lib/tasks/import_card_images.rake` の `card_set_defs` に出典を足す
+5. 開発 DB（または写し）で `import:card_images` を流し、**セットごとの画像つきカード数がカード数と一致**すること、2 回目の `Attached` が 0 であることを確かめる
+6. 本番では、カードの取り込み（`import:card_data`）の後・付け替えの前に、2-3 の手順で付ける（画像を VPS の `card_images/` へ送る → コンテナへ写す → rake）。セットごとの画像つきカード数がカード数と一致してから付け替えへ進む。既存のカードの画像は付け直さない（付いているものは飛ばす）。版が変わって中身が変わったカードの画像だけは、該当の添付を外してから付ける
 
 ### 2-4. PM の在籍カードの付け替え（PM2026 → PM2027）
 
@@ -149,7 +163,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 
 ### 2-5. THBIG2026 の取り込みと在籍の付け替え（2025THBIG → THBIG2026。cmd_2009）
 
-コスト会議（2026-12-19）の裏で入れる。順番は PM2027 と同じ: ① 直前ダンプ → ② コードを入れて `db:migrate` → ③ `master_traits.rb` → ④ カード取り込み（`import:card_data`。`config/card_set_definitions.yml` により THBIG2026 が現行・2025THBIG が現行外になる）→ ⑤ 付け替え。**⑤ は 2-6 の 4（二刀流選手の契約の切り替え）の後に流す**（先に流すと 2 枚持ちの通常契約を 2027 の時点へ書くことになり、保存の検査で止まる）。
+コスト会議（2026-12-19）の裏で入れる。順番は PM2027 と同じ（**反映の前に 2-3b の 1〜5 でカード画像を作っておく**）: ① 直前ダンプ → ② コードを入れて `db:migrate` → ③ `master_traits.rb` → ④ カード取り込み（`import:card_data`。`config/card_set_definitions.yml` により THBIG2026 が現行・2025THBIG が現行外になる）→ ④' 2-3b の 6 で画像を付け、件数がカード数と一致することを確かめる → ⑤ 付け替え。**⑤ は 2-6 の 4（二刀流選手の契約の切り替え）の後に流す**（先に流すと 2 枚持ちの通常契約を 2027 の時点へ書くことになり、保存の検査で止まる）。
 THBIG2026 のカードはコストの行を持たない（選手ごとの既定の行を引く。コスト行の無いカードは 0 扱いで登録できる）。会議後のコスト更新はこれまでどおり。
 
 ```bash

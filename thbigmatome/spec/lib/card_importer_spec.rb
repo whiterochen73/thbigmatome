@@ -279,6 +279,28 @@ RSpec.describe CardImporter do
       expect(importer.report.map { |r| r["kind"] }).not_to include("child_removed", "child_added")
     end
 
+    it "能力: CSV に能力の行が 1 つも無くなったカードは、DB の能力の行を消す（ハチナイ6.3 で「代打可」だけの 4 枚の行が CSV から消えた, cmd_2044）" do
+      old = legacy(player)
+      old.player_card_abilities.create!(ability_definition: ability, sort_order: 0)
+      other = legacy(create(:player, name: "能力の残る人"), macro: "8")
+      other.player_card_abilities.create!(ability_definition: ability, sort_order: 0)
+      write_all([ card_row(seq: 83, name: "条件の人"), card_row(seq: 84, name: "能力の残る人", macro: "8") ],
+                abilities: [ { "card_seq" => "84", "ability_definition_name" => "能力A", "sort_order" => "0" } ])
+      importer, = run_import
+      expect(old.player_card_abilities.reload).to be_empty
+      expect(other.player_card_abilities.reload.size).to eq(1)
+      expect(importer.report.select { |r| r["kind"] == "child_removed" }.map { |r| r["card_seq"] }).to eq([ 83 ])
+    end
+
+    it "能力: 条件名が引けないため CSV の行を解決できなかったカードは、行が 0 件でも消さない（WARN の側は従来どおり）" do
+      old = legacy(player)
+      old.player_card_abilities.create!(ability_definition: ability, sort_order: 0)
+      write_all([ card_row(seq: 85, name: "条件の人") ],
+                abilities: [ { "card_seq" => "85", "ability_definition_name" => "未登録の能力", "sort_order" => "0" } ])
+      run_import
+      expect(old.player_card_abilities.reload.size).to eq(1)
+    end
+
     it "条件名が空の行は従来どおり条件なしの行になる（WARN なし）" do
       old = legacy(player)
       write_all([ card_row(seq: 82, name: "条件の人") ],

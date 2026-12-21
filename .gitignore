@@ -33,3 +33,6 @@
 
 # Coverage
 coverage/
+
+# matome-ods は別の私的 repo（cmd_2049）
+/matome-ods/

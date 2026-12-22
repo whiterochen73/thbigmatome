@@ -18,7 +18,7 @@ module Thbigmatome
     # 出どころ: cmd_2034 のリリース手順書 §8-A
     config.yjit = false
 
-    config.session_store :cookie_store, key: '_tohobigmatome_session'
+    config.session_store :cookie_store, key: "_tohobigmatome_session"
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use ActionDispatch::Session::CookieStore
 

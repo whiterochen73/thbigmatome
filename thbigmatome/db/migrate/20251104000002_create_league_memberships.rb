@@ -7,6 +7,6 @@ class CreateLeagueMemberships < ActiveRecord::Migration[8.0]
       t.timestamps
     end
 
-    add_index :league_memberships, [:league_id, :team_id], unique: true
+    add_index :league_memberships, [ :league_id, :team_id ], unique: true
   end
 end

@@ -4,7 +4,7 @@ import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
 import { createRouter, createMemoryHistory } from 'vue-router'
-import axios from 'axios'
+import axios, { type AxiosRequestConfig } from 'axios'
 import PlayerNameLink from '../PlayerNameLink.vue'
 
 vi.mock('axios')
@@ -98,15 +98,13 @@ describe('PlayerNameLink の二刀流契約（2 枚表示）', () => {
   const setCard = (id: number, setId: number, type: 'pitcher' | 'batter', over = {}) =>
     card(id, { card_set_id: setId, card_type: type, ...over })
 
-  function mockApi(opts: {
-    pitchers: unknown[]
-    batters: unknown[]
-    anchor?: unknown
-  }) {
-    vi.mocked(axios.get).mockImplementation(async (url: string, config?: any) => {
+  function mockApi(opts: { pitchers: unknown[]; batters: unknown[]; anchor?: unknown }) {
+    vi.mocked(axios.get).mockImplementation(async (url: string, config?: AxiosRequestConfig) => {
       if (url.startsWith('/player_cards/')) return { data: opts.anchor }
       return {
-        data: { player_cards: config?.params?.card_type === 'pitcher' ? opts.pitchers : opts.batters },
+        data: {
+          player_cards: config?.params?.card_type === 'pitcher' ? opts.pitchers : opts.batters,
+        },
       }
     })
   }
@@ -146,7 +144,10 @@ describe('PlayerNameLink の二刀流契約（2 枚表示）', () => {
     })
     await wrapper.find('.player-name-link').trigger('mouseenter')
     await flushPromises()
-    const vm = wrapper.vm as unknown as { resolvedImageUrl: string | null; bothCardsData: unknown[] }
+    const vm = wrapper.vm as unknown as {
+      resolvedImageUrl: string | null
+      bothCardsData: unknown[]
+    }
     expect(vm.resolvedImageUrl).toBe('https://example.test/5.png')
     expect(vm.bothCardsData).toHaveLength(0)
   })
@@ -154,7 +155,10 @@ describe('PlayerNameLink の二刀流契約（2 枚表示）', () => {
   it('在籍のカードを自分の側に使い、反対側は同じセットのカードを選ぶ（別の版・別セットを出さない）', async () => {
     mockApi({
       pitchers: [setCard(1, 10, 'pitcher'), setCard(3, 20, 'pitcher')],
-      batters: [setCard(4, 20, 'batter'), setCard(2, 10, 'batter', { version_label: 'エイプリル' })],
+      batters: [
+        setCard(4, 20, 'batter'),
+        setCard(2, 10, 'batter', { version_label: 'エイプリル' }),
+      ],
       anchor: setCard(3, 20, 'pitcher', { card_set: { id: 20 } }),
     })
     const r = await hoverBoth({ costType: 'two_way_cost', playerCardId: 3 })

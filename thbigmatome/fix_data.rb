@@ -1,4 +1,4 @@
-["丁礼田　舞", "爾子田　里乃"].each do |name|
+[ "丁礼田　舞", "爾子田　里乃" ].each do |name|
   player = Player.find_by(name: name)
   if player
     cp = player.cost_players.find_by(cost_id: 1)

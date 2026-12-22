@@ -9,7 +9,7 @@ class SetupManyToManyForPlayerBattingSkills < ActiveRecord::Migration[8.0]
     end
 
     # Add a unique index to prevent a player from having the same skill twice
-    add_index :player_batting_skills, [:player_id, :batting_skill_id], unique: true
+    add_index :player_batting_skills, [ :player_id, :batting_skill_id ], unique: true
 
     # Remove the old foreign key column from the players table
     remove_reference :players, :batting_skill, foreign_key: true, index: true

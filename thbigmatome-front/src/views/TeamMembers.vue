@@ -445,6 +445,8 @@ interface CardSetOption {
 interface TeamPlayer extends Player {
   selected_cost_type: CostType
   current_cost: number
+  // サーバーがその行を数えたコスト表の版。シーズンの無いチームは行ごと（作成日）に違う。無ければ画面の版
+  cost_list_id?: number | null
   excluded_from_team_total: boolean
   display_name?: string | null
   player_type_ids: number[]
@@ -494,6 +496,10 @@ const playerCardTotal = ref(0)
 const noRegistrableCard = computed(
   () => playerCardTotal.value > 0 && availablePlayerCards.value.length === 0,
 )
+
+// 行を数えるコスト表の版。行に cost_list_id があればそれ、無ければ画面の版（これから足す選手を数える版）
+const rowCostListId = (p: { cost_list_id?: number | null }): number | null =>
+  p.cost_list_id ?? selectedCostListId.value
 
 // バリエーション対応コスト検索: variant-specific → base の順にフォールバック
 const findCostPlayer = (
@@ -625,7 +631,7 @@ const totalTeamCost = computed(() => {
   return includedTeamPlayers.value.reduce((sum, p) => {
     const costPlayerForSelectedList = findCostPlayer(
       p.cost_players,
-      selectedCostListId.value,
+      rowCostListId(p),
       p.player_card_id,
     )
     const costValue = costPlayerForSelectedList
@@ -796,7 +802,7 @@ const fetchTeamPlayers = async () => {
 
       const costPlayerForSelectedList = findCostPlayer(
         player.cost_players,
-        selectedCostListId.value,
+        rowCostListId(player),
         player.player_card_id,
       )
 
@@ -909,7 +915,7 @@ const getAvailableCostTypes = (player: Player) => {
   const playerCardId = (player as TeamPlayer).player_card_id
   const costPlayerForSelectedList = findCostPlayer(
     player.cost_players,
-    selectedCostListId.value,
+    rowCostListId(player as TeamPlayer),
     playerCardId,
   )
 
@@ -950,7 +956,7 @@ const getAvailableCostTypes = (player: Player) => {
 const updatePlayerCost = (player: TeamPlayer) => {
   const costPlayerForSelectedList = findCostPlayer(
     player.cost_players,
-    selectedCostListId.value,
+    rowCostListId(player),
     player.player_card_id,
   )
   const costValue = costPlayerForSelectedList
@@ -1137,32 +1143,44 @@ const goBack = () => {
   router.back()
 }
 
+// 版は時点（試合日）で決まる。時点が動いたらサーバーから版を取り直し、版の id が変わった時だけ selectedCost を替える
+// （watch(selectedCost) が選手を読み直す）。同じ版なら選手の一覧だけを読み直す
 watch(
   () => [props.asOfDate, props.phase],
-  () => {
+  async () => {
+    try {
+      const next = await fetchCostList()
+      if ((next?.id ?? null) !== selectedCostListId.value) {
+        selectedCost.value = next
+        return
+      }
+    } catch (error) {
+      console.error('Failed to fetch cost list:', error)
+    }
     void fetchTeamPlayers()
   },
 )
 
-// シーズンの現在日とコスト表を読んで、コスト表を自動選択する（選択UIなし: 現在日時に対応するコスト表 or 最初の1件）。
+// サーバーが時点で決めた版を読む（試合日があれば試合日、無ければシーズンの現在日・作成日。実際の今日では選ばない）
+const fetchCostList = async (): Promise<CostList | null> => {
+  const response = await axios.get<{ cost_list: CostList | null }>(
+    `/teams/${teamId.value}/cost_list`,
+    { params: dateParams.value.target_date ? { target_date: dateParams.value.target_date } : {} },
+  )
+  return response.data?.cost_list ?? null
+}
+
+// シーズンの現在日と、その時点のコスト表（サーバーが決める）を読んで、コスト表を自動選択する（選択UIなし）。
 // 選手の取得は selectedCost の watch が続ける
 const loadInitial = async () => {
   loading.value = true
   loadFailed.value = false
   await fetchSeasonCurrentDate()
   try {
-    const response = await axios.get<CostList[]>('/costs')
-    const costLists = response.data
-    const now = new Date()
-    const currentCost = costLists.find((cost) => {
-      const startDate = new Date(cost.start_date || '')
-      const endDate = new Date(cost.end_date || '')
-      return startDate <= now && (endDate >= now || !cost.end_date)
-    })
-    selectedCost.value = currentCost ?? costLists[0] ?? null
+    selectedCost.value = await fetchCostList()
   } catch (error) {
     loadFailed.value = true
-    console.error('Failed to fetch cost lists:', error)
+    console.error('Failed to fetch cost list:', error)
   }
   // コスト表が決まらなければ watch(selectedCost) は走らない。読み込み中の表示はここで閉じる
   if (!selectedCost.value) loading.value = false

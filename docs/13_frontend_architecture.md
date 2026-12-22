@@ -948,8 +948,7 @@ Project References構成で、アプリケーションコードとNode.js（ビ�
 | `vitest-tests` | フロントエンド（thbigmatome-front） | ubuntu-latest + Node.js 22 | Vitest |
 
 **必要なGitHub Secrets:**
-- `POSTGRES_PASSWORD`: CIテスト用PostgreSQLパスワード
-- `RAILS_MASTER_KEY`: Rails credentials用マスターキー
+- なし（Dependabot の PR には Secrets が渡らないため、CI は Secrets を使わない。DB は使い捨ての仮パスワード）
 
 ---
 

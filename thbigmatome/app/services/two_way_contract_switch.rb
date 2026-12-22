@@ -35,8 +35,8 @@ class TwoWayContractSwitch
 
   # 何をどう替えるか（読むだけ）。Row の配列。status は "switch"（書く）か "skip"（理由つき）
   def plan
-    cost_list = Cost.current_cost
-    teams.flat_map { |team| plan_team(team, cost_list) }
+    cost_versions = CostVersionResolver.new
+    teams.flat_map { |team| plan_team(team, cost_versions) }
   end
 
   # plan を実際に書く。dry_run なら巻き戻す。status は applied / dry_run_ok / rejected / invalid / skip / not_applied
@@ -123,9 +123,11 @@ class TwoWayContractSwitch
     RosterState.new(team, memberships: memberships)
   end
 
-  def plan_team(team, cost_list)
+  # コスト表は、そのチームの切り替えの日付の日程の行のルールの年の版で数える（cmd_3000 C-04）
+  def plan_team(team, cost_versions)
     season = team.season
     date = @date || season.current_date
+    cost_list = cost_versions.for_membership(team: team, created_at: nil, date: date)
     phase = SeasonRoster::DEFAULT_PHASE
     state = load_state(team)
     entries = state.at(date, phase)

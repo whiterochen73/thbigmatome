@@ -27,12 +27,11 @@ class RosterWriter
   # 保存の対象外にする squad の値
   SQUADS = %w[first second].freeze
 
-  def initialize(team:, user:, commissioner:, cost_list: Cost.current_cost)
+  def initialize(team:, user:, commissioner:)
     @team = team
     @season = team.season
     @user = user
     @commissioner = commissioner
-    @cost_list = cost_list
   end
 
   # roster_updates: [{ team_membership_id:, squad: }]（params でも Hash でもよい）。戻り値は Result
@@ -67,7 +66,7 @@ class RosterWriter
       end
 
       after = load_state
-      checker = RosterConstraintChecker.new(team: @team, season: @season, cost_list: @cost_list)
+      checker = RosterConstraintChecker.new(team: @team, season: @season)
       apply_target_point_check!(checker, after, date, phase, warnings)
       apply_later_point_check!(checker, before, after, [ date, phase ], warnings, after_target_only: true)
       after.rebuild_cache!
@@ -93,7 +92,7 @@ class RosterWriter
       entry.destroy!
 
       after = load_state
-      checker = RosterConstraintChecker.new(team: @team, season: @season, cost_list: @cost_list)
+      checker = RosterConstraintChecker.new(team: @team, season: @season)
       apply_later_point_check!(checker, before, after, from_point, warnings, after_target_only: false)
       after.rebuild_cache!
     end

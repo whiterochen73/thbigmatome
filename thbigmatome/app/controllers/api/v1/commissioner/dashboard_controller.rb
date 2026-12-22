@@ -46,8 +46,7 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
   end
 
   def costs
-    current_cost = Cost.current_cost
-    return render json: [] unless current_cost
+    return render json: [] unless Cost.exists?
 
     teams = Team.where(is_active: true).includes(:season)
 
@@ -56,11 +55,11 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
       first_squad = first_squad_memberships(team)
 
       total = memberships.reject(&:excluded_from_team_total).sum do |tm|
-        tm.selected_cost_value(current_cost)
+        tm.selected_cost_value(cost_list_for(team, tm))
       end
 
       first_cost = first_squad.sum do |tm|
-        tm.selected_cost_value(current_cost)
+        tm.selected_cost_value(cost_list_for(team, tm))
       end
 
       first_limit = Team.first_squad_cost_limit_for_count(first_squad.count)
@@ -122,15 +121,13 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
   end
 
   def roster_status
-    current_cost = Cost.current_cost
-
     teams = Team.where(is_active: true).includes(:season).order(:name)
 
     team_id = params[:team_id]
     teams = teams.where(id: team_id) if team_id.present?
 
     if params[:format] == "csv"
-      csv_data = build_roster_csv(teams, current_cost)
+      csv_data = build_roster_csv(teams)
       filename = if team_id.present?
         team = teams.first
         short = team&.name&.gsub(/\s+/, "_") || "team"
@@ -140,7 +137,7 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
       end
       send_data csv_data, filename: filename, type: "text/csv; charset=utf-8", disposition: "attachment"
     else
-      result = teams.map { |team| build_roster_summary(team, current_cost) }
+      result = teams.map { |team| build_roster_summary(team) }
       render json: result
     end
   end
@@ -172,7 +169,7 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
     member_views(team).select { |tm| entries.fetch(tm.id).squad == "first" }
   end
 
-  def build_roster_summary(team, current_cost)
+  def build_roster_summary(team)
     season = team.season
     memberships = member_views(team)
     first_squad = first_squad_memberships(team)
@@ -182,11 +179,8 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
     outside_world = first_squad.select { |tm| team.outside_world_membership?(tm) }
     outside_world_count = outside_world.size
 
-    first_cost = 0
-    if current_cost
-      first_cost = first_squad.sum do |tm|
-        tm.selected_cost_value(current_cost)
-      end
+    first_cost = first_squad.sum do |tm|
+      tm.selected_cost_value(cost_list_for(team, tm))
     end
 
     first_cost_limit = Team.first_squad_cost_limit_for_count(first_squad.count)
@@ -216,13 +210,28 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
     }
   end
 
+  # コスト表の版（cmd_3000 C-06・C-07）。シーズンのあるチームは現在日の日程の行のルールの年の版（チームごとに 1 回）、シーズンの無いチームは
+  # 所属の行の作成日（日本時間）の版。view（RosterState#view）は created_at を持たないので、DB の行（member_rows）の created_at を使う。
+  # 版が 1 つも無ければ nil（コストは 0 として数える）
+  def cost_list_for(team, view)
+    @cost_versions ||= CostVersionResolver.new
+    if team.season
+      @team_cost_lists ||= {}
+      return @team_cost_lists[team.id] ||= @cost_versions.for_rules_year(rule_set_of(team).year)
+    end
+
+    @member_created_at ||= {}
+    created_at = (@member_created_at[team.id] ||= member_rows(team).to_h { |row| [ row.id, row.created_at ] })[view.id]
+    @cost_versions.for_created_at(created_at)
+  end
+
   # 現在日（今の範囲の最後の日）。日程から導くので、ループの中で何度も呼ばないよう、シーズンごとに 1 回だけ求める
   def current_date_of(season)
     @current_dates ||= {}
     @current_dates[season.id] ||= season.current_date
   end
 
-  def build_roster_csv(teams, current_cost)
+  def build_roster_csv(teams)
     bom = "\uFEFF"
     headers = %w[チーム名 チーム種別 ゲーム内日付 背番号 選手名 軍 ポジション 投打 シリーズ 外の世界枠 コスト種別 コスト 離脱種別 クールダウン終了日]
 
@@ -244,7 +253,7 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
           card = tm.player_card
           position = tm.roster_position
 
-          cost_value = current_cost ? tm.selected_cost_value(current_cost) : 0
+          cost_value = tm.selected_cost_value(cost_list_for(team, tm))
 
           absence_type = nil
           cooldown_until = nil

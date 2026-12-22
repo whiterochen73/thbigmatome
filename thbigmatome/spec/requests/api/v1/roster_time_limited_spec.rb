@@ -81,7 +81,7 @@ RSpec.describe "時限選手の 1軍登録", type: :request do
   describe "RosterConstraintChecker（直接）" do
     it "期間の終わりを過ぎても 1軍にいる状態を、終わりの翌日の時点で拾う" do
       tm = member("~9/24", squad: "first", since: Date.new(2026, 9, 1))
-      checker = RosterConstraintChecker.new(team: team, season: season, cost_list: cost)
+      checker = RosterConstraintChecker.new(team: team, season: season)
       state = RosterState.new(team)
       kinds = ->(d) { checker.point_violations(state, Date.parse(d), "pre_game").map(&:kind) }
       expect(kinds.call("2026-09-24")).not_to include("time_limited_player")

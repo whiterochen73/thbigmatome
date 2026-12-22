@@ -14,11 +14,12 @@
 #                        （Player#contract_selectable_at?。契約の切り替えの設計 §6.4.1）。1軍に限らず在籍中の全員が対象。
 #                        差分（new_violations）だけで使い、書いた時点そのものの絶対の検査（point_violations）には入れない（残った契約が、ほかの
 #                        選手の昇降格・登録まで止めないため）。画面の要確認の印は current_contract_violations で出す
-#   team_total_cost      チーム全体（コスト除外の選手を除く、在籍中の全員）の合計コストが 200 以下。team_total_cost_list を渡した時だけ検査する
+#   team_total_cost      チーム全体（コスト除外の選手を除く、在籍中の全員）の合計コストが 200 以下。check_team_total: true の時だけ検査する
 #                        （チーム編成の保存。昇降格の保存では見ない）
 #
 # 契約・カードは、時点ごとの変更記録（team_membership_changes。cmd_1784 段2）から導いた値で数える。記録が無い行（移行前）は行の今の値。
-# コスト表は過去の値を復元できないので、どの時点も「今のコスト表」で数える（設計書 §5.2・§8）。
+# コスト表は、検査する時点（日付）ごとに、その日付の日程の行のルールの年の版で数える（CostVersionResolver。cmd_3000
+# context/thbig-dugout-cost-version-impl-design.md §3.1）。日程の行が無い日付は legacy の版。
 class RosterConstraintChecker
   FIRST_SQUAD_MAX = 29
   # 後の時点で見つかっても保存を止めず警告にする種類（期間の終わりは先の日付で、終わる前に抹消すれば解消するため。選べない契約は、後の時点が
@@ -41,19 +42,20 @@ class RosterConstraintChecker
 
   TEAM_TOTAL_MAX_COST = Team::TEAM_TOTAL_MAX_COST
 
-  # cost_list: 検査に使うコスト表（Cost.current_cost）
-  # team_total_cost_list: 渡すとチーム全体の合計コスト（上限 200）も検査する。Cost でもその id でもよい
-  def initialize(team:, season:, cost_list:, team_total_cost_list: nil)
+  # cost_versions: 日付の版を引く道具（検査 1 回につき 1 つ。省くと作る）
+  # check_team_total: 真ならチーム全体の合計コスト（上限 200）も検査する
+  def initialize(team:, season:, cost_versions: CostVersionResolver.new, check_team_total: false)
     @team = team
     @season = season
-    @cost_list = cost_list
-    @team_total_cost_list = team_total_cost_list
+    @cost_versions = cost_versions
+    @check_team_total = check_team_total
     @schedule_dates = season.season_schedules.pluck(:date, :date_type)
     @season_start = @schedule_dates.map(&:first).min
     @game_days = @schedule_dates.select { |_, type| SeasonSchedule::GAME_DATE_TYPES.include?(type) }.map(&:first).to_set
     @info = {}
     @rule_years = season.season_schedules.pluck(:date, :rules_year).to_h
     @selectable = {}
+    @cost_on = {}
   end
 
   # date の日程の行のルール。行が無い日付は legacy
@@ -61,12 +63,17 @@ class RosterConstraintChecker
     RuleSet.for_year(@rule_years[date])
   end
 
+  # date のコスト表の版。日程の行の rules_year から引く（行が無い日付は legacy）。日付ごとに覚える（実際の日付は見ない。CV-INV03）
+  def cost_on(date)
+    @cost_on.fetch(date) { @cost_on[date] = @cost_versions.for_rules_year(@rule_years[date]) }
+  end
+
   # state の (date, phase) 時点の人数・コスト・外の世界枠の違反
   def point_violations(state, date, phase)
     first = state.first_views(date, phase)
     count = first.size
     violations = []
-    violations.concat(team_total_violations(state, date, phase)) if @team_total_cost_list
+    violations.concat(team_total_violations(state, date, phase)) if @check_team_total
 
     if @game_days.include?(date) && phase == "pre_game" && count < minimum_players && date != @season_start
       violations << violation(date, phase, "first_squad_min", "試合日には1軍に最低#{minimum_players}人を登録する必要があります。", minimum_players - count)
@@ -76,20 +83,20 @@ class RosterConstraintChecker
       violations << violation(date, phase, "first_squad_max", "1軍に登録できる選手の最大数（#{FIRST_SQUAD_MAX}人）を超えています。", count - FIRST_SQUAD_MAX)
     end
 
-    total_cost = first.sum { |tm| info_for(tm)[:cost] }
+    total_cost = first.sum { |tm| info_for(tm, date)[:cost] }
     max_cost = Team.first_squad_cost_limit_for_count(count)
     if max_cost && total_cost > max_cost
       violations << violation(date, phase, "first_squad_cost", "1軍に登録されている選手の合計コストが上限（#{max_cost}）を超えています。", total_cost - max_cost)
     end
 
-    outside = first.select { |tm| info_for(tm)[:outside_world] }
+    outside = first.select { |tm| info_for(tm, date)[:outside_world] }
     if outside.size > Team::OUTSIDE_WORLD_LIMIT
       violations << violation(date, phase, "outside_world_limit",
         I18n.t("activerecord.errors.models.team.outside_world.limit_exceeded", count: outside.size, limit: Team::OUTSIDE_WORLD_LIMIT),
         outside.size - Team::OUTSIDE_WORLD_LIMIT)
     end
     # 4 人以上の時は投手・野手の両方が要る（Team#validate_outside_world_balance と同じ。5 人以上なら limit と両方が出る）
-    if outside.size >= Team::OUTSIDE_WORLD_LIMIT && !Team.outside_world_balance_ok?(outside.map { |tm| info_for(tm)[:kind] })
+    if outside.size >= Team::OUTSIDE_WORLD_LIMIT && !Team.outside_world_balance_ok?(outside.map { |tm| info_for(tm, date)[:kind] })
       violations << violation(date, phase, "outside_world_balance", I18n.t("activerecord.errors.models.team.outside_world.balance_required"), 1)
     end
 
@@ -129,14 +136,15 @@ class RosterConstraintChecker
     [ blocking, deferred.group_by(&:player_id).values.map(&:first) ]
   end
 
-  # チーム全体の合計コストの超過（時点つき）。team_total_cost_list が無ければ空
+  # チーム全体の合計コストの超過（時点つき）。check_team_total でなければ空
   def team_total_violations(state, date, phase)
-    return [] unless @team_total_cost_list
+    return [] unless @check_team_total
 
     entries = state.at(date, phase)
+    cost_list = cost_on(date)
     total = state.on_team_memberships(date, phase).sum do |tm|
       entry = entries.fetch(tm.id)
-      entry.excluded_from_team_total ? 0 : state.view(tm, entry).selected_cost_value(@team_total_cost_list)
+      entry.excluded_from_team_total ? 0 : state.view(tm, entry).selected_cost_value(cost_list)
     end
     return [] unless total > TEAM_TOTAL_MAX_COST
 
@@ -220,10 +228,11 @@ class RosterConstraintChecker
     end
   end
 
-  # tm: 時点の契約・カード・オープナーの加算を反映した TeamMembership（RosterState#first_views）。同じ契約・カード・加算の行は結果を使い回す
-  def info_for(tm)
-    @info[[ tm.id, tm.selected_cost_type, tm.player_card_id, tm.cost_surcharge.to_i ]] ||= {
-      cost: tm.selected_cost_value(@cost_list),
+  # tm: 時点の契約・カード・オープナーの加算を反映した TeamMembership（RosterState#first_views）。同じ契約・カード・加算・コスト表の版の行は結果を使い回す
+  def info_for(tm, date)
+    cost_list = cost_on(date)
+    @info[[ tm.id, tm.selected_cost_type, tm.player_card_id, tm.cost_surcharge.to_i, cost_list&.id ]] ||= {
+      cost: tm.selected_cost_value(cost_list),
       outside_world: team.outside_world_membership?(tm),
       kind: tm.pitcher_fielder_kind
     }

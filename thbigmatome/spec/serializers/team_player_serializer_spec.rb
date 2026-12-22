@@ -10,7 +10,7 @@ RSpec.describe TeamPlayerSerializer, type: :serializer do
   let!(:variant_card) { create(:player_card, player: player, card_set: pm_card_set, card_type: "batter", is_pitcher: false, variant: "湘南") }
 
   subject(:serialized) do
-    serializer = described_class.new(player, team: team, cost_list_id: cost.id)
+    serializer = described_class.new(player, team: team, cost_lists: { player.id => cost })
     JSON.parse(serializer.to_json)
   end
 
@@ -32,6 +32,6 @@ RSpec.describe TeamPlayerSerializer, type: :serializer do
   it "includes version_label in player_card_info（variant が無ければ帯の team_label）" do
     expect(serialized["player_card_info"]).to include("version_label" => "湘南")
     variant_card.update!(variant: nil, team_label: "永山")
-    expect(JSON.parse(described_class.new(player, team: team, cost_list_id: cost.id).to_json)["player_card_info"]).to include("version_label" => "永山")
+    expect(JSON.parse(described_class.new(player, team: team, cost_lists: { player.id => cost }).to_json)["player_card_info"]).to include("version_label" => "永山")
   end
 end

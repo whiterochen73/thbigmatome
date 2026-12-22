@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -205,9 +205,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
     t.datetime "created_at", null: false
     t.date "end_date"
     t.string "name"
+    t.integer "rules_year"
     t.date "start_date"
     t.datetime "updated_at", null: false
     t.index [ "end_date" ], name: "index_costs_on_active", unique: true, where: "(end_date IS NULL)"
+    t.index [ "rules_year" ], name: "index_costs_on_rules_year", unique: true, where: "(rules_year IS NOT NULL)"
   end
 
   create_table "game_events", force: :cascade do |t|

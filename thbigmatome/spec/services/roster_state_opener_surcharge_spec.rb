@@ -161,7 +161,7 @@ RSpec.describe RosterState, "オープナーの +1（Y27-S4）" do
 
   describe "RosterConstraintChecker（Y27-INV11）" do
     # 1 軍の合計をちょうど 120 に（人数別の上限に合わせる）
-    let(:checker) { RosterConstraintChecker.new(team: team, season: season, cost_list: cost) }
+    let(:checker) { RosterConstraintChecker.new(team: team, season: season) }
     let(:limit) { Team.first_squad_cost_limit_for_count(count) }
     let(:count) { 28 } # 28 人以上は上限 120 で一定（29 人目を足しても上限が上がらない）
     let!(:fillers) do

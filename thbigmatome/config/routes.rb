@@ -26,6 +26,7 @@ Rails.application.routes.draw do
         resources :roster_entries, only: [ :destroy ]
         resource :key_player, only: [ :create ], controller: "team_key_players"
         resources :team_players, only: [ :index, :create ]
+        resource :cost_list, only: [ :show ], controller: "team_cost_lists"
         resources :team_memberships, only: [ :index ]
         resources :team_membership_changes, only: [ :index, :destroy ]
         resources :lineup_templates, only: [ :index, :show, :create, :update, :destroy ]

@@ -200,9 +200,11 @@ function setupDefaultMocks(
         ],
       })
     }
-    if (url === '/costs') {
+    if (url.endsWith('/cost_list')) {
       return Promise.resolve({
-        data: [{ id: 100, name: 'コスト表1', start_date: '2020-01-01', end_date: null }],
+        data: {
+          cost_list: { id: 100, name: 'コスト表1', start_date: '2020-01-01', end_date: null },
+        },
       })
     }
     return Promise.resolve({ data: {} })
@@ -402,7 +404,7 @@ describe('TeamMembers.vue', () => {
       const base = vi.mocked(axios.get).getMockImplementation()!
       let failOnce = true
       vi.mocked(axios.get).mockImplementation((url: string, config?: unknown) => {
-        if (failOnce && url === '/costs') {
+        if (failOnce && url.endsWith('/cost_list')) {
           failOnce = false
           return Promise.reject(new Error('boom'))
         }
@@ -440,7 +442,7 @@ describe('TeamMembers.vue', () => {
       makeTeamPlayer({ id: 1, name: '選手A', number: '1' }),
       makeTeamPlayer({ id: 2, name: '選手B', number: '2' }),
     ]
-    // コスト表はonMounted内で自動選択される（/costsエンドポイント経由）
+    // コスト表はonMounted内で自動選択される（/teams/:id/cost_list エンドポイント経由）
     setupDefaultMocks(players)
     const router = createTestRouter()
     router.push('/teams/1/members')
@@ -496,7 +498,7 @@ describe('TeamMembers.vue', () => {
         ],
       }),
     ]
-    // コスト表はonMounted内で自動選択される（/costsエンドポイント経由）
+    // コスト表はonMounted内で自動選択される（/teams/:id/cost_list エンドポイント経由）
     setupDefaultMocks(players)
     const router = createTestRouter()
     router.push('/teams/1/members')
@@ -555,7 +557,7 @@ describe('TeamMembers.vue', () => {
 
   it('excluded_from_team_totalチェックボックスが存在する', async () => {
     const players = [makeTeamPlayer({ id: 1, name: '選手A' })]
-    // コスト表はonMounted内で自動選択される（/costsエンドポイント経由）
+    // コスト表はonMounted内で自動選択される（/teams/:id/cost_list エンドポイント経由）
     setupDefaultMocks(players)
     const router = createTestRouter()
     router.push('/teams/1/members')
@@ -687,9 +689,11 @@ describe('TeamMembers.vue', () => {
         return Promise.resolve({ data: [] })
       if (url === '/team_registration_players') return Promise.resolve({ data: [] })
       if (url === '/player-types') return Promise.resolve({ data: [] })
-      if (url === '/costs')
+      if (url.endsWith('/cost_list'))
         return Promise.resolve({
-          data: [{ id: 100, name: 'コスト表1', start_date: '2020-01-01', end_date: null }],
+          data: {
+            cost_list: { id: 100, name: 'コスト表1', start_date: '2020-01-01', end_date: null },
+          },
         })
       return Promise.resolve({ data: {} })
     })
@@ -843,9 +847,11 @@ describe('TeamMembers.vue', () => {
         return Promise.resolve({ data: [] })
       if (url === '/team_registration_players') return Promise.resolve({ data: [player] })
       if (url === '/player-types') return Promise.resolve({ data: [] })
-      if (url === '/costs')
+      if (url.endsWith('/cost_list'))
         return Promise.resolve({
-          data: [{ id: 100, name: 'コスト表1', start_date: '2020-01-01', end_date: null }],
+          data: {
+            cost_list: { id: 100, name: 'コスト表1', start_date: '2020-01-01', end_date: null },
+          },
         })
       return Promise.resolve({ data: {} })
     })
@@ -917,9 +923,11 @@ describe('TeamMembers.vue', () => {
           return Promise.resolve({ data: [] })
         if (url === '/team_registration_players') return Promise.resolve({ data: [player] })
         if (url === '/player-types') return Promise.resolve({ data: [] })
-        if (url === '/costs')
+        if (url.endsWith('/cost_list'))
           return Promise.resolve({
-            data: [{ id: 100, name: 'コスト表1', start_date: '2020-01-01', end_date: null }],
+            data: {
+              cost_list: { id: 100, name: 'コスト表1', start_date: '2020-01-01', end_date: null },
+            },
           })
         return Promise.resolve({ data: {} })
       })

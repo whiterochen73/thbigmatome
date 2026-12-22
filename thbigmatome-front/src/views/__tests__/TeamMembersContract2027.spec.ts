@@ -69,9 +69,11 @@ async function mountWith(player: Record<string, unknown>) {
       })
     if (url === '/team_registration_players') return Promise.resolve({ data: [] })
     if (url === '/player-types') return Promise.resolve({ data: [] })
-    if (url === '/costs')
+    if (url.endsWith('/cost_list'))
       return Promise.resolve({
-        data: [{ id: 100, name: 'コスト表1', start_date: '2020-01-01', end_date: null }],
+        data: {
+          cost_list: { id: 100, name: 'コスト表1', start_date: '2020-01-01', end_date: null },
+        },
       })
     return Promise.resolve({ data: {} })
   })

@@ -60,7 +60,7 @@ class PmCardSwap
 
   # 何を何に替えるか（読むだけ）。Row の配列。status は "swap"（付け替える）か "skip"（理由つき）
   def plan
-    cost_list = Cost.current_cost
+    cost_versions = CostVersionResolver.new
     from_ids = card_set_ids(@from_sets, current: false)
     to_ids = card_set_ids(@to_sets, current: true)
     source_cards = @replacements ? PlayerCard.where(card_seq: @replacements.keys) : PlayerCard.where(card_set_id: from_ids)
@@ -69,7 +69,8 @@ class PmCardSwap
     memberships = memberships.where(team_id: @team_ids) if @team_ids
     memberships = memberships.where(id: @membership_ids) if @membership_ids
 
-    memberships.order(:team_id, :id).map { |tm| plan_row(tm, to_ids, cost_list) }
+    @current_dates = {}
+    memberships.order(:team_id, :id).map { |tm| plan_row(tm, to_ids, cost_versions) }
   end
 
   # plan を実際に書く。dry_run なら巻き戻す。Row の配列（status が applied / rejected / skip）を返す
@@ -157,7 +158,16 @@ class PmCardSwap
     CardSet.where(is_current: current).where("set_type LIKE ?", "pm%").pluck(:id)
   end
 
-  def plan_row(tm, to_ids, cost_list)
+  # コスト表の版（cmd_3000 C-05）: シーズンありは基準日（DATE。省略はチームの現在日）の日程の行の版、シーズンなしは行（DB の行）の作成日の版。
+  # 付け替えは同じ行のカードだけを替えるので、前後のコストは同じ版で数える
+  def cost_list_for(tm, cost_versions)
+    season = tm.team.season
+    date = season && (@date || ((@current_dates ||= {})[tm.team_id] ||= season.current_date))
+    cost_versions.for_membership(team: tm.team, created_at: tm.created_at, date: date)
+  end
+
+  def plan_row(tm, to_ids, cost_versions)
+    cost_list = cost_list_for(tm, cost_versions)
     from = tm.player_card
     row = Row.new(
       team_id: tm.team_id, team_name: tm.team.name, membership_id: tm.id, squad: tm.squad,

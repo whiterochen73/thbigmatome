@@ -67,7 +67,7 @@ RSpec.describe NoGameDateNormalizer, :pitcher_fatigue do
       cost = create(:cost, end_date: nil)
       # 検査は season の日程を new 時に読むので、毎回作り直す
       min_dates = lambda do
-        RosterConstraintChecker.new(team: team, season: Season.find(season.id), cost_list: cost)
+        RosterConstraintChecker.new(team: team, season: Season.find(season.id))
                                .violations_from(RosterState.new(team), [ d(1), "pre_game" ]).select { |v| v.kind == "first_squad_min" }.map(&:date)
       end
       expect(min_dates.call).to eq([ d(4) ]) # 移行前: 種別 no_game の日は試合日でない。交流戦の 5/4 だけ

@@ -9,7 +9,7 @@
 #   - 放出する選手が 1軍なら、同じ時点に 2軍への降格を昇降格の変更記録に足す（放出 = 降格 + 在籍を外す。再登録で 1軍のまま戻らない）。
 #   - 記録を足したあと、その時点以降の各時点・各試合日を検査し直す。コミッショナー以外は、この保存で新たに生じた（悪化した）違反があれば
 #     保存を止めて違反した日付を返す。コミッショナーは警告つきで保存できる（いまの扱いと同じ）。チーム全体の合計コスト（200）は、
-#     コスト表（cost_list_id）が渡された時に、書いた時点そのものを絶対の基準で検査する（いまの保存と同じ）。
+#     check_team_total: true の時に、書いた時点そのものを絶対の基準で検査する（いまの保存と同じ。コスト表は時点の版で数える）。
 #   - 保存のたびに team_memberships の写し（在籍・契約・squad）を作り直す。
 #
 # 記録がまったく無い行（移行前の行）に初めて書く時は、先にその行の今の値で初期の join 記録を足す（rake の初期記録と同じ日付の決め方）。
@@ -26,13 +26,12 @@ class TeamMembershipWriter
 
   Result = Struct.new(:warnings, :changes, keyword_init: true)
 
-  def initialize(team:, user:, commissioner:, cost_list_id: nil, cost_list: Cost.current_cost)
+  def initialize(team:, user:, commissioner:, check_team_total: false)
     @team = team
     @season = team.season or raise ArgumentError, "season required"
     @user = user
     @commissioner = commissioner
-    @cost_list_id = cost_list_id
-    @cost_list = cost_list
+    @check_team_total = check_team_total
   end
 
   # players: [{ player_id:, selected_cost_type:, excluded_from_team_total:, display_name:, player_card_id: }]（params でも Hash でもよい）
@@ -282,11 +281,10 @@ class TeamMembershipWriter
 
   # 書いた時点以降を検査し直す。書いた時点のチーム全体の合計コストだけは絶対の基準（いまの保存と同じ）、そのほかは新たに生じた・悪化した違反だけ
   def check!(before, after, date, phase, warnings)
-    total_list = @cost_list_id ? (Cost.find_by(id: @cost_list_id) || @cost_list_id.to_i) : nil
-    checker = RosterConstraintChecker.new(team: @team, season: @season, cost_list: @cost_list, team_total_cost_list: total_list)
+    checker = RosterConstraintChecker.new(team: @team, season: @season, check_team_total: @check_team_total)
 
     found = checker.new_violations(before, after, [ date, phase ])
-    if total_list
+    if @check_team_total
       absolute = checker.team_total_violations(after, date, phase)
       found = absolute + found.reject { |v| absolute.any? { |a| a.key == v.key } }
       # チーム全体の合計コストは、超えたまま続く後の時点ごとに同じ警告を重ねない（最初の時点だけ）
@@ -350,9 +348,9 @@ class TeamMembershipWriter
     membership
   end
 
-  # RC-INV-01: 消した時点以降の、消す前に無かった（悪化した）違反。コスト表は今のものを、チーム合計 200 にも使う（過去のコスト表は復元できない）
+  # RC-INV-01: 消した時点以降の、消す前に無かった（悪化した）違反。コスト表は各時点の版で、チーム合計 200 にも使う
   def check_deletion!(before, after, point, warnings)
-    checker = RosterConstraintChecker.new(team: @team, season: @season, cost_list: @cost_list, team_total_cost_list: @cost_list)
+    checker = RosterConstraintChecker.new(team: @team, season: @season, check_team_total: true)
     found = checker.new_violations(before, after, point)
     found, deferred = RosterConstraintChecker.split_deferred(found, *point)
     deferred.each { |v| warnings << RosterConstraintChecker.dated_message(v) }

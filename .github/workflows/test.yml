@@ -31,8 +31,9 @@ jobs:
         env:
           POSTGRES_DB: thbigmatome_test
           POSTGRES_USER: postgres
-          # NOTE: GitHub Secrets に POSTGRES_PASSWORD を登録してください
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          # CI の中だけで使い捨てる DB の仮パスワード。Dependabot の PR には Actions の Secrets が
+          # 渡らず空になり、DB が起動できないため、Secrets は使わない
+          POSTGRES_PASSWORD: ci-only-password
         ports:
           - 5432:5432
         options: >-
@@ -43,9 +44,7 @@ jobs:
 
     env:
       RAILS_ENV: test
-      DATABASE_URL: postgres://postgres:${{ secrets.POSTGRES_PASSWORD }}@localhost:5432/thbigmatome_test
-      # NOTE: GitHub Secrets に RAILS_MASTER_KEY を登録してください
-      RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+      DATABASE_URL: postgres://postgres:ci-only-password@localhost:5432/thbigmatome_test
 
     defaults:
       run:
@@ -110,16 +109,5 @@ jobs:
       - name: Run Vitest
         run: yarn vitest run
 
-# ============================================================
-# GitHub Secrets 設定ガイド
-# ============================================================
-# リポジトリの Settings > Secrets and variables > Actions で以下を登録してください:
-#
-# 【必須】
-# - POSTGRES_PASSWORD    : CIテスト用PostgreSQLパスワード（任意の文字列でOK）
-# - RAILS_MASTER_KEY     : config/master.key の内容
-#                          （ローカルで cat config/master.key で確認）
-#
-# 【本番デプロイ時に追加が必要な場合】
-# - DATABASE_URL         : 本番DB接続文字列
-# - THBIGMATOME_DATABASE_PASSWORD : 本番DBパスワード
+# このワークフローは GitHub Secrets を使わない。Secrets が要るテストを足すと、
+# Dependabot の PR で落ちるようになる。

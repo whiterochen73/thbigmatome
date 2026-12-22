@@ -1,6 +1,6 @@
 namespace :thbigmatome do
   desc "Export shared player master data for Clubhouse"
-  task :export_players, [:output_dir] => :environment do |_, args|
+  task :export_players, [ :output_dir ] => :environment do |_, args|
     exporter = SharedPlayersExporter.new(args[:output_dir])
     results = exporter.call
 

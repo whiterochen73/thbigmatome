@@ -109,5 +109,70 @@ jobs:
       - name: Run Vitest
         run: yarn vitest run
 
+  # ============================================================
+  # BE: RuboCop (thbigmatome)
+  # ============================================================
+  rubocop:
+    name: RuboCop (BE)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: thbigmatome
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: thbigmatome
+
+      # CI では自動修正しない (-a / -A を付けない)
+      - name: Run RuboCop
+        run: bin/rubocop
+
+  # ============================================================
+  # FE: 型検査・ESLint (thbigmatome-front)
+  # ============================================================
+  typecheck-lint:
+    name: Type check / ESLint (FE)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: thbigmatome-front
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Yarn Berry は corepack 経由。setup-node の cache: 'yarn' が yarn を呼ぶ前に有効化する
+      - name: Enable corepack
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: 'yarn'
+          cache-dependency-path: thbigmatome-front/yarn.lock
+
+      - name: Install dependencies
+        id: install
+        run: yarn install --immutable
+
+      - name: Run type check
+        run: yarn type-check
+
+      # 型検査が落ちても ESLint の結果を見られるようにする。
+      # lint は --fix 付きなので、CI では lint:check を呼ぶ
+      - name: Run ESLint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: yarn lint:check
+
 # このワークフローは GitHub Secrets を使わない。Secrets が要るテストを足すと、
 # Dependabot の PR で落ちるようになる。

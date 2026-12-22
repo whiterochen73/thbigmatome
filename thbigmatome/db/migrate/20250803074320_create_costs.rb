@@ -21,6 +21,6 @@ class CreateCosts < ActiveRecord::Migration[8.0]
       t.timestamps
     end
 
-    add_index :cost_players, [:cost_id, :player_id]
+    add_index :cost_players, [ :cost_id, :player_id ]
   end
 end

@@ -35,14 +35,14 @@ gem "image_processing", "~> 1.2"
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 gem "csv"
 gem "rack-cors"
-gem 'responders'
+gem "responders"
 
-gem 'active_model_serializers'
+gem "active_model_serializers"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
-  gem 'ruby-lsp'
+  gem "ruby-lsp"
 
   # Static analysis for security vulnerabilities [https://brakemanscanner.org/]
   gem "brakeman", require: false
@@ -51,12 +51,12 @@ group :development, :test do
   gem "rubocop-rails-omakase", require: false
 
   # Testing
-  gem 'rspec-rails', '~> 8.0'
-  gem 'factory_bot_rails'
-  gem 'faker'
+  gem "rspec-rails", "~> 8.0"
+  gem "factory_bot_rails"
+  gem "faker"
 end
 
 group :test do
-  gem 'shoulda-matchers', '~> 7.0'
-  gem 'database_cleaner-active_record'
+  gem "shoulda-matchers", "~> 7.0"
+  gem "database_cleaner-active_record"
 end

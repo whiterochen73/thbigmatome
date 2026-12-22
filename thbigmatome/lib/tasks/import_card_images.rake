@@ -28,7 +28,7 @@ namespace :import do
       seq = row["card_seq"].to_i
       src = row["card_source"]
       seq_map[seq] = row
-      base_seqs[src] = [base_seqs.fetch(src, seq), seq].min
+      base_seqs[src] = [ base_seqs.fetch(src, seq), seq ].min
     end
     puts "Loaded #{seq_map.size} rows from CSV"
 
@@ -60,7 +60,7 @@ namespace :import do
 
       pngs = Dir.glob(File.join(trimmed_dir, "p*_c*.png")).sort_by do |f|
         m = File.basename(f).match(/p(\d+)_c(\d+)/)
-        [m[1].to_i, m[2].to_i]
+        [ m[1].to_i, m[2].to_i ]
       end
 
       pngs.each do |path|
@@ -92,7 +92,7 @@ namespace :import do
           next
         end
 
-        File.open(path, 'rb') do |f|
+        File.open(path, "rb") do |f|
           pc.card_image.attach(
             io:           f,
             filename:     File.basename(path),

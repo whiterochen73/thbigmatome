@@ -7,6 +7,6 @@ class SetupManyToManyForPlayerPlayerTypes < ActiveRecord::Migration[8.0]
       t.timestamps
     end
 
-    add_index :player_player_types, [:player_id, :player_type_id], unique: true
+    add_index :player_player_types, [ :player_id, :player_type_id ], unique: true
   end
 end

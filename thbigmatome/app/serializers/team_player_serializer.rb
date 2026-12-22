@@ -1,5 +1,5 @@
 class TeamPlayerSerializer < PlayerSerializer
-  attributes :selected_cost_type, :current_cost, :excluded_from_team_total, :display_name,
+  attributes :selected_cost_type, :current_cost, :cost_list_id, :excluded_from_team_total, :display_name,
              :player_card_id
 
   def rule_set
@@ -16,11 +16,19 @@ class TeamPlayerSerializer < PlayerSerializer
     membership.selected_cost_type
   end
 
-  def current_cost
-    cost_list_id = @instance_options[:cost_list_id]&.to_i
-    return nil unless cost_list_id
+  # 行ごとのコスト表の版（controller が時点で決めて渡す。{ player_id => Cost }）。無ければ nil
+  def cost_list
+    @instance_options[:cost_lists]&.fetch(object.id, nil)
+  end
 
-    membership.selected_cost_value(cost_list_id)
+  def cost_list_id
+    cost_list&.id
+  end
+
+  def current_cost
+    return nil unless cost_list
+
+    membership.selected_cost_value(cost_list)
   end
 
   def excluded_from_team_total

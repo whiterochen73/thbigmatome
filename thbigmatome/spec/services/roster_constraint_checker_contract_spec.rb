@@ -7,7 +7,7 @@ RSpec.describe RosterConstraintChecker, "選べない契約の印" do
   let(:team) { create(:team) }
   let!(:season) { build_season_with_boundary(team) }
   let!(:cost) { create(:cost, start_date: Date.new(2020, 1, 1), end_date: nil) }
-  let(:checker) { described_class.new(team: team, season: season, cost_list: cost) }
+  let(:checker) { described_class.new(team: team, season: season) }
   let(:legacy_day) { ContractSwitchHelper::BOUNDARY - 1 }
   let(:rules27_day) { ContractSwitchHelper::BOUNDARY }
 

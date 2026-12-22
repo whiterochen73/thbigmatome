@@ -55,8 +55,9 @@ class Team < ApplicationRecord
   OUTSIDE_WORLD_LIMIT = 4
 
   # チーム全体コスト（除外選手を除く）が上限（200固定）以下かチェック
-  def validate_team_total_cost(cost_list_id)
-    total_cost = calculate_included_team_cost(cost_list_id)
+  # シーズンの無いチーム用（C-11）。行ごとに作成日（日本時間）の版で数える。版を引く道具は呼び手が渡してもよい
+  def validate_team_total_cost(cost_versions = CostVersionResolver.new)
+    total_cost = calculate_included_team_cost(cost_versions)
     if total_cost > TEAM_TOTAL_MAX_COST
       errors.add(:base, I18n.t("activerecord.errors.models.team.cost_limit.cost_exceeds_limit", cost: total_cost, limit: TEAM_TOTAL_MAX_COST))
       false
@@ -124,10 +125,11 @@ class Team < ApplicationRecord
 
   private
 
-  def calculate_included_team_cost(cost_list_id)
+  # 行の created_at は DB の行のもの（RosterState#view で作り直した行は created_at を持たない。ここは DB の行を読む）
+  def calculate_included_team_cost(cost_versions)
     included_memberships = team_memberships.included_in_team_total.includes(player: :cost_players)
     included_memberships.sum do |tm|
-      tm.selected_cost_value(cost_list_id)
+      tm.selected_cost_value(cost_versions.for_created_at(tm.created_at))
     end
   end
 end

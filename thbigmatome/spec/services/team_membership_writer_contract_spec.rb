@@ -14,7 +14,7 @@ RSpec.describe TeamMembershipWriter, "2027 の契約の検査" do
   end
 
   def write(players, date, commissioner: false)
-    described_class.new(team: team, user: nil, commissioner: commissioner, cost_list_id: nil).update!(players, date: date)
+    described_class.new(team: team, user: nil, commissioner: commissioner, check_team_total: false).update!(players, date: date)
   end
 
   let!(:two_card) { two_card_player }

@@ -14,8 +14,6 @@ module Api
           return
         end
 
-        current_cost_list = Cost.current_cost
-
         # Get the date from params, default to season's current_date if not provided
         target_date = params[:target_date].present? ? Date.parse(params[:target_date]) : season.current_date
         phase = RosterState.parse_phase(params[:phase])
@@ -28,6 +26,8 @@ module Api
         entries = state.at(target_date, phase)
         # 契約の呼び名はその時点の日程の行のルールで決める（契約の切り替えの設計 §6.4）
         rule_set = season.rule_set_on(target_date)
+        # コスト表はその日付の日程の行のルールの年の版（cmd_3000 C-01。実際の今日ではなく試合日の時点で決める）
+        cost_list = CostVersionResolver.new.for_rules_year(rule_set.year)
 
         # 1軍の外の世界枠の選手（内訳 outside_world_breakdown の元。画面が 1軍を入れ替えた時に数え直せるよう、各行にも区分を付ける）
         first_squad_outside_world = []
@@ -40,7 +40,7 @@ module Api
           pc = tm.player_card
           outside_world = team.outside_world_membership?(tm)
           first_squad_outside_world << tm if outside_world && entry.squad == "first"
-          field_role, field_cost = field_role_and_cost(tm, pc, current_cost_list)
+          field_role, field_cost = field_role_and_cost(tm, pc, cost_list)
 
           {
             team_membership_id: tm.id,
@@ -55,7 +55,7 @@ module Api
             selected_cost_type: tm.selected_cost_type,
             contract_kind: tm.contract_kind(rule_set).to_s,
             contract_named_2027: tm.contract_named_2027?(rule_set),
-            cost: membership_cost(tm, current_cost_list),
+            cost: membership_cost(tm, cost_list),
             field_role: field_role,
             field_cost: field_cost,
             opener_surcharge: entry.opener_surcharge,
@@ -86,7 +86,7 @@ module Api
           previous_game_date: previous_game_date,
           outside_world_breakdown: Team.outside_world_breakdown(first_squad_outside_world),
           # 通常契約を選べない時点に、選べない契約が残っている選手（要確認の印。保存は止めない。§6.4.1）
-          contract_warnings: contract_warnings(team, season, state, current_cost_list, target_date, phase),
+          contract_warnings: contract_warnings(team, season, state, target_date, phase),
           roster: roster_data
         }, status: :ok
       rescue ActiveRecord::RecordNotFound
@@ -130,8 +130,8 @@ module Api
       private
 
       # contract_warnings の元（RosterConstraintChecker の contract_not_selectable）。legacy の時点は空
-      def contract_warnings(team, season, state, cost_list, date, phase)
-        checker = RosterConstraintChecker.new(team: team, season: season, cost_list: cost_list)
+      def contract_warnings(team, season, state, date, phase)
+        checker = RosterConstraintChecker.new(team: team, season: season)
         checker.current_contract_violations(state, date, phase).map { |v| { player_id: v.player_id, message: v.message } }
       end
 

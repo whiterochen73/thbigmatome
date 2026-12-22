@@ -19,7 +19,7 @@ RSpec.describe RosterConstraintChecker do
   end
 
   def min_violation_dates
-    checker = described_class.new(team: team, season: season, cost_list: cost)
+    checker = described_class.new(team: team, season: season)
     state = RosterState.new(team)
     checker.violations_from(state, [ d(1), "pre_game" ]).select { |v| v.kind == "first_squad_min" }.map(&:date)
   end

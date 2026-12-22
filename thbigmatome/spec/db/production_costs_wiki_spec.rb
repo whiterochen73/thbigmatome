@@ -70,6 +70,35 @@ RSpec.describe "コストの初期データ（production_costs.rb）と Wiki の
     expect(Cost.where(end_date: nil).pluck(:name)).to eq([ CURRENT_COST_NAME ])
   end
 
+  # Test Basis: context/thbig-dugout-cost-version-impl-design.md §4.4（seed の rules_year）・CV-INV01・CV-INV04
+  it "§4.4: seed は 2026年12月版にだけ rules_year 2027 を付け、旧い版（2024・2025 年12月）は印なし。印の付いた行は 1 つ" do
+    expect(Cost.where.not(rules_year: nil).pluck(:name, :rules_year)).to eq([ [ CURRENT_COST_NAME, 2027 ] ])
+  end
+
+  it "CV-R01・CV-R03: seed の版から引くと、2027 は 2026年12月版、legacy は 2025年12月版（2024年版は答えにならない）" do
+    resolver = CostVersionResolver.new
+
+    expect(resolver.for_rules_year(2027).name).to eq(CURRENT_COST_NAME)
+    expect(resolver.for_rules_year(nil).name).to eq(WIKI_COST_NAME)
+    expect(resolver.for_created_at(Time.utc(2025, 6, 1)).name).to eq(WIKI_COST_NAME)
+    expect(resolver.for_created_at(CostVersionHelper::JST_BOUNDARY_UTC).name).to eq(CURRENT_COST_NAME)
+  end
+
+  it "§4.4: seed を 2 回流しても同じ（rules_year で一意の索引に当たらない）" do
+    expect { run_quiet { load Rails.root.join("db/seeds/production_costs.rb") } }.not_to raise_error
+    expect(Cost.where(rules_year: 2027).count).to eq(1)
+  end
+
+  it "§4.4: 2027 の印が別の名前の行に既に付いていれば（rake で別の行に付けた本番）、seed はその行の印を動かさず、一意の索引でも止まらない" do
+    Cost.find_by!(name: CURRENT_COST_NAME).update_columns(rules_year: nil)
+    other = Cost.find_by!(name: WIKI_COST_NAME)
+    other.update_columns(rules_year: 2027)
+
+    expect { run_quiet { load Rails.root.join("db/seeds/production_costs.rb") } }.not_to raise_error
+    expect(Cost.where(rules_year: 2027).pluck(:name)).to eq([ WIKI_COST_NAME ])
+    expect(Cost.find_by!(name: CURRENT_COST_NAME).rules_year).to be_nil
+  end
+
   describe "PM2027 の 144 枚" do
     it "照合の表は 144 枚で、Wiki の数値がある 126 枚と Wiki に行が無い 18 枚に分かれる" do
       expect(fixture.size).to eq(144)

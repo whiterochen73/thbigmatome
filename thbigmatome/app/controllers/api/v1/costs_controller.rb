@@ -34,6 +34,7 @@ class Api::V1::CostsController < Api::V1::BaseController
     ActiveRecord::Base.transaction do
       # Costを複製
       duplicated_cost = @cost.dup
+      duplicated_cost.rules_year = nil # 印は 1 つの年に 1 版だけ（一意の索引に当たらないよう、複製は印なしにする。CV-R08）
       duplicated_cost.name = "#{@cost.name} (コピー)"
       if @cost.start_date.present?
         duplicated_cost.start_date = @cost.start_date.next_year
@@ -62,6 +63,6 @@ class Api::V1::CostsController < Api::V1::BaseController
   end
 
   def cost_params
-    params.require(:cost).permit(:name, :start_date, :end_date)
+    params.require(:cost).permit(:name, :start_date, :end_date, :rules_year)
   end
 end

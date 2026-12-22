@@ -45,7 +45,7 @@ RSpec.describe Team, type: :model do
         # 40人 x 5コスト = 200
         40.times { add_player_to_team(team: team, cost: cost, cost_value: 5) }
 
-        expect(team.validate_team_total_cost(cost.id)).to be true
+        expect(team.validate_team_total_cost).to be true
         expect(team.errors[:base]).to be_empty
       end
 
@@ -53,7 +53,7 @@ RSpec.describe Team, type: :model do
         # 20人 x 10コスト = 200
         20.times { add_player_to_team(team: team, cost: cost, cost_value: 10) }
 
-        expect(team.validate_team_total_cost(cost.id)).to be true
+        expect(team.validate_team_total_cost).to be true
         expect(team.errors[:base]).to be_empty
       end
 
@@ -62,7 +62,7 @@ RSpec.describe Team, type: :model do
         20.times { add_player_to_team(team: team, cost: cost, cost_value: 10) }
         add_player_to_team(team: team, cost: cost, cost_value: 1)
 
-        expect(team.validate_team_total_cost(cost.id)).to be false
+        expect(team.validate_team_total_cost).to be false
         expect(team.errors[:base]).to include(
           I18n.t("activerecord.errors.models.team.cost_limit.cost_exceeds_limit", cost: 201, limit: 200)
         )
@@ -74,7 +74,7 @@ RSpec.describe Team, type: :model do
         # 除外選手: 5人 x 10コスト（これが含まれると250で超過するが、除外されるので200）
         5.times { add_player_to_team(team: team, cost: cost, cost_value: 10, excluded: true) }
 
-        expect(team.validate_team_total_cost(cost.id)).to be true
+        expect(team.validate_team_total_cost).to be true
         expect(team.errors[:base]).to be_empty
       end
 
@@ -82,7 +82,7 @@ RSpec.describe Team, type: :model do
         # 通常選手: 21人 x 10コスト = 210（超過）
         21.times { add_player_to_team(team: team, cost: cost, cost_value: 10) }
 
-        expect(team.validate_team_total_cost(cost.id)).to be false
+        expect(team.validate_team_total_cost).to be false
         expect(team.errors[:base]).not_to be_empty
       end
 
@@ -92,7 +92,7 @@ RSpec.describe Team, type: :model do
         create(:team_membership, team: team, player: player)
         # cost_playerを作成しない
 
-        expect(team.validate_team_total_cost(cost.id)).to be true
+        expect(team.validate_team_total_cost).to be true
         expect(team.errors[:base]).to be_empty
       end
     end

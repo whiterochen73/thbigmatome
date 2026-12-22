@@ -102,6 +102,44 @@ RSpec.describe "Api::V1::CostsController", type: :request do
     end
   end
 
+  # Test Basis: context/thbig-dugout-cost-version-impl-design.md CV-R08（複製した版の rules_year は空）・§7（costs_controller は rules_year を受ける）
+  describe "rules_year（コスト表の版の印）" do
+    include_context "authenticated commissioner"
+
+    it "CV-R08: 印の付いた版を複製すると、複製した版の rules_year は空（一意の索引に当たって 500 にならない）" do
+      stamped = create(:cost, name: "新版", start_date: Date.new(2026, 12, 19), end_date: Date.new(2026, 12, 31), rules_year: 2027)
+
+      post "/api/v1/costs/#{stamped.id}/duplicate", as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body["rules_year"]).to be_nil
+      expect(Cost.find(response.parsed_body["id"]).rules_year).to be_nil
+      expect(stamped.reload.rules_year).to eq(2027)
+    end
+
+    it "§7: PATCH で rules_year を付けられ、応答（と一覧）に出る" do
+      cost = create(:cost, start_date: Date.new(2026, 12, 19), end_date: nil)
+
+      patch "/api/v1/costs/#{cost.id}", params: { cost: { rules_year: 2027 } }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(cost.reload.rules_year).to eq(2027)
+      get "/api/v1/costs", as: :json
+      expect(response.parsed_body.find { |c| c["id"] == cost.id }).to include("rules_year" => 2027)
+    end
+
+    it "CV-INV04: rule_sets.yml に無い年・すでに使っている年は 422 で止まる" do
+      create(:cost, start_date: Date.new(2026, 12, 19), end_date: Date.new(2026, 12, 31), rules_year: 2027)
+      other = create(:cost, start_date: Date.new(2027, 1, 1), end_date: nil)
+
+      patch "/api/v1/costs/#{other.id}", params: { cost: { rules_year: 2027 } }, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      patch "/api/v1/costs/#{other.id}", params: { cost: { rules_year: 2099 } }, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(other.reload.rules_year).to be_nil
+    end
+  end
+
   describe "unauthenticated access" do
     let!(:cost) { create(:cost) }
 

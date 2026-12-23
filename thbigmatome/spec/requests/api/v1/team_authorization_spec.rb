@@ -1,6 +1,7 @@
 require "rails_helper"
 
-RSpec.describe "TeamAccessible 認可チェック", type: :request do
+# Test Basis: context/thbig-dugout-permission-redesign.md §3（PERM-013・015・017・023・026・029・034・036・038）
+RSpec.describe "チームの認可チェック", type: :request do
   let(:password) { "password123" }
   let(:owner) { create(:user, password: password) }
   let(:other_user) { create(:user, password: password) }
@@ -35,6 +36,21 @@ RSpec.describe "TeamAccessible 認可チェック", type: :request do
     end
   end
 
+  shared_examples "他チームユーザーもアクセス可" do |method, url_proc|
+    it "他チームユーザー: 403 にならない" do
+      login_as(other_user)
+      send(method, instance_exec(&url_proc), as: :json)
+      expect(response).not_to have_http_status(:forbidden)
+    end
+  end
+
+  shared_examples "ログインした人はアクセス可" do |method, url_proc|
+    include_examples "自チーム監督はアクセス可", method, url_proc
+    include_examples "コミッショナーはアクセス可", method, url_proc
+    include_examples "他チームユーザーもアクセス可", method, url_proc
+    include_examples "未認証は401", method, url_proc
+  end
+
   shared_examples "未認証は401" do |method, url_proc|
     it "未認証: 401" do
       send(method, instance_exec(&url_proc), as: :json)
@@ -51,23 +67,31 @@ RSpec.describe "TeamAccessible 認可チェック", type: :request do
 
   describe "TeamsController" do
     describe "GET /api/v1/teams/:id" do
-      include_examples "チームアクセス認可", :get, -> { "/api/v1/teams/#{team.id}" }
+      include_examples "ログインした人はアクセス可", :get, -> { "/api/v1/teams/#{team.id}" }
     end
 
     describe "PATCH /api/v1/teams/:id" do
-      include_examples "チームアクセス認可", :patch, -> { "/api/v1/teams/#{team.id}" }
+      it "自チーム監督: 403（更新は運営だけ）" do
+        login_as(owner)
+        patch "/api/v1/teams/#{team.id}", as: :json
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      include_examples "コミッショナーはアクセス可", :patch, -> { "/api/v1/teams/#{team.id}" }
+      include_examples "他チームユーザーは403", :patch, -> { "/api/v1/teams/#{team.id}" }
+      include_examples "未認証は401", :patch, -> { "/api/v1/teams/#{team.id}" }
     end
   end
 
   describe "TeamSeasonsController" do
     describe "GET /api/v1/teams/:team_id/season" do
-      include_examples "チームアクセス認可", :get, -> { "/api/v1/teams/#{team.id}/season" }
+      include_examples "ログインした人はアクセス可", :get, -> { "/api/v1/teams/#{team.id}/season" }
     end
   end
 
   describe "TeamMembershipsController" do
     describe "GET /api/v1/teams/:team_id/team_memberships" do
-      include_examples "チームアクセス認可", :get, -> { "/api/v1/teams/#{team.id}/team_memberships" }
+      include_examples "ログインした人はアクセス可", :get, -> { "/api/v1/teams/#{team.id}/team_memberships" }
     end
   end
 
@@ -93,14 +117,14 @@ RSpec.describe "TeamAccessible 認可チェック", type: :request do
     describe "GET /api/v1/teams/:team_id/roster_changes" do
       include_examples "自チーム監督はアクセス可", :get, -> { "/api/v1/teams/#{team.id}/roster_changes?since=2025-01-01&season_id=999" }
       include_examples "コミッショナーはアクセス可", :get, -> { "/api/v1/teams/#{team.id}/roster_changes?since=2025-01-01&season_id=999" }
-      include_examples "他チームユーザーは403", :get, -> { "/api/v1/teams/#{team.id}/roster_changes?since=2025-01-01&season_id=999" }
+      include_examples "他チームユーザーもアクセス可", :get, -> { "/api/v1/teams/#{team.id}/roster_changes?since=2025-01-01&season_id=999" }
       include_examples "未認証は401", :get, -> { "/api/v1/teams/#{team.id}/roster_changes?since=2025-01-01&season_id=999" }
     end
   end
 
   describe "TeamPlayersController" do
     describe "GET /api/v1/teams/:team_id/team_players" do
-      include_examples "チームアクセス認可", :get, -> { "/api/v1/teams/#{team.id}/team_players" }
+      include_examples "ログインした人はアクセス可", :get, -> { "/api/v1/teams/#{team.id}/team_players" }
     end
   end
 end

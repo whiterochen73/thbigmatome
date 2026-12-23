@@ -7,6 +7,7 @@ import { createI18n } from 'vue-i18n'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import SeasonPortal from '../SeasonPortal.vue'
+import { useTeamSelectionStore } from '@/stores/teamSelection'
 import { appBarTitle } from '@/composables/useAppBarTitle'
 import realJa from '@/locales/ja.json'
 
@@ -19,6 +20,12 @@ const { mockGet, mockPost, mockPatch } = vi.hoisted(() => ({
   mockPost: vi.fn(),
   mockPatch: vi.fn(),
 }))
+
+const { auth } = vi.hoisted(() => ({ auth: { commissioner: false } }))
+vi.mock('@/composables/useAuth', async () => {
+  const { computed } = await import('vue')
+  return { useAuth: () => ({ isCommissioner: computed(() => auth.commissioner) }) }
+})
 
 vi.mock('axios', () => ({
   default: {
@@ -164,9 +171,15 @@ function createTestRouter() {
 const mountedWrappers: Array<{ unmount: () => void }> = []
 
 async function mountSeasonPortal(
-  options: { season?: object | null; schedules?: object[]; query?: string } = {},
+  options: {
+    season?: object | null
+    schedules?: object[]
+    query?: string
+    myTeamIds?: number[]
+  } = {},
 ) {
-  const { season = null, schedules = [], query = '' } = options
+  // 既定は自分のチーム（1）として描く
+  const { season = null, schedules = [], query = '', myTeamIds = [1] } = options
 
   mockGet.mockImplementation((url: string) => {
     // game_date_types はサーバが返す試合日とみなす種別（SeasonSchedule::GAME_DATE_TYPES）
@@ -180,12 +193,14 @@ async function mountSeasonPortal(
   const router = createTestRouter()
   await router.push(`/teams/1/season${query}`)
 
-  setActivePinia(createPinia())
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useTeamSelectionStore().setMyTeams(myTeamIds.map((id) => ({ id, name: `チーム${id}` })))
 
   const wrapper = mount(SeasonPortal, {
     props: { teamId: 1 },
     global: {
-      plugins: [vuetify, i18n, router],
+      plugins: [vuetify, i18n, router, pinia],
     },
   })
 
@@ -197,6 +212,7 @@ async function mountSeasonPortal(
 describe('SeasonPortal', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    auth.commissioner = false
   })
 
   // Test Basis: cmd_1783 A（全日程から試合日ページを開く）
@@ -274,6 +290,43 @@ describe('SeasonPortal', () => {
   })
 
   describe('シーズン未作成時', () => {
+    // Test Basis: permission-redesign §6 PERM-UI-05 / §9.1「画面」
+    describe('開始フォームは運営か自分のチームだけ', () => {
+      const schedules = [{ id: 1, name: '2026日程表' }]
+      const hasStart = (w: Awaited<ReturnType<typeof mountSeasonPortal>>) =>
+        w.findAll('button').some((b) => b.text() === 'シーズン開始')
+
+      it.each([
+        ['他チーム', [2]],
+        ['チーム無し', []],
+      ])('一般×%s: フォームは出さず、文言と「チーム編成」', async (_label, myTeamIds) => {
+        const wrapper = await mountSeasonPortal({ season: null, schedules, myTeamIds })
+        expect(hasStart(wrapper)).toBe(false)
+        expect(wrapper.text()).not.toContain('日程表を選択')
+        expect(wrapper.text()).toContain('シーズンデータが見つかりません')
+        // ラベルはこの spec の i18n の tabs.members（実際の文言は「チーム編成」）
+        expect(wrapper.find('a[href="/teams/1/members"]').text()).toContain('メンバー')
+      })
+
+      it('一般×自チーム: フォームを出し、文言は出さない', async () => {
+        const wrapper = await mountSeasonPortal({ season: null, schedules })
+        expect(hasStart(wrapper)).toBe(true)
+        expect(wrapper.text()).not.toContain('シーズンデータが見つかりません')
+      })
+
+      it('運営×担当外: フォームを出す', async () => {
+        auth.commissioner = true
+        const wrapper = await mountSeasonPortal({ season: null, schedules, myTeamIds: [] })
+        expect(hasStart(wrapper)).toBe(true)
+      })
+
+      it('他チームを開いても、自チームだけの API を呼ばない', async () => {
+        await mountSeasonPortal({ season: null, schedules, myTeamIds: [2] })
+        const urls = mockGet.mock.calls.map((c) => c[0] as string)
+        expect(urls.filter((u) => /game_lineup|lineup_templates|squad_text/.test(u))).toEqual([])
+      })
+    })
+
     it('日程表がある場合、初期化フォームを表示する', async () => {
       const schedules = [
         {

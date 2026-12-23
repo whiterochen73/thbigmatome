@@ -4,9 +4,9 @@ module Api
     # 消したあと、その時点以降の人数・コスト・外の世界枠・クールダウンを検査し直す（RosterWriter#destroy!）。
     # コミッショナー以外は、違反が生じる削除を止めて違反した日付を返す。コミッショナーは警告つきで消す。
     class RosterEntriesController < BaseController
-      include TeamAccessible
+      include TeamLoadable
 
-      before_action :authorize_team_access!
+      before_action :load_team!
 
       # DELETE /teams/:team_id/roster_entries/:id
       def destroy

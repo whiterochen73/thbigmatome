@@ -8,7 +8,7 @@
 - セッションベース認証（Cookie使用）
 - BCryptによるパスワードハッシュ化（`has_secure_password`）
 - CSRF保護（全エンドポイントでグローバル有効、ログインアクションのみスキップ）
-- ロールベースアクセス制御（general / commissioner）
+- ロールベースアクセス制御（player / commissioner）
 - Axiosインターセプターによる自動CSRF トークン管理
 - ルートガードによる未認証アクセス制限
 
@@ -234,10 +234,14 @@ end
   "user": {
     "id": 1,
     "name": "user123",
-    "role": 0
+    "role": "player",
+    "can_add_team": true
   }
 }
 ```
+
+- `role`: `"player"`（一般）または `"commissioner"`（コミッショナー）
+- `can_add_team`: チームを追加できるか。コミッショナーは常に true。一般は、監督へのひも付け（`managers.user_id`）があり、稼働中のチーム（所有または監督。コーチは数えない）が 2 つ未満なら true
 
 **レスポンス（未ログイン 401 Unauthorized）:**
 ```json
@@ -251,19 +255,19 @@ end
 [1] current_user ヘルパーメソッドでユーザー取得
        ↓
 [2a] current_user が存在する場合:
-       → user.slice(:id, :name, :role) をレスポンス
+       → user.slice(:id, :name, :role) に can_add_team を足してレスポンス
        ↓
 [2b] current_user が nil の場合:
        → 401 Unauthorized, エラーメッセージ返却
 ```
 
-**実装コード（`app/controllers/api/v1/auth_controller.rb:27-34`）:**
+**実装コード（`app/controllers/api/v1/auth_controller.rb`）:**
 ```ruby
 def show_current_user
   if current_user
-    render json: { user: current_user.slice(:id, :name, :role) }
+    render json: { user: current_user.slice(:id, :name, :role).merge(can_add_team: current_user.can_add_team?) }
   else
-    render json: { error: 'ログインしていません' }, status: :unauthorized
+    render json: { error: "ログインしていません" }, status: :unauthorized
   end
 end
 ```
@@ -296,7 +300,7 @@ end
 | `password_digest` | string | YES | - | BCryptハッシュ化パスワード |
 | `created_at` | datetime | NO | - | 作成日時 |
 | `updated_at` | datetime | NO | - | 更新日時 |
-| `role` | integer | NO | 0 | ロール（0: general, 1: commissioner） |
+| `role` | integer | NO | 0 | ロール（0: player, 1: commissioner） |
 
 **インデックス:** なし（name カラムにユニーク制約はモデル層バリデーションで実施）
 
@@ -308,14 +312,16 @@ end
 
 **ファイル:** `app/models/user.rb`
 
-**コード全文:**
+**コード（抜粋）:**
 ```ruby
 class User < ApplicationRecord
   has_secure_password
   validates :name, presence: true, uniqueness: true
   validates :display_name, presence: true
 
-  enum :role, { general: 0, commissioner: 1 }
+  enum :role, { player: 0, commissioner: 1 }
+
+  has_many :teams, foreign_key: :user_id, dependent: :nullify
 end
 ```
 
@@ -329,17 +335,26 @@ end
 
 **Enum定義:**
 ```ruby
-enum :role, { general: 0, commissioner: 1 }
+enum :role, { player: 0, commissioner: 1 }
 ```
-- `general`: 一般ユーザー（デフォルト）
+- `player`: 一般ユーザー（デフォルト）
 - `commissioner`: コミッショナー権限
+
+**チームの権限に使うメソッド:**
+
+| メソッド | 内容 |
+|---------|------|
+| `linked_manager` | `managers.user_id` が本人の監督。複数あれば id の小さい方 |
+| `own_teams` | 自分のチーム。`teams.user_id` が本人か、ひも付く監督が監督・コーチのチーム |
+| `at_team_limit?` | 稼働中の、所有または監督のチームが 2 つ以上あるか（コーチは数えない） |
+| `can_add_team?` | チームを追加できるか。`GET /auth/current_user` の `can_add_team` の値 |
 
 **has_secure_password の機能:**
 - `password` および `password_confirmation` 仮想属性を追加
 - `password_digest` カラムに BCrypt ハッシュを保存
 - `authenticate(password)` メソッドを提供（パスワード検証用）
 
-**リレーション:** なし
+**リレーション:** `has_many :teams`（`teams.user_id`。ユーザーの削除時は null にする）
 
 **スコープ:** なし
 
@@ -530,6 +545,7 @@ class Api::V1::AuthController < ApplicationController
 // src/plugins/axios.ts
 import axios, { AxiosError, type AxiosResponse } from 'axios';
 import router from '@/router';
+import { useSnackbar } from '@/composables/useSnackbar';
 
 axios.defaults.baseURL = 'http://localhost:3000/api/v1';
 axios.defaults.withCredentials = true;
@@ -551,7 +567,10 @@ axios.interceptors.response.use(
       console.warn('Authentication error (401). Redirecting to login page.');
       router.push('/login');
     } else if (error.response?.status === 403) {
-      console.warn('Authorization error (403). Access denied.');
+      console.warn('Authorization error (403). Redirecting to home.');
+      const { showSnackbar } = useSnackbar();
+      showSnackbar('アクセス権限がありません', 'error');
+      router.push('/');
     }
     return Promise.reject(error);
   }
@@ -565,6 +584,7 @@ export default axios;
 2. レスポンスインターセプターで `X-CSRF-Token` ヘッダーを抽出
 3. 次回リクエスト以降、`axios.defaults.headers.common['X-CSRF-Token']` にトークンを自動付与
 4. 401エラー時は自動的に `/login` へリダイレクト
+5. 403エラー時は「アクセス権限がありません」を通知し、ホーム（`/`）へ移動
 
 **トークン取得タイミング:**
 - ログイン成功時のレスポンスで初回トークン取得
@@ -584,6 +604,7 @@ interface User {
   id: number
   name: string
   role: string
+  can_add_team?: boolean
 }
 
 interface LoginResponse {
@@ -609,10 +630,12 @@ const loading = ref(false)
 | `user` | `ComputedRef<User \| null>` | 現在のログインユーザー情報（computed） |
 | `isAuthenticated` | `ComputedRef<boolean>` | ログイン状態（`!!user.value`） |
 | `isCommissioner` | `ComputedRef<boolean>` | コミッショナー権限有無（`user.value?.role === 'commissioner'`） |
+| `canAddTeam` | `ComputedRef<boolean>` | チームを追加できるか（`user.value?.can_add_team === true`）。判定はサーバーが行う |
 | `loading` | `ComputedRef<boolean>` | API処理中フラグ |
 | `login(name, password)` | `Promise<LoginResponse>` | ログイン実行 |
 | `logout()` | `Promise<void>` | ログアウト実行 |
 | `checkAuth()` | `Promise<void>` | 現在の認証状態をサーバーに問い合わせ |
+| `refreshUserState()` | `Promise<void>` | チームの追加後に、ユーザー情報と自分のチームを取り直す。失敗しても例外は投げず、今の値を残す |
 
 **`login(name: string, password: string)` メソッド:**
 ```typescript
@@ -873,8 +896,20 @@ export default router
 ### フロントエンド側の権限制御
 
 - ルートガードによる未認証アクセス防止
-- `isCommissioner` computed によるコミッショナー権限チェック
+- ルートの `requiresCommissioner` によるコミッショナー専用画面の制限（権限が無ければホームへ移動）
+- 画面内の操作の出し分け。使えない操作は 403 に任せず、最初から表示しない
+
+| 判定 | 使う場面 |
+|------|---------|
+| `isCommissioner`（`useAuth`） | チームの編集・削除、監督と「稼働中」の入力欄 |
+| `canAddTeam`（`useAuth`） | チームの追加ボタン |
+| `isOwnTeam(teamId)`（`teamSelection` store）または `isCommissioner` | シーズンの開始フォーム、ロスター画面の特例選手の指定 |
+
 - Axiosインターセプターによる401エラー時自動ログインリダイレクト
+- Axiosインターセプターによる403エラー時の通知とホームへの移動
+
+一般ユーザーは、試合の記録・選手の契約・1軍の登録と抹消・日程の日付種別を、どのチームの分も入力できる。
+API ごとに通る人は [`thbigmatome/docs/api-endpoints.md`「権限の区分」](../thbigmatome/docs/api-endpoints.md#権限の区分) を参照。
 
 ---
 
@@ -907,7 +942,7 @@ export default router
 
 ### ~~1. role enumの型不一致~~ （解決済み）
 
-Railsの `enum :role` では `current_user.slice(:id, :name, :role)` が文字列値（`"general"`, `"commissioner"`）を返すため、フロントエンドの `role: string` 型定義および `user.value?.role === 'commissioner'` の比較は正しく動作する。
+Railsの `enum :role` では `current_user.slice(:id, :name, :role)` が文字列値（`"player"`, `"commissioner"`）を返すため、フロントエンドの `role: string` 型定義および `user.value?.role === 'commissioner'` の比較は正しく動作する。
 
 ### ~~2. ログインエラーメッセージの不適切な表現~~ （解決済み）
 
@@ -959,7 +994,7 @@ TOTP（Time-based One-Time Password）などの導入可能:
 - グローバルCSRF保護（ログインのみ例外）
 - Axiosインターセプターによる自動トークン管理
 - Vue Router ガードによるアクセス制御
-- ロールベース権限管理（general / commissioner）
+- ロールベース権限管理（player / commissioner）
 
 **既知の課題:**
 - 以前のrole enum型不一致およびエラーメッセージ不整合は解決済み

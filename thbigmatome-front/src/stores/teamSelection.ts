@@ -22,7 +22,11 @@ export const useTeamSelectionStore = defineStore('teamSelection', () => {
 
   const hasTeam = computed(() => myTeams.value.length > 0)
 
+  const isOwnTeam = (teamId: number) => myTeams.value.some((team) => team.id === teamId)
+
   function selectTeam(teamId: number, teamName: string) {
+    // ホームの初期表示に使う値。自分のチームがある人が他チームを開いた時は残す
+    if (myTeams.value.length > 0 && !isOwnTeam(teamId)) return
     selectedTeamId.value = teamId
     selectedTeamName.value = teamName
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ teamId, teamName }))
@@ -56,6 +60,7 @@ export const useTeamSelectionStore = defineStore('teamSelection', () => {
     selectedTeamName,
     myTeams,
     hasTeam,
+    isOwnTeam,
     teamsLoaded,
     allTeams,
     allTeamsLoaded,

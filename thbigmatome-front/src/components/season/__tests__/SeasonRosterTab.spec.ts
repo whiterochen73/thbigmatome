@@ -4,12 +4,23 @@ import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
 import { createI18n } from 'vue-i18n'
+import { createPinia, setActivePinia } from 'pinia'
+import { useTeamSelectionStore } from '@/stores/teamSelection'
 import ja from '@/locales/ja.json'
 import SeasonRosterTab from '../SeasonRosterTab.vue'
 import { useSnackbar } from '@/composables/useSnackbar'
 import type { RosterPlayer } from '@/types/rosterPlayer'
 
-const { mockGet, mockPost } = vi.hoisted(() => ({ mockGet: vi.fn(), mockPost: vi.fn() }))
+const { mockGet, mockPost, auth } = vi.hoisted(() => ({
+  mockGet: vi.fn(),
+  mockPost: vi.fn(),
+  auth: { commissioner: false, myTeamIds: [1] },
+}))
+
+vi.mock('@/composables/useAuth', async () => {
+  const { computed } = await import('vue')
+  return { useAuth: () => ({ isCommissioner: computed(() => auth.commissioner) }) }
+})
 
 vi.mock('axios', () => ({
   default: {
@@ -22,6 +33,19 @@ vi.mock('axios', () => ({
 
 const vuetify = createVuetify({ components, directives })
 const i18n = createI18n({ legacy: false, locale: 'ja', messages: { ja } })
+
+// 自分のチーム（既定は 1）を持つ store。特例選手の欄は自分のチームか運営だけに出る
+const teamPinia = () => {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useTeamSelectionStore().setMyTeams(auth.myTeamIds.map((id) => ({ id, name: `チーム${id}` })))
+  return pinia
+}
+
+beforeEach(() => {
+  auth.commissioner = false
+  auth.myTeamIds = [1]
+})
 
 // cmd_1783 段A: 保存結果を alert()（ブロッキング）ではなく、アプリ共通のスナックバーで知らせる
 describe('SeasonRosterTab 保存結果の通知', () => {
@@ -44,7 +68,7 @@ describe('SeasonRosterTab 保存結果の通知', () => {
     const wrapper = mount(SeasonRosterTab, {
       props: { teamId: 1 },
       global: {
-        plugins: [vuetify, i18n],
+        plugins: [vuetify, i18n, teamPinia()],
         stubs: {
           AbsenceInfo: true,
           PromotionCooldownInfo: true,
@@ -264,7 +288,7 @@ describe('SeasonRosterTab 日付つきの読み書きと操作範囲', () => {
     const wrapper = mount(SeasonRosterTab, {
       props: { teamId: 1, ...props },
       global: {
-        plugins: [vuetify, i18n],
+        plugins: [vuetify, i18n, teamPinia()],
         stubs: {
           AbsenceInfo: true,
           PromotionCooldownInfo: true,
@@ -424,6 +448,24 @@ describe('SeasonRosterTab 日付つきの読み書きと操作範囲', () => {
     expect(await selectable(false)).toBe(false)
     expect(await selectable(true, { readonly: true })).toBe(false)
   })
+
+  // Test Basis: permission-redesign §6 PERM-UI-06 / §9.1「画面」
+  it.each([
+    ['一般×他チーム', false, [2], false],
+    ['一般×チーム無し', false, [], false],
+    ['一般×自チーム', false, [1], true],
+    ['運営×担当外', true, [], true],
+  ])('特例選手の欄: %s', async (_label, commissioner, myTeamIds, shown) => {
+    auth.commissioner = commissioner
+    auth.myTeamIds = myTeamIds
+    mockGet.mockImplementation((url: string) =>
+      url === '/teams/1/roster'
+        ? Promise.resolve(rosterResponse({ key_player_selectable: true }))
+        : Promise.resolve({ data: [] }),
+    )
+    const wrapper = await mountTab()
+    expect(wrapper.find('[data-testid="key-player-card"]').exists()).toBe(shown)
+  })
 })
 
 // cmd_1804 subtask_1804a: 1軍のコスト・人数・外枠は、規定内=緑のチェック、規定外=赤の✕（途中の段階なし）
@@ -469,7 +511,7 @@ describe('SeasonRosterTab 1軍の規定判定の記号', () => {
     const wrapper = mount(SeasonRosterTab, {
       props: { teamId: 1 },
       global: {
-        plugins: [vuetify, i18n],
+        plugins: [vuetify, i18n, teamPinia()],
         stubs: {
           AbsenceInfo: true,
           PromotionCooldownInfo: true,

@@ -40,6 +40,12 @@ vi.mock('@/plugins/axios', () => ({
     interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
   },
 }))
+// 追加・編集・削除が出る前提なので、運営として描く。Test Basis: permission-redesign §6 PERM-UI-02
+vi.mock('@/composables/useAuth', async () => {
+  const { ref } = await import('vue')
+  return { useAuth: () => ({ isCommissioner: ref(true), canAddTeam: ref(true) }) }
+})
+
 vi.mock('@/composables/useSnackbar', () => ({ useSnackbar: () => snackbar }))
 vi.mock('@/components/ManagerDialog.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/components/TeamDialog.vue', () => ({ default: { template: '<div />' } }))

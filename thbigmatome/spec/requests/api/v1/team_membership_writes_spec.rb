@@ -510,13 +510,15 @@ RSpec.describe "チーム編成の保存（変更記録の追加）", type: :req
   context "他のユーザーのチーム" do
     include_context "authenticated user"
 
-    it "書き込みも一覧も 403（チームへのアクセス権の検査はこれまでどおり）" do
+    # Test Basis: context/thbig-dugout-permission-redesign.md PERM-024・027
+    it "書き込みも一覧もできる" do
       member = add_player
       post_players(payload([ member ], overrides: { member.player_id => { display_name: "x" } }))
-      expect(response).to have_http_status(:forbidden)
+      expect(response).to have_http_status(:ok)
+      expect(member.reload.display_name).to eq("x")
       get "/api/v1/teams/#{team.id}/team_membership_changes"
-      expect(response).to have_http_status(:forbidden)
-      expect(TeamMembershipChange.count).to eq(0)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to be_present
     end
   end
 

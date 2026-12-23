@@ -7,6 +7,7 @@ interface User {
   id: number
   name: string
   role: string
+  can_add_team?: boolean
 }
 
 interface MyTeam {
@@ -26,6 +27,22 @@ const loading = ref(false)
 export function useAuth() {
   const isAuthenticated = computed(() => !!user.value)
   const isCommissioner = computed(() => user.value?.role === 'commissioner')
+
+  // チームを追加できるか。判定はサーバー（GET /auth/current_user）が持つ
+  const canAddTeam = computed(() => user.value?.can_add_team === true)
+
+  // チームの追加の後に呼ぶ。initializeUserState は読み込み済みだと取り直さない。
+  // 追加は終わっているので、失敗しても例外は投げず、今の値を残す
+  const refreshUserState = async (): Promise<void> => {
+    try {
+      const current = await axios.get<{ user: User }>('auth/current_user')
+      user.value = current.data.user
+      const teams = await axios.get<MyTeam[]>('/users/me/teams')
+      useTeamSelectionStore().setMyTeams(teams.data)
+    } catch (e) {
+      console.error('ユーザー情報の取り直しに失敗しました:', e)
+    }
+  }
 
   const initializeUserState = async () => {
     const teamStore = useTeamSelectionStore()
@@ -109,6 +126,8 @@ export function useAuth() {
     user: computed(() => user.value),
     isAuthenticated,
     isCommissioner,
+    canAddTeam,
+    refreshUserState,
     loading: computed(() => loading.value),
     login,
     logout,

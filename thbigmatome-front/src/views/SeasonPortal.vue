@@ -81,7 +81,12 @@
     <v-skeleton-loader v-if="loading" type="card" />
 
     <!-- シーズン未作成: インライン初期化フォーム -->
-    <v-card v-if="!loading && !season" variant="outlined" class="mx-auto" max-width="480">
+    <v-card
+      v-if="!loading && !season && canStartSeason"
+      variant="outlined"
+      class="mx-auto"
+      max-width="480"
+    >
       <v-card-title class="text-h6 pa-4">
         <v-icon start>mdi-calendar-plus</v-icon>
         {{ t('seasonPortal.initForm.title') }}
@@ -116,6 +121,25 @@
         </v-btn>
       </v-card-actions>
     </v-card>
+
+    <AsyncState
+      v-if="!loading && !season && !canStartSeason"
+      empty
+      empty-icon="mdi-calendar-blank-outline"
+      :empty-message="t('seasonPortal.noSeasonData')"
+    >
+      <template #empty-actions>
+        <v-btn
+          color="link"
+          variant="outlined"
+          prepend-icon="mdi-account-cog"
+          :style="{ borderColor: 'rgb(var(--v-theme-border-strong))' }"
+          :to="`/teams/${teamId}/members`"
+        >
+          {{ t('seasonPortal.tabs.members') }}
+        </v-btn>
+      </template>
+    </AsyncState>
 
     <v-tabs-window v-if="!loading && season" v-model="activeTab">
       <!-- タブ1: カレンダー -->
@@ -749,6 +773,7 @@ import { useTeamSelectionStore } from '@/stores/teamSelection'
 import { useAuth } from '@/composables/useAuth'
 import { useAppBarTitle } from '@/composables/useAppBarTitle'
 import PageLayout from '@/components/shared/PageLayout.vue'
+import AsyncState from '@/components/shared/AsyncState.vue'
 import BiorhythmTerm from '@/components/biorhythm/BiorhythmTerm.vue'
 import BiorhythmHits from '@/components/biorhythm/BiorhythmHits.vue'
 import {
@@ -832,6 +857,9 @@ const selectedKeyPlayerId = ref<number | null>(null)
 const keyPlayerSaving = ref(false)
 
 const teamId = props.teamId ?? parseInt(<string>route.params.teamId, 10)
+
+// シーズンを開始できるのは運営か、そのチームの担当者だけ
+const canStartSeason = computed(() => isCommissioner.value || teamSelectionStore.isOwnTeam(teamId))
 
 // タブ状態をURLクエリパラメータで管理
 const activeTab = ref((route.query.tab as string) || 'calendar')

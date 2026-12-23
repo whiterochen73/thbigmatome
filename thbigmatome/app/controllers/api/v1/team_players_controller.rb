@@ -1,8 +1,5 @@
 class Api::V1::TeamPlayersController < Api::V1::BaseController
-  include TeamAccessible
-
   before_action :set_team
-  before_action :authorize_team_access!
 
   # GET /teams/:team_id/team_players?target_date=YYYY-MM-DD&phase=pre_game|in_game|post_game
   # 各行に、その行を数えたコスト表の版（cost_list_id）と、その版での current_cost を付ける。版はサーバーが時点で決める

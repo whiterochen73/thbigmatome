@@ -1,8 +1,8 @@
 module Api
   module V1
     class TeamRostersController < Api::V1::BaseController
-      include TeamAccessible
-      before_action :authorize_team_access!
+      include TeamLoadable
+      before_action :load_team!
 
       # GET /teams/:team_id/roster?target_date=YYYY-MM-DD&phase=pre_game|in_game|post_game
       # 省略時は現在日カーソル・pre_game。1軍/2軍は昇降格の変更記録から導く（RosterState。記録が無い選手は 2軍）

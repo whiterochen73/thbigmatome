@@ -1,8 +1,8 @@
 module Api
   module V1
     class TeamKeyPlayersController < Api::V1::BaseController
-      include TeamAccessible
-      before_action :authorize_team_access!
+      include OwnTeamAuthorizable
+      before_action :authorize_own_team!
 
       def create
         team = Team.find(params[:team_id])

@@ -1,10 +1,7 @@
 module Api
   module V1
     class PitcherGameStatesController < BaseController
-      include TeamAccessible
-
       before_action :set_team
-      before_action :authorize_team_access!
 
       # GET /teams/:team_id/pitcher_game_states?date=YYYY-MM-DD&player_ids[]=1&player_ids[]=2
       def index

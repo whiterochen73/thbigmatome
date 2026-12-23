@@ -201,14 +201,15 @@ RSpec.describe "DELETE /api/v1/teams/:team_id/roster_entries/:id", type: :reques
       expect(response).to have_http_status(:not_found)
     end
 
-    it "アクセス権のないチームは 403（消えない）" do
+    # Test Basis: context/thbig-dugout-permission-redesign.md PERM-021
+    it "他のユーザーのチームの記録も消せる" do
       stranger_team = create(:team, user: create(:user))
       membership = create(:team_membership, team: stranger_team)
-      entry = create(:season_roster, season: create(:season, team: stranger_team), team_membership: membership, squad: "first", registered_on: Date.new(2026, 5, 1))
+      entry = create(:season_roster, season: create(:season, team: stranger_team), team_membership: membership, squad: "second", registered_on: Date.new(2026, 5, 1))
 
-      expect { delete_entry(entry, team_id: stranger_team.id) }.not_to change(SeasonRoster, :count)
+      expect { delete_entry(entry, team_id: stranger_team.id) }.to change(SeasonRoster, :count).by(-1)
 
-      expect(response).to have_http_status(:forbidden)
+      expect(response).to have_http_status(:ok)
     end
 
     it "同じ記録の二重削除は、2 回目が 404" do

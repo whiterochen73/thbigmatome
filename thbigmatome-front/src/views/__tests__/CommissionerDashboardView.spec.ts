@@ -29,6 +29,12 @@ vi.mock('axios', () => {
 
 vi.mock('@/plugins/axios', () => ({ default: {} }))
 
+// チームの追加・編集ダイアログが useAuth を使う。実物は router ごと読み込み、下の vue-router の差し替えでは足りない
+vi.mock('@/composables/useAuth', async () => {
+  const { ref } = await import('vue')
+  return { useAuth: () => ({ isCommissioner: ref(true), refreshUserState: vi.fn() }) }
+})
+
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }))
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: mockPush }),

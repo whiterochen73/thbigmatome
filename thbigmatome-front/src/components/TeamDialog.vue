@@ -24,7 +24,7 @@
                 :label="t('teamDialog.form.shortName')"
               ></v-text-field>
             </v-col>
-            <v-col cols="12">
+            <v-col v-if="isCommissioner" cols="12">
               <v-autocomplete
                 :readonly="!!props.defaultManagerId"
                 v-model="editedTeam.director_id"
@@ -45,7 +45,7 @@
                 {{ t('teamDialog.form.teamTypeReadonly') }}
               </div>
             </v-col>
-            <v-col cols="12">
+            <v-col v-if="isCommissioner" cols="12">
               <v-checkbox
                 v-model="editedTeam.is_active"
                 :label="t('teamDialog.form.isActive')"
@@ -60,7 +60,13 @@
         <v-btn variant="text" @click="close">
           {{ t('actions.cancel') }}
         </v-btn>
-        <v-btn color="action" variant="flat" @click="save" :disabled="!isFormValid">
+        <v-btn
+          color="action"
+          variant="flat"
+          @click="save"
+          :loading="saving"
+          :disabled="!isFormValid || saving"
+        >
           {{ t('actions.save') }}
         </v-btn>
       </v-card-actions>
@@ -73,12 +79,14 @@ import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from '@/plugins/axios'
 import { useSnackbar } from '@/composables/useSnackbar'
+import { useAuth } from '@/composables/useAuth'
 import { type Team } from '@/types/team'
 import { type Manager } from '@/types/manager'
 import { type PaginatedResponse } from '@/types/pagination'
 
 const { t } = useI18n()
 const { showSnackbar } = useSnackbar()
+const { isCommissioner, refreshUserState } = useAuth()
 
 interface Props {
   team: Team | null
@@ -112,6 +120,8 @@ const defaultTeam: EditedTeam = {
 const editedTeam = ref<EditedTeam>({ ...defaultTeam })
 
 const managers = ref<Manager[]>([])
+// 送信中。成功した時は閉じ切るまで残し、次に開く時に戻す
+const saving = ref(false)
 
 const isNew = computed(() => !props.team)
 
@@ -135,6 +145,7 @@ const fetchManagers = async () => {
 
 watch(isOpen, (newVal) => {
   if (newVal) {
+    saving.value = false
     if (props.team) {
       // Edit
       editedTeam.value = {
@@ -149,7 +160,7 @@ watch(isOpen, (newVal) => {
       editedTeam.value = { ...defaultTeam, director_id: props.defaultManagerId ?? null }
     }
 
-    fetchManagers()
+    if (isCommissioner.value) fetchManagers()
   }
 })
 
@@ -177,14 +188,20 @@ const close = () => {
 }
 
 const save = async () => {
-  if (!isFormValid.value) return
+  if (!isFormValid.value || saving.value) return
+  saving.value = true
 
   const teamData: EditedTeam = { ...editedTeam.value }
 
   try {
     if (isNew.value) {
-      await axios.post('/teams', { team: teamData })
+      // 一般の追加で選べるのは名前・短縮名・種別だけ（監督は本人になる）
+      const { name, short_name, team_type } = teamData
+      await axios.post('/teams', {
+        team: isCommissioner.value ? teamData : { name, short_name, team_type },
+      })
       showSnackbar(t('teamDialog.notifications.addSuccess'), 'success')
+      await refreshUserState()
     } else {
       await axios.patch(`/teams/${props.team?.id}`, { team: teamData })
       showSnackbar(t('teamDialog.notifications.updateSuccess'), 'success')
@@ -193,6 +210,7 @@ const save = async () => {
     close()
   } catch (error: unknown) {
     console.error('Error saving team:', error)
+    saving.value = false
     const axiosError = error as { response?: { data?: { errors?: Record<string, string[]> } } }
     if (axiosError.response?.data?.errors) {
       const errorMessages = Object.values(axiosError.response.data.errors).flat().join('\n')

@@ -275,7 +275,8 @@ export async function authGuard(
 interface User {
   id: number
   name: string
-  role: number
+  role: string
+  can_add_team?: boolean
 }
 
 interface LoginResponse {
@@ -301,10 +302,12 @@ const loading = ref(false)              // API処理中フラグ
 | `user` | `ComputedRef<User \| null>` | 現在のログインユーザー情報（computed） |
 | `isAuthenticated` | `ComputedRef<boolean>` | ログイン状態（`!!user.value`） |
 | `isCommissioner` | `ComputedRef<boolean>` | コミッショナー権限有無（`user.value?.role === 'commissioner'`） |
+| `canAddTeam` | `ComputedRef<boolean>` | チームを追加できるか（`user.value?.can_add_team === true`） |
 | `loading` | `ComputedRef<boolean>` | API処理中フラグ |
 | `login(name, password)` | `Promise<LoginResponse>` | ログイン実行 |
 | `logout()` | `Promise<void>` | ログアウト実行、`/login` へリダイレクト |
 | `checkAuth()` | `Promise<void>` | 認証状態をサーバーに問い合わせ |
+| `refreshUserState()` | `Promise<void>` | チームの追加後に、ユーザー情報と自分のチームを取り直す |
 
 **各メソッドの動作:**
 
@@ -382,8 +385,10 @@ axios.defaults.withCredentials = true
 |--------|------|
 | 成功レスポンス | `X-CSRF-Token` ヘッダーを抽出し、`axios.defaults.headers.common['X-CSRF-Token']` に設定。以降のリクエストに自動付与 |
 | 401エラー | `router.push('/login')` でログイン画面へ自動リダイレクト |
-| 403エラー | コンソール警告を出力（リダイレクトなし） |
+| 403エラー | スナックバーで「アクセス権限がありません」を出し、`router.push('/')` でホームへ移動 |
 | その他のエラー | `Promise.reject(error)` で呼び出し元に伝播 |
+
+403 が返る操作は、画面の側で最初から出さない。判定は `useAuth` の `isCommissioner`・`canAddTeam` と、`teamSelection` store の `isOwnTeam(teamId)` を使う（`01_authentication.md`「フロントエンド側の権限制御」を参照）。
 
 **CSRFトークンヘッダー検出:**
 - `x-csrf-token`（小文字）

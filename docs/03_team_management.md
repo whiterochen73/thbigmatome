@@ -11,8 +11,8 @@
 チーム管理機能は以下の画面で構成される:
 
 - **トップメニュー（TopMenu）**: カード型チーム選択UI。チームカードクリックでシーズン画面へ遷移。コミッショナーモードの切り替えトグルあり
-- **チーム一覧画面（TeamList）**: 全チームの表示・作成・編集・削除。メンバー編集画面へのナビゲーションリンクあり
-- **チーム作成/編集ダイアログ（TeamDialog）**: チームの名前・略称・監督・コーチ・活動状態を設定
+- **チーム一覧画面（TeamList）**: 全チームの表示・作成・編集・削除。シーズン画面とメンバー編集画面へのナビゲーションリンクあり。使える操作は権限で変わる
+- **チーム作成/編集ダイアログ（TeamDialog）**: チームの名前・略称・種別・監督・活動状態を設定（一般ユーザーは名前・略称・種別だけ）
 - **チームメンバー編集画面（TeamMembers）**: 選手の追加・削除、コストタイプ選択、除外フラグ、総コスト管理
 - **TeamNavigation**: チーム関連画面間のタブナビゲーション共有コンポーネント
 
@@ -20,6 +20,19 @@
 
 - **コミッショナー用チームメンバーシップ管理**: squad/コストタイプの個別更新・削除
 - **コミッショナー用チームマネージャー管理**: 監督・コーチの個別CRUD
+
+### 権限
+
+| 操作 | 使える人 |
+|------|---------|
+| チーム一覧・詳細の閲覧 | ログインした人 |
+| 所属選手の閲覧、契約の登録・変更・放出とその取り消し | ログインした人（チームは問わない） |
+| チームの追加 | コミッショナー。一般は、監督にひも付いた本人が自分を監督として追加する場合だけで、稼働中のチームは 1 人 2 つまで |
+| チーム名・略称・活動状態・監督・コーチの変更 | コミッショナー |
+| チームの削除 | コミッショナー |
+
+一般ユーザーが他チームの契約を変える時も、検査は自分のチームと同じ。
+API ごとに通る人は [`thbigmatome/docs/api-endpoints.md`「権限の区分」](../thbigmatome/docs/api-endpoints.md#権限の区分) を参照。
 
 ---
 
@@ -81,11 +94,17 @@
 │  チーム一覧                                   [+ チームを追加]   │
 ├─────────────────────────────────────────────────────────────────┤
 │  ID │ チーム名 │ 略称 │ 監督名 │ 活動中 │ 操作                  │
-│  1  │ 紅魔館   │ SDM  │ 霊夢   │   ✓   │ [メンバー][編集][削除] │
-│  2  │ 白玉楼   │ WHT  │ 魔理沙 │   ✓   │ [メンバー][編集][削除] │
-│  3  │ 永遠亭   │ EIT  │ -      │       │ [メンバー][編集][削除] │
+│  1  │ 紅魔館   │ SDM  │ 霊夢   │   ✓   │ [シーズン][メンバー][編集][削除] │
+│  2  │ 白玉楼   │ WHT  │ 魔理沙 │   ✓   │ [シーズン][メンバー][編集][削除] │
+│  3  │ 永遠亭   │ EIT  │ -      │       │ [シーズン][メンバー][編集][削除] │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+上の図はコミッショナーの表示。
+一般ユーザーには [編集] と [削除] を出さず、[チームを追加] は `canAddTeam` が true の人にだけ出す。
+スマホ幅では、表を 1 チームずつの縦積みで表示する。
+
+**入口:** 一般ユーザーはサイドメニューの「ホーム」の下の「チーム一覧」、コミッショナーは「管理」の中の「チーム一覧」。
 
 **データテーブルヘッダー定義:**
 
@@ -96,15 +115,16 @@
 | 略称 | `short_name` | 可 | チーム略称 |
 | 監督名 | `manager_name` | 不可 | 監督の名前（カスタムスロットで `item.director?.name` を表示） |
 | 活動中 | `is_active` | 不可 | アクティブフラグ（`mdi-check` アイコン表示） |
-| 操作 | `actions` | 不可 | メンバー編集・チーム編集・削除アイコン |
+| 操作 | `actions` | 不可 | シーズン・メンバー編集・チーム編集・削除アイコン |
 
 **操作アイコン:**
 
-| アイコン | 動作 |
-|---------|------|
-| `mdi-account-group` | チームメンバー編集画面（`/teams/:teamId/members`）へ遷移。`navigateToMembers(item.id)` で `router.push` |
-| `mdi-pencil` | チーム編集ダイアログ（`TeamDialog`）を開く。`openDialog(item)` で既存データのコピーを渡す |
-| `mdi-delete` | `ConfirmDialog` で確認後、`DELETE /api/v1/teams/:id` を実行 |
+| アイコン | 出す相手 | 動作 |
+|---------|---------|------|
+| `mdi-calendar-star` | 全員 | シーズン画面（`/teams/:teamId/season`）へ遷移。`navigateToSeason(item)` で `router.push` |
+| `mdi-account-group` | 全員 | チームメンバー編集画面（`/teams/:teamId/members`）へ遷移。`navigateToMembers(item.id)` で `router.push` |
+| `mdi-pencil` | コミッショナー | チーム編集ダイアログ（`TeamDialog`）を開く。`openDialog(item)` で既存データのコピーを渡す |
+| `mdi-delete-outline` | コミッショナー | `ConfirmDialog` で確認後、`DELETE /api/v1/teams/:id` を実行 |
 
 **データ取得:**
 ```typescript
@@ -178,14 +198,18 @@ const navigateToMembers = (teamId: number) => {
 |  名前:        [________________] |
 |  略称:        [________________] |
 |  監督:        [▼ 霊夢        ]   |
-|  コーチ:      [▼ 魔理沙, 早苗]   |
+|  種別:        (●)通常 ( )ハチナイ |
 |  [✓] 活動中                       |
 |                                  |
 |          [キャンセル] [保存]      |
 +──────────────────────────────────+
 ```
 
-**Props（`TeamDialog.vue:79-89`）:**
+上の図はコミッショナーの表示。
+一般ユーザーには「監督」と「活動中」の欄を出さない。監督は追加した本人になる。
+コーチを設定する欄は無い。
+
+**Props:**
 
 | Prop | 型 | デフォルト | 説明 |
 |------|-----|---------|------|
@@ -195,7 +219,7 @@ const navigateToMembers = (teamId: number) => {
 
 **Emits:**
 - `update:isVisible`: ダイアログ表示状態の変更
-- `save`: 保存完了通知（親が `fetchTeams()` を再実行）
+- `save`: 保存完了通知（チーム一覧では、親が `fetchTeams()` を再実行）
 
 **フォームフィールド:**
 
@@ -203,65 +227,67 @@ const navigateToMembers = (teamId: number) => {
 |-----------|---------|------|-------------|------|
 | 名前 | `editedTeam.name` | `v-text-field` | `required`（空文字不可） | チーム正式名称 |
 | 略称 | `editedTeam.short_name` | `v-text-field` | なし | チーム略称（任意） |
-| 監督 | `editedTeam.director_id` | `v-autocomplete` | なし | 監督（Managerテーブルから選択）。`defaultManagerId` 設定時は `readonly` |
-| コーチ | `editedTeam.coach_ids` | `v-autocomplete (multiple)` | なし | コーチ（複数選択可） |
-| 活動中 | `editedTeam.is_active` | `v-checkbox` | なし | アクティブフラグ（デフォルト: `true`） |
+| 監督 | `editedTeam.director_id` | `v-autocomplete` | なし | コミッショナーだけに表示。監督（Managerテーブルから選択）。`defaultManagerId` 設定時は `readonly`。稼働中のチームを 2 つ受け持つ監督は選べない |
+| 種別 | `editedTeam.team_type` | `v-radio-group` | なし | `normal`（通常）/ `hachinai`（ハチナイ）。作成後は変更できない |
+| 活動中 | `editedTeam.is_active` | `v-checkbox` | なし | コミッショナーだけに表示。アクティブフラグ（デフォルト: `true`） |
 
-**内部状態（EditedTeam型、`TeamDialog.vue:98-104`）:**
+**内部状態（EditedTeam型）:**
 ```typescript
 interface EditedTeam {
-  name: string;
-  short_name: string;
-  is_active: boolean;
-  director_id?: number | null;
-  coach_ids?: number[];
+  name: string
+  short_name: string
+  is_active: boolean
+  team_type: 'normal' | 'hachinai'
+  director_id?: number | null
 }
 ```
 
-**バリデーション（`TeamDialog.vue:119-123`）:**
+**バリデーション:**
 ```typescript
 const rules = {
   required: (value: string) => !!value || t('validation.required'),
 };
 const isFormValid = computed(() => !!editedTeam.value.name);
 ```
-- 保存ボタンは `isFormValid` が `false` の場合に `:disabled` で無効化
+- 保存ボタンは、`isFormValid` が `false` の時と保存中（`saving`）に `:disabled` で無効化する。保存中にもう一度押しても送信しない
 
-**動作フロー（`TeamDialog.vue:135-153`）:**
+**動作フロー:**
 
 1. **新規作成**（`props.team` が `null`）:
    - タイトル: `t('teamDialog.title.add')`
-   - `editedTeam` をデフォルト値で初期化: `{ name: '', short_name: '', is_active: true, director_id: null, coach_ids: [] }`
+   - `editedTeam` をデフォルト値で初期化: `{ name: '', short_name: '', is_active: true, team_type: 'normal', director_id: null }`
    - `defaultManagerId` があれば `director_id` に設定
-   - 保存: `POST /api/v1/teams` に `{ team: teamData }` を送信
+   - 保存: `POST /api/v1/teams` に、コミッショナーは `{ team: teamData }`、一般は `{ team: { name, short_name, team_type } }` を送信
+   - 成功後、`refreshUserState()` でユーザー情報（`can_add_team`）と自分のチームを取り直す
 
-2. **編集**（`props.team` がオブジェクト）:
+2. **編集**（`props.team` がオブジェクト。コミッショナーだけが使う）:
    - タイトル: `t('teamDialog.title.edit')`
    - `editedTeam` を `props.team` から初期化:
      - `director_id`: `props.team.director?.id`
-     - `coach_ids`: `props.team.coaches?.map(c => c.id) ?? []`
-   - 保存: `PATCH /api/v1/teams/:id` に `{ team: teamData }` を送信
+   - 保存: `PATCH /api/v1/teams/:id` に `{ team: teamData }` を送信。`coach_ids` は送らないので、コーチは変わらない
 
-3. 保存成功時: `save` イベントを emit → 親が `fetchTeams()` 実行 → ダイアログ閉じる
+3. 保存成功時: `save` イベントを emit → ダイアログ閉じる（チーム一覧では、親が `fetchTeams()` を実行）
 
 4. 保存失敗時: エラーメッセージをスナックバーで表示
    - `error.response.data.errors` が配列の場合、改行区切りで連結して表示
 
-**監督・コーチ選択肢の取得（`TeamDialog.vue:125-133`）:**
+**監督の選択肢の取得:**
 ```typescript
 const fetchManagers = async () => {
-  const response = await axios.get<Manager[]>('/managers');
-  managers.value = response.data;
-};
+  const response = await axios.get<PaginatedResponse<Manager>>('/managers', {
+    params: { unpaginated: true },
+  })
+  managers.value = response.data.data
+}
 ```
-- ダイアログ表示時（`watch(() => props.isVisible)`）に `managers.value.length === 0` のときのみ取得（キャッシュ）
+- コミッショナーがダイアログを開くたびに取得する。一般ユーザーでは呼ばない
 
-**defaultManagerId の watch（`TeamDialog.vue:155-159`）:**
+**defaultManagerId の watch:**
 - `defaultManagerId` が変更され、新規作成モードの場合、`editedTeam.director_id` を自動設定（`immediate: true`）
 
 **国際化キー:**
 - `teamDialog.title.add` / `teamDialog.title.edit`: ダイアログタイトル
-- `teamDialog.form.name` / `shortName` / `director` / `coaches` / `isActive`: フォームラベル
+- `teamDialog.form.name` / `shortName` / `director` / `teamType` / `isActive`: フォームラベル
 - `teamDialog.notifications.addSuccess` / `updateSuccess`: 保存成功メッセージ
 - `teamDialog.notifications.saveFailed` / `saveFailedWithErrors` / `fetchManagersFailed`: エラーメッセージ
 
@@ -587,6 +613,8 @@ end
 
 **認証:** 必要
 
+**認可:** ログインした人（チームは問わない）
+
 **レスポンス（200 OK）:** チーム一覧取得と同じ形式の単一オブジェクト
 
 **レスポンス（404 Not Found）:**
@@ -598,7 +626,7 @@ end
 
 **処理:**
 ```ruby
-# app/controllers/api/v1/teams_controller.rb:13-15, 47-51
+# app/controllers/api/v1/teams_controller.rb
 def show
   render json: @team, serializer: TeamSerializer
 end
@@ -623,47 +651,71 @@ end
 
 **認証:** 必要
 
-**リクエスト:**
+**認可:** コミッショナー、または監督にひも付いた本人
+
+**リクエスト（コミッショナー）:**
 ```json
 {
   "team": {
     "name": "守矢神社",
     "short_name": "MRY",
     "is_active": true,
+    "team_type": "normal",
     "director_id": 3,
     "coach_ids": [4, 5]
   }
 }
-
 ```
 
-**許可パラメータ（`teams_controller.rb:53-55`）:**
-```ruby
-def team_params
-  params.require(:team).permit(:name, :short_name, :is_active, :director_id, coach_ids: [])
-end
+**リクエスト（一般）:**
+```json
+{
+  "team": {
+    "name": "守矢神社",
+    "short_name": "MRY",
+    "team_type": "normal"
+  }
+}
 ```
+
+一般ユーザーが `is_active`・`director_id`・`coach_ids` を送っても、エラーにせず無視する。
+監督は必ず本人になり、`teams.user_id` には何も入れない。
 
 **レスポンス（201 Created）:** TeamSerializerの出力（チーム詳細と同形式）
 
 **レスポンス（422 Unprocessable Entity）:**
 ```json
 {
-  "errors": ["Name can't be blank"]
+  "errors": ["稼働中のチームは2つまでです"]
 }
 ```
 
-**処理フロー:**
+| 条件 | 対象 |
+|------|------|
+| チーム名が無いなど、チームの検証に落ちた | 全員 |
+| 監督へのひも付けが無い | 一般 |
+| 稼働中のチーム（所有または監督。コーチは数えない）が既に 2 つある | 一般 |
+| 指定した監督が、稼働中のチームを既に 2 つ受け持っている | コミッショナー |
+
+**処理フロー（コミッショナー）:**
 ```
 [1] team_params から director_id, coach_ids を除外して Team.new
        ↓
-[2] team.save 実行
+[2] トランザクション内で team.save → update_managers(team) で監督・コーチを設定
        ↓
-[3a] 保存成功時:
-       → update_managers(team, director_id, coach_ids) で監督・コーチを設定
-       → 201 Created で TeamSerializer の結果を返却
-[3b] 保存失敗時:
-       → 422 Unprocessable Entity でエラーメッセージ配列を返却
+[3a] 成功時: 201 Created で TeamSerializer の結果を返却
+[3b] どちらかに失敗した時: 422 を返す。チームも残らない
+```
+
+**処理フロー（一般）:**
+```
+[1] current_user.linked_manager で本人の監督を取得（無ければ 422）
+       ↓
+[2] 監督の行をロックし、at_team_limit? で上限を確認（達していれば 422）
+       ↓
+[3] 同じトランザクションでチームと、本人を監督とする TeamManager を作成
+       ↓
+[4] 201 Created で TeamSerializer の結果を返却
 ```
 
 ---
@@ -676,21 +728,37 @@ end
 
 **認証:** 必要
 
-**リクエスト:** チーム作成と同形式
+**認可:** コミッショナー。一般ユーザーは自分のチームでも 403
+
+**リクエスト:** チーム作成（コミッショナー）と同形式。`director_id` と `coach_ids` は、キーを送った時だけ変わる（「チーム作成・編集時の監督・コーチ管理」を参照）
 
 **レスポンス（200 OK）:** TeamSerializerの出力
 
-**レスポンス（422 Unprocessable Entity）:** チーム作成と同形式のエラー
+**レスポンス（403 Forbidden）:** `{ "errors": ["Forbidden"] }`
+
+**レスポンス（422 Unprocessable Entity）:** チーム名と監督・コーチの保存は 1 つのトランザクションで行い、失敗した時はどれも変わらない
+
+| 条件 | 形 |
+|------|------|
+| チームの検証や、監督・コーチの保存に失敗した（監督の上限超えを含む） | `{ "errors": [...] }` |
+| 新しい監督の他チームと選手が重複する | `{ "error": "..." }` |
+| `team_type` を変えようとした | `{ "error": "..." }` |
 
 **処理:**
 ```ruby
-# app/controllers/api/v1/teams_controller.rb:30-37
+# app/controllers/api/v1/teams_controller.rb（team_type の検査と例外処理は省略）
 def update
-  if @team.update(team_params.except(:director_id, :coach_ids))
-    update_managers(@team, team_params[:director_id], team_params[:coach_ids])
-    render json: @team, serializer: TeamSerializer
+  saved = Team.transaction do
+    next false unless @team.update(team_params.except(:director_id, :coach_ids))
+
+    update_managers(@team)
+    true
+  end
+
+  if saved
+    render json: @team.reload, serializer: TeamSerializer
   else
-    render json: { errors: @team.errors.full_messages }, status: :unprocessable_entity
+    render_team_errors(@team.errors.full_messages)
   end
 end
 ```
@@ -704,6 +772,8 @@ end
 **コントローラー:** `Api::V1::TeamsController#destroy`
 
 **認証:** 必要
+
+**認可:** コミッショナー
 
 **レスポンス（204 No Content）:** レスポンスボディなし
 
@@ -736,6 +806,8 @@ end
 **コントローラー:** `Api::V1::TeamPlayersController#index`
 
 **認証:** 必要
+
+**認可:** ログインした人（チームは問わない）
 
 **クエリパラメータ:**
 - `cost_list_id`（任意）: コスト一覧表のID。シリアライザーで `current_cost` 計算に使用
@@ -852,6 +924,8 @@ end
 
 **認証:** 必要
 
+**認可:** ログインした人（チームは問わない）
+
 **リクエスト:**
 ```json
 {
@@ -949,6 +1023,8 @@ end
 **コントローラー:** `Api::V1::TeamMembershipsController#index`
 
 **認証:** 必要
+
+**認可:** ログインした人（チームは問わない）
 
 **レスポンス（200 OK）:**
 ```json
@@ -1319,6 +1395,7 @@ end
 | `presence` | `role` | 常時 | 役割は必須 |
 | `uniqueness` (scope: `:role`) | `team_id` | `director?` の場合のみ | 1チームに監督は1人まで |
 | カスタム | `manager_id` | `create`/`update` 時 | 同一リーグ内の複数チームへの兼任を禁止 |
+| カスタム（`director_team_limit`） | `manager_id` | `create`/`update` 時、`director?` の場合のみ | 監督を務める稼働中のチームは 1 人 2 つまで |
 
 **同一リーグ兼任禁止の詳細:**
 
@@ -1376,41 +1453,52 @@ end
 
 ### チーム作成・編集時の監督・コーチ管理
 
-**実装（`app/controllers/api/v1/teams_controller.rb:57-71`）:**
+**実装（`app/controllers/api/v1/teams_controller.rb`）:**
 ```ruby
-def update_managers(team, director_id, coach_ids)
-  team.transaction do
-    team.director = director_id.present? ? Manager.find_by(id: director_id) : nil
+# director_id と coach_ids は、キーが送られた時だけ変える。明示の null と空の配列は外す指示
+def update_managers(team)
+  assign_director(team, team_params[:director_id]) if params[:team].key?(:director_id)
+  replace_coaches(team, team_params[:coach_ids]) if params[:team].key?(:coach_ids)
+end
 
-    team.coach_team_managers.destroy_all
-    if coach_ids.present?
-      coach_ids.uniq.each do |id|
-        team.coach_team_managers.create!(manager_id: id)
-      end
-    end
-  end
-rescue ActiveRecord::RecordInvalid => e
-  team.errors.add(:base, e.message)
-  raise ActiveRecord::Rollback
+# 監督を替えない時は何もしない。中間の行は create! で作り、検証の失敗を例外にする
+def assign_director(team, director_id)
+  current = team.director_team_manager
+  return if director_id.to_s == current&.manager_id.to_s
+
+  check_director_sibling_overlap!(team, director_id) if director_id.present?
+  manager = Manager.find_by(id: director_id)
+  current&.destroy!
+  team.team_managers.create!(manager: manager, role: :director) if manager
+end
+
+def replace_coaches(team, coach_ids)
+  team.coach_team_managers.destroy_all
+  Array(coach_ids).uniq.each { |id| team.coach_team_managers.create!(manager_id: id) }
 end
 ```
 
-**処理フロー:**
-1. トランザクション開始
-2. **監督の設定**: `director_id` が存在すれば `Manager.find_by(id:)` で検索して `team.director =` で割り当て。存在しなければ `nil` を代入（監督なし）。既存の監督レコードは `has_one` の自動処理で削除される
-3. **コーチの再設定**: `team.coach_team_managers.destroy_all` で既存コーチを全削除 → `coach_ids` から重複削除（`uniq`）して各コーチの `TeamManager` レコードを作成
-4. エラー時: `team.errors` にメッセージを追加してロールバック
+コミッショナーの作成と更新が使う。
+一般ユーザーの追加は通らず、本人を監督とする行だけを作る（「3. チーム作成」を参照）。
+
+**送った値と結果:**
+
+| 送り方 | 監督（`director_id`） | コーチ（`coach_ids`） |
+|--------|---------------------|---------------------|
+| キーを送らない | 変わらない | 変わらない |
+| `null`・空の配列 | 外れる | 全員外れる |
+| 値を送る | 今と違う監督なら入れ替わる | 送った顔ぶれに置き換わる |
 
 **制約:**
 - 監督（director）は0人または1人（`TeamManager` モデルの `uniqueness` バリデーションでも保証）
+- 監督を務める稼働中のチームは、1 人 2 つまで（`director_team_limit`）
+- 監督を替える時、新しい監督の他チームと選手が重複していれば止める（`DirectorSiblingCheck`）
 - コーチ（coach）は複数人設定可能
-- 同一リーグ内の兼任禁止バリデーション（`TeamManager` モデル）がトリガーされる場合がある
-  - `team.coach_team_managers.create!` が `RecordInvalid` を raise → rescue でロールバック
+- どれかに失敗すると例外になり、呼び出し元のトランザクションごと取り消される。チーム名などの変更も残らない
 
 **注意点:**
-- `director_id` に無効なIDを指定すると、`Manager.find_by` が `nil` を返すため監督が未設定になる（エラーにならない）
-- `coach_ids` が空またはパラメータに含まれない場合、既存のコーチがすべて削除される
-- コーチ更新は毎回「全削除→再作成」方式のため、既存のコーチのIDは保持されない
+- `director_id` に存在しないIDを指定すると、`Manager.find_by` が `nil` を返すため監督が未設定になる（エラーにならない）
+- コーチは `coach_ids` を送るたびに「全削除→再作成」するため、`team_managers` の行のIDは保持されない
 
 ---
 
@@ -1585,7 +1673,8 @@ export interface PlayerType {
 - Emits: `update:isVisible`, `save`
 - 状態:
   - `editedTeam: ref<EditedTeam>({...defaultTeam})` — フォーム入力内容
-  - `managers: ref<Manager[]>([])` — 監督・コーチ選択肢（初回表示時にフェッチ、キャッシュ）
+  - `managers: ref<Manager[]>([])` — 監督の選択肢（コミッショナーがダイアログを開くたびに取得）
+  - `saving: ref(false)` — 保存中フラグ。二重送信を防ぐ
   - `isFormValid: computed(() => !!editedTeam.value.name)` — フォームバリデーション
 
 **TeamMembers.vue:**
@@ -1763,7 +1852,7 @@ end
 
 **主要な特徴:**
 - カード型チーム選択UI（`TopMenu`）とコミッショナーモードの切り替え
-- チーム一覧画面でのCRUD操作（`TeamsController` 5アクション）とメンバー編集へのナビゲーション
+- チーム一覧画面でのCRUD操作（`TeamsController` 5アクション。編集・削除はコミッショナー、追加は監督にひも付いた本人も可）とメンバー編集へのナビゲーション
 - TeamNavigation共有コンポーネントによるチーム関連画面間のタブナビゲーション
 - チームメンバー編集画面での選手追加・削除、コストタイプ選択、除外フラグ（`TeamPlayersController` 一括更新方式）
 - 守備適性情報付きメンバー一覧（`TeamMembershipsController`）

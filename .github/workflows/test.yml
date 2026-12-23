@@ -14,10 +14,19 @@ on:
 jobs:
   # ============================================================
   # BE: RSpec テスト (thbigmatome)
+  # spec ファイルを組に分けて並べて走らせる。組分けは script/ci_rspec_shard.rb。
+  # 組の数は matrix の並びの長さだけで決まる (strategy.job-total)
   # ============================================================
-  rspec-tests:
-    name: RSpec (BE)
+  rspec-shards:
+    name: RSpec shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
+    # 通常は約 2.5 分。libvips の取り寄せのやり直しが最後まで続く分 (最大約 12 分) を見込んだ上限
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
 
     # thbigmatome ディレクトリに変更があった場合のみ実行
     # ※ PRで常に実行したい場合はこのフィルターを削除してください
@@ -54,9 +63,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # config/initializers/vips_block_untrusted.rb が起動時に Vips.block_untrusted を呼ぶため libvips (>= 8.13) が必要
+      # config/initializers/vips_block_untrusted.rb が起動時に Vips.block_untrusted を呼ぶため libvips (>= 8.13) が必要。
+      # ruby-vips は実行時の共有ライブラリを開くだけなので、開発用の libvips-dev は入れない。
+      # libvips は仮想パッケージで、その版の実行時パッケージ (libvips42t64 など) が入る (Dockerfile と同じ指定)。
+      # 配布元が遅い時に長く待たないよう、取り寄せだけを時間で区切ってやり直し (取れた分は引き継がれる)、
+      # dpkg が動く導入は区切らない
       - name: Install libvips
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips-dev
+        run: |
+          apt_get() {
+            limit=$1
+            shift
+            sudo timeout --kill-after=10 "$limit" apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "$@"
+          }
+          for attempt in 1 2 3; do
+            if apt_get 60 update && apt_get 180 install -y --no-install-recommends --download-only libvips; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::libvips を取り寄せられなかった (3 回)"
+              exit 1
+            fi
+            echo "::warning::libvips の取り寄せをやり直す ($attempt 回目が失敗)"
+          done
+          sudo apt-get install -y --no-install-recommends --no-download libvips
         working-directory: .
 
       - name: Set up Ruby
@@ -75,7 +104,23 @@ jobs:
           bin/rails db:schema:load
 
       - name: Run RSpec
-        run: bundle exec rspec
+        run: ruby script/ci_rspec_shard.rb ${{ strategy.job-index }} ${{ strategy.job-total }}
+
+  # 全部の組が通った時だけ通る。組が失敗・取り消し・skip なら失敗にする
+  # (この job が skip されると通過扱いになるので always() を付ける)
+  rspec-tests:
+    name: RSpec (BE)
+    needs: rspec-shards
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check all RSpec shards
+        env:
+          SHARDS_RESULT: ${{ needs.rspec-shards.result }}
+        run: |
+          echo "rspec-shards: $SHARDS_RESULT"
+          test "$SHARDS_RESULT" = success
 
   # ============================================================
   # FE: Vitest テスト (thbigmatome-front)

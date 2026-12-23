@@ -33,6 +33,10 @@
             (row: { item: Team }) => (row.item.is_active ? {} : { class: 'on-surface-variant' })
           "
         >
+          <template #[`item.name`]="{ item }">
+            <TeamNameLink :team-id="item.id" :name="item.name" @open="navigateToSeason(item)" />
+          </template>
+
           <template #[`item.team_type`]="{ item }">
             <v-chip
               v-if="item.team_type === 'hachinai'"
@@ -112,6 +116,7 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import AsyncState from '@/components/shared/AsyncState.vue'
 import PageLayout from '@/components/shared/PageLayout.vue'
 import RowIconButton from '@/components/shared/RowIconButton.vue'
+import TeamNameLink from '@/components/shared/TeamNameLink.vue'
 import { tableCell } from '@/components/shared/tableCells'
 import { type Team } from '@/types/team'
 import TeamDialog from '@/components/TeamDialog.vue'

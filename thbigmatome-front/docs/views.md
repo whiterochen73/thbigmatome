@@ -157,7 +157,7 @@
   - POST `/teams`（TeamDialog経由）
   - PATCH `/teams/:id`（TeamDialog経由）
 - **主要なcomposable/store**: `useSnackbar`, `useI18n`
-- **画面構成**: データテーブル（チーム名・略称・操作。600px 未満は縦積みで ID・チーム名・監督名・種別・操作）・TeamDialogコンポーネント（保存の送信中は保存ボタンを押せない）・ConfirmDialog
+- **画面構成**: データテーブル（チーム名・略称・操作。チーム名はシーズンへのリンク。600px 未満は縦積みで ID・チーム名・監督名・種別・操作）・TeamDialogコンポーネント（保存の送信中は保存ボタンを押せない）・ConfirmDialog
 - **他画面への遷移先**: `/teams/:teamId/season`, `/teams/:teamId/members`
 
 ---
@@ -191,6 +191,7 @@
   - GET `/teams/:id`
 - **主要なcomposable/store**: `useTeamSelectionStore`（Pinia）
 - **画面構成**:
+  - シーズンが無い時: シーズンの開始フォームは自分のチームとコミッショナーにだけ出す。ほかのチームでは「チーム編成」への入口だけを出す
   - `calendar` タブ: 試合カレンダー・結果入力
   - `roster` タブ: 登録選手ロスター（ActiveRosterコンポーネント）
   - `absences` タブ: 欠場履歴（PlayerAbsenceHistoryコンポーネント）

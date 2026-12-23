@@ -210,6 +210,102 @@ RSpec.describe TwoWayContractSwitch do
 
       expect(results.find { |r| r[:membership_id] == target.id }).to include(status: "skip")
     end
+
+    # Test Basis: 同 §6.5（戻し用 CSV で戻す）。戻す・戻さないの判定は CSV の行の順に依らない（cmd_3014）
+    def revert_entries
+      io = StringIO.new
+      described_class.revert_csv(run, io)
+      CSV.parse(io.string, headers: true).map(&:to_h)
+    end
+
+    def entry_of(entries, tm)
+      entries.find { |e| e["membership_id"].to_i == tm.id }
+    end
+
+    [ [ "変わった所属が先", false ], [ "変わった所属が後", true ] ].each do |label, reversed|
+      it "戻す前に契約が変わっていた所属は、CSV の順に依らず戻さない（#{label}）" do
+        entries = revert_entries
+        target.update_columns(selected_cost_type: "fielder_only_cost")
+        ordered = [ entry_of(entries, target), entry_of(entries, chimata_tm) ]
+        ordered.reverse! if reversed
+
+        results = described_class.revert!(ordered, dry_run: false)
+
+        expect(results.map { |r| r[:membership_id] }).to eq(ordered.map { |e| e["membership_id"].to_i }) # 結果は CSV の順
+        expect(results.to_h { |r| [ r[:membership_id].to_i, r.values_at(:status, :reason) ] }).to eq(
+          target.id => [ "skip", "contract_changed_since (now fielder_only_cost)" ],
+          chimata_tm.id => [ "restored", nil ]
+        )
+        expect(TeamMembershipChange.where(team_membership_id: target.id)).not_to be_empty
+        expect(contract_of(chimata_tm)).to eq("pitcher_only_cost")
+      end
+    end
+
+    # 画面の契約変更と同じ経路（writer）。写しだけでなく変更記録も足される
+    def write_contract(tm, cost_type)
+      players = [ target, chimata_tm ].map do |row|
+        row.reload
+        { player_id: row.player_id, selected_cost_type: row == tm ? cost_type : row.selected_cost_type,
+          excluded_from_team_total: row.excluded_from_team_total, display_name: row.display_name, player_card_id: row.player_card_id }
+      end
+      TeamMembershipWriter.new(team: team, user: nil, commissioner: true).update!(players, date: date)
+    end
+
+    {
+      %w[fielder_only_cost] => "contract_changed_since (now fielder_only_cost)",
+      %w[fielder_only_cost two_way_cost] => "later_changes_exist" # 変えてから二刀流へ戻した。写しは切り替え先と同じ
+    }.each do |cost_types, reason|
+      it "画面で後から契約を変えた所属（#{cost_types.join(' → ')}）は、CSV の後ろの行でも #{reason} で戻さない" do
+        entries = revert_entries
+        cost_types.each { |cost_type| write_contract(target, cost_type) }
+        ordered = [ entry_of(entries, chimata_tm), entry_of(entries, target) ]
+
+        results = described_class.revert!(ordered, dry_run: false)
+
+        expect(results.map { |r| r.values_at(:status, :reason) }).to eq([ [ "restored", nil ], [ "skip", reason ] ])
+        expect(contract_of(target)).to eq(cost_types.last)
+      end
+    end
+
+    it "検査の後、戻す直前に足された変更記録も見て戻さない" do
+      entries = revert_entries
+      ordered = [ entry_of(entries, chimata_tm), entry_of(entries, target) ]
+      # 1 行目を戻している間に、画面で 2 行目の所属が変えて戻された形
+      added = false
+      allow(described_class).to receive(:revert_one).and_wrap_original do |original, entry|
+        %w[fielder_only_cost two_way_cost].each { |cost_type| write_contract(target, cost_type) } unless added
+        added = true
+        original.call(entry)
+      end
+
+      results = described_class.revert!(ordered, dry_run: false)
+
+      expect(results.map { |r| r.values_at(:status, :reason) }).to eq([ [ "restored", nil ], [ "skip", "later_changes_exist" ] ])
+      expect(contract_of(target)).to eq("two_way_cost")
+    end
+
+    it "同じ所属が 2 回あれば 2 件目は戻さず、空の CSV は何もしない" do
+      entry = entry_of(revert_entries, target)
+
+      expect(described_class.revert!([], dry_run: false)).to eq([])
+      results = described_class.revert!([ entry, entry ], dry_run: false)
+
+      expect(results.map { |r| r.values_at(:status, :reason) }).to eq(
+        [ [ "restored", nil ], [ "skip", "contract_changed_since (now normal_cost)" ] ]
+      )
+    end
+
+    # 順の指定が無い読み出しの返る順は実行計画と行の置き場所で変わり、テストから確実には作れないので、問い合わせを見る
+    it "一覧（戻し用 CSV の順）は、所属を id 順に読んで作る" do
+      queries = []
+      collect = ->(*, payload) { queries << payload[:sql] if payload[:sql].start_with?('SELECT "team_memberships".* FROM "team_memberships"') }
+
+      rows = ActiveSupport::Notifications.subscribed(collect, "sql.active_record") { described_class.new.plan }
+
+      expect(rows.map(&:membership_id)).to eq([ target.id, chimata_tm.id ])
+      expect(queries).not_to be_empty
+      expect(queries).to all(end_with('ORDER BY "team_memberships"."id" ASC'))
+    end
   end
 
   it "二刀流への書き込みが検査で止まった所属は rejected として理由を出す（非コミッショナーで流した時）" do

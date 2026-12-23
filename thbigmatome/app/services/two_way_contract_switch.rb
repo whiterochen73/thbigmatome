@@ -50,11 +50,21 @@ class TwoWayContractSwitch
     rows
   end
 
-  # 戻し用 CSV の行（Hash の配列）から戻す。dry_run なら巻き戻す
+  # 戻し用 CSV の行（Hash の配列）から戻す。dry_run なら巻き戻す。結果は CSV の順
+  # 戻せるかの検査は、書き換えを始める前に全件分済ませる。1 件戻すたびにチーム全員の写しが変更記録から作り直されるので、
+  # 検査と書き換えを 1 件ずつ交互にすると、後ろの行は作り直した後の写しを見て、判定が CSV の順に依る（cmd_3014）。
+  # 変更記録の検査（record_blocker）は他の行を戻しても変わらないので、戻す直前にも当てる（途中で足された記録を見落とさない）
   def self.revert!(entries, dry_run: true)
     results = []
     ActiveRecord::Base.transaction do
-      entries.each { |entry| results << revert_one(entry) }
+      blocked = entries.map { |entry| revert_blocker(entry) }
+      seen = Set.new
+      entries.zip(blocked).each do |entry, blocker|
+        # 同じ所属の 2 件目からは、前の行で戻した後の状態でもう一度検査する
+        repeated = !seen.add?(entry["membership_id"].to_i)
+        blocker ||= repeated ? revert_blocker(entry) : record_blocker(entry)
+        results << (blocker || revert_one(entry))
+      end
       raise ActiveRecord::Rollback if dry_run
     end
     results
@@ -77,20 +87,33 @@ class TwoWayContractSwitch
     end
   end
 
-  def self.revert_one(entry)
+  # 戻せない行の結果（戻せるなら nil）。読むだけ
+  def self.revert_blocker(entry)
     tm = TeamMembership.find_by(id: entry["membership_id"])
     return { membership_id: entry["membership_id"], status: "skip", reason: "membership_missing" } unless tm
 
-    from = entry["from_cost_type"]
-    to = entry["to_cost_type"]
-    change_ids = entry["change_ids"].to_s.split.map(&:to_i)
+    return result_for(tm, "skip", "contract_changed_since (now #{tm.selected_cost_type})") unless tm.selected_cost_type == entry["to_cost_type"]
+
+    record_blocker(entry)
+  end
+
+  # 変更記録だけを見る検査（戻せるなら nil）。読むだけ。所属が在る行に使う
+  def self.record_blocker(entry)
+    tm = TeamMembership.find(entry["membership_id"])
+    change_ids = change_ids_of(entry)
     changes = TeamMembershipChange.where(id: change_ids)
-    return result_for(tm, "skip", "contract_changed_since (now #{tm.selected_cost_type})") unless tm.selected_cost_type == to
     return result_for(tm, "skip", "changes_missing") unless changes.size == change_ids.size
     return result_for(tm, "skip", "changes_not_this_membership") unless changes.all? { |c| c.team_membership_id == tm.id }
     return result_for(tm, "skip", "later_changes_exist") if change_ids.any? && TeamMembershipChange.where(team_membership_id: tm.id).where("id > ?", change_ids.max).exists?
 
-    changes.destroy_all
+    nil
+  end
+
+  # revert_blocker を通った行だけを渡す
+  def self.revert_one(entry)
+    tm = TeamMembership.find(entry["membership_id"])
+    from = entry["from_cost_type"]
+    TeamMembershipChange.where(id: change_ids_of(entry)).destroy_all
     RosterState.new(tm.team).rebuild_cache!
     tm.reload
     # 変更記録が 1 件も残らない所属（シーズンの無いチーム・書いた時に初期の join から足した行）は写しが正なので、直接戻す
@@ -103,10 +126,14 @@ class TwoWayContractSwitch
     result_for(tm, "restored", nil)
   end
 
+  def self.change_ids_of(entry)
+    entry["change_ids"].to_s.split.map(&:to_i)
+  end
+
   def self.result_for(tm, status, reason)
     { membership_id: tm.id, status: status, reason: reason }
   end
-  private_class_method :result_for
+  private_class_method :revert_blocker, :record_blocker, :revert_one, :change_ids_of, :result_for
 
   private
 
@@ -119,6 +146,7 @@ class TwoWayContractSwitch
   def load_state(team)
     memberships = team.all_team_memberships
                       .preload(:season_rosters, :team_membership_changes, player: [ :cost_players, { player_cards: :card_set } ], player_card: [ :card_set, :player_card_defenses ])
+                      .order(:id) # 指定しないと返る順は実行計画と行の置き場所で変わり、一覧と戻し用 CSV の順が揺れる
                       .to_a
     RosterState.new(team, memberships: memberships)
   end

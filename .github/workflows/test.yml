@@ -14,10 +14,17 @@ on:
 jobs:
   # ============================================================
   # BE: RSpec テスト (thbigmatome)
+  # spec ファイルを組に分けて並べて走らせる。組分けは script/ci_rspec_shard.rb。
+  # 組の数は matrix の並びの長さだけで決まる (strategy.job-total)
   # ============================================================
-  rspec-tests:
-    name: RSpec (BE)
+  rspec-shards:
+    name: RSpec shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
 
     # thbigmatome ディレクトリに変更があった場合のみ実行
     # ※ PRで常に実行したい場合はこのフィルターを削除してください
@@ -75,7 +82,23 @@ jobs:
           bin/rails db:schema:load
 
       - name: Run RSpec
-        run: bundle exec rspec
+        run: ruby script/ci_rspec_shard.rb ${{ strategy.job-index }} ${{ strategy.job-total }}
+
+  # 全部の組が通った時だけ通る。組が失敗・取り消し・skip なら失敗にする
+  # (この job が skip されると通過扱いになるので always() を付ける)
+  rspec-tests:
+    name: RSpec (BE)
+    needs: rspec-shards
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check all RSpec shards
+        env:
+          SHARDS_RESULT: ${{ needs.rspec-shards.result }}
+        run: |
+          echo "rspec-shards: $SHARDS_RESULT"
+          test "$SHARDS_RESULT" = success
 
   # ============================================================
   # FE: Vitest テスト (thbigmatome-front)

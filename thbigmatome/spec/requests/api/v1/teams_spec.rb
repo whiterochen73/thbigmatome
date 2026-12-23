@@ -160,10 +160,11 @@ RSpec.describe "Api::V1::TeamsController", type: :request do
     end
   end
 
+  # Test Basis: context/thbig-dugout-permission-redesign.md PERM-015（更新は運営だけ）
   describe "PATCH /api/v1/teams/:id" do
-    include_context "authenticated user"
+    include_context "authenticated commissioner"
 
-    let!(:team) { create(:team, name: "旧名前", user: user) }
+    let!(:team) { create(:team, name: "旧名前") }
 
     it "updates the team" do
       patch "/api/v1/teams/#{team.id}", params: { team: { name: "新名前" } }, as: :json

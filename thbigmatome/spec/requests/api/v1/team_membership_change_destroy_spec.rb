@@ -120,14 +120,15 @@ RSpec.describe "DELETE /api/v1/teams/:team_id/team_membership_changes/:id", type
         expect(response).to have_http_status(:not_found)
       end
 
-      it "アクセス権のないチームは 403（消えない）" do
+      # Test Basis: context/thbig-dugout-permission-redesign.md PERM-028
+      it "他のユーザーのチームの記録も消せる" do
         stranger_team = create(:team, user: create(:user))
         stranger_season = create(:season, team: stranger_team)
         record = create(:team_membership_change, team_membership: create(:team_membership, team: stranger_team), season: stranger_season,
-                                                 kind: "join", effective_on: start_day)
+                                                 kind: "contract", effective_on: start_day)
 
-        expect { delete_change(record, team_id: stranger_team.id) }.not_to change(TeamMembershipChange, :count)
-        expect(response).to have_http_status(:forbidden)
+        expect { delete_change(record, team_id: stranger_team.id) }.to change(TeamMembershipChange, :count).by(-1)
+        expect(response).to have_http_status(:ok)
       end
     end
 

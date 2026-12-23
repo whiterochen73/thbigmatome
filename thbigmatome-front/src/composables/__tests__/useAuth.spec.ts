@@ -32,6 +32,7 @@ vi.mock('@/stores/teamSelection', () => ({
 import axios from 'axios'
 import router from '@/router'
 import { useAuth } from '../useAuth'
+import { useTeamSelectionStore } from '@/stores/teamSelection'
 
 describe('useAuth', () => {
   beforeEach(() => {
@@ -246,5 +247,52 @@ describe('useAuth', () => {
     resolveLogin!({ data: { user: { id: 1, name: 'user', role: 'director' }, message: 'OK' } })
     await loginPromise
     expect(loading.value).toBe(false)
+  })
+
+  // Test Basis: permission-redesign §5.3・§6「追加の後」
+  describe('can_add_team', () => {
+    const serve = (canAdd: boolean | undefined) =>
+      vi.mocked(axios.get).mockImplementation((url: string) =>
+        url === 'auth/current_user'
+          ? Promise.resolve({
+              data: { user: { id: 2, name: 'p', role: 'player', can_add_team: canAdd } },
+            })
+          : Promise.resolve({ data: [{ id: 7, name: '新球団' }] }),
+      )
+
+    it.each([
+      [true, true],
+      [false, false],
+      [undefined, false],
+    ])('canAddTeam は current_user の値に従う（%s → %s）', async (value, expected) => {
+      serve(value)
+      const { checkAuth, canAddTeam } = useAuth()
+      await checkAuth()
+      expect(canAddTeam.value).toBe(expected)
+    })
+
+    it('refreshUserState は読み込み済みでも current_user と自分のチームを取り直す', async () => {
+      const setMyTeams = vi.fn()
+      vi.mocked(useTeamSelectionStore).mockReturnValue({
+        teamsLoaded: true,
+        setMyTeams,
+      } as unknown as ReturnType<typeof useTeamSelectionStore>)
+      serve(false)
+      const { refreshUserState, canAddTeam } = useAuth()
+      await refreshUserState()
+      expect(canAddTeam.value).toBe(false)
+      expect(setMyTeams).toHaveBeenCalledWith([{ id: 7, name: '新球団' }])
+    })
+
+    it('取り直しに失敗しても、ログイン状態と値を消さず、例外も投げない', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      serve(true)
+      const { checkAuth, refreshUserState, canAddTeam, isAuthenticated } = useAuth()
+      await checkAuth()
+      vi.mocked(axios.get).mockRejectedValue(new Error('network'))
+      await expect(refreshUserState()).resolves.toBeUndefined()
+      expect(isAuthenticated.value).toBe(true)
+      expect(canAddTeam.value).toBe(true)
+    })
   })
 })

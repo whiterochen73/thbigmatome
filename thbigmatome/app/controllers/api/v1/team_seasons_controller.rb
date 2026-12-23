@@ -1,8 +1,8 @@
 module Api
   module V1
     class TeamSeasonsController < Api::V1::BaseController
-      include TeamAccessible
-      before_action :authorize_team_access!
+      include TeamLoadable
+      before_action :load_team!
 
       def show
         team = Team.find(params[:team_id])
@@ -15,7 +15,10 @@ module Api
       end
 
       def update_season_schedule
-        season_schedule = SeasonSchedule.find(params[:id])
+        # URL のチームの日程だけを対象にする
+        season_schedule = @team.season&.season_schedules&.find_by(id: params[:id])
+        return render json: { errors: [ "Season schedule not found" ] }, status: :not_found unless season_schedule
+
         if season_schedule.update(season_schedule_params)
           render json: season_schedule
         else

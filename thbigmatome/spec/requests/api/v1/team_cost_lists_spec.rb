@@ -53,12 +53,13 @@ RSpec.describe "Api::V1::TeamCostLists", type: :request do
     expect(get_cost_list).to eq("cost_list" => nil)
   end
 
-  it "他人のチームは見られない（TeamAccessible）" do
+  # Test Basis: context/thbig-dugout-permission-redesign.md PERM-025
+  it "他人のチームの版も読める" do
     other = create(:team)
 
     get "/api/v1/teams/#{other.id}/cost_list", as: :json
 
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:ok)
   end
 
   it "未ログインは 401" do

@@ -1,9 +1,9 @@
 module Api
   module V1
     class SeasonsController < Api::V1::BaseController
-      include TeamAccessible
+      include OwnTeamAuthorizable
 
-      before_action :authorize_team_access!, only: [ :create ]
+      before_action :authorize_own_team!, only: [ :create ]
       before_action :authorize_commissioner!, only: [ :destroy, :update ]
 
       def create

@@ -84,11 +84,11 @@
 
 - **画面名**: ホームポータル / HomePortalView
 - **ルートパス**: `/`
-- **主要機能・目的**: ログイン後の入口。コミッショナーはダッシュボード（CommissionerDashboard）を出す。それ以外はチームが1件なら SeasonPortal をその場に埋め込み、2件以上ならチーム切り替えのタブの下に SeasonPortal を置く
-- **使用APIエンドポイント**: なし（チームは `useAuth` がログイン時に `useTeamSelectionStore` へ読み込み済み）
+- **主要機能・目的**: ログイン後の入口。コミッショナーはダッシュボード（CommissionerDashboard）を出す。それ以外でチームが0件の時は、追加できる人（`can_add_team`）に「チーム追加」、できない人にコミッショナーへの問い合わせ文言を出し、どちらにも「チーム一覧」のボタンを置く。チームが1件なら SeasonPortal をその場に埋め込み、2件以上ならチーム切り替えのタブの下に SeasonPortal を置く
+- **使用APIエンドポイント**: 直接は呼ばない（チームは `useAuth` がログイン時に `useTeamSelectionStore` へ読み込み済み。追加は TeamDialog の POST `/teams`、追加後は GET `/auth/current_user` と GET `/users/me/teams` を取り直す）
 - **主要なcomposable/store**: `useTeamSelectionStore`（Pinia）, `useAuth`
 - **ヘッダーバー**: コミッショナーとチーム0件は `route.meta.title`（ホーム）。チームを出している時は、埋め込んだ SeasonPortal が宣言するチーム名＋「シーズン」
-- **画面構成**: `PageLayout`（コミッショナー: ダッシュボード / チーム0件: 空状態 `AsyncState`（コミッショナーへの問い合わせを示す））。SeasonPortal は自分の骨格を持つので二重に包まない。チーム2件以上のタブだけは下余白を詰めた `PageLayout` に置く
+- **画面構成**: `PageLayout`（コミッショナー: ダッシュボード / チーム0件: 空状態 `AsyncState`（追加できる人は追加の導線、できない人は問い合わせ文言））。SeasonPortal は自分の骨格を持つので二重に包まない。チーム2件以上のタブだけは下余白を詰めた `PageLayout` に置く
 - **他画面への遷移先**: `/teams/:teamId/season`（SeasonPortal、埋め込み）
 
 ---
@@ -150,15 +150,15 @@
 
 - **画面名**: チーム一覧 / TeamList
 - **ルートパス**: `/teams`
-- **主要機能・目的**: チームの一覧表示・追加・編集・削除
+- **主要機能・目的**: チームの一覧表示・追加・編集・削除。一覧とシーズン・メンバーへの移動はログインした人全員（一般はサイドメニュー「ホーム」の下の「チーム一覧」から）。追加は `can_add_team` が true の人、編集と削除はコミッショナーだけに出す。一般の追加ダイアログは名前・短縮名・種別のみ
 - **使用APIエンドポイント**:
   - GET `/teams`
   - DELETE `/teams/:id`
   - POST `/teams`（TeamDialog経由）
   - PATCH `/teams/:id`（TeamDialog経由）
 - **主要なcomposable/store**: `useSnackbar`, `useI18n`
-- **画面構成**: データテーブル（チーム名・略称・操作）・TeamDialogコンポーネント・ConfirmDialog
-- **他画面への遷移先**: なし
+- **画面構成**: データテーブル（チーム名・略称・操作。600px 未満は縦積みで ID・チーム名・監督名・種別・操作）・TeamDialogコンポーネント（保存の送信中は保存ボタンを押せない）・ConfirmDialog
+- **他画面への遷移先**: `/teams/:teamId/season`, `/teams/:teamId/members`
 
 ---
 

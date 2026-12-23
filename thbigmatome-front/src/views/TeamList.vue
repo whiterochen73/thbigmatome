@@ -1,6 +1,6 @@
 <template>
   <PageLayout>
-    <template #actions>
+    <template v-if="canAddTeam" #actions>
       <v-btn color="action" variant="flat" prepend-icon="mdi-plus" @click="openDialog()">
         {{ t('teamList.addTeam') }}
       </v-btn>
@@ -17,7 +17,7 @@
       @retry="fetchTeams"
     >
       <template #empty-actions>
-        <p class="text-caption on-surface-variant mb-0">
+        <p v-if="canAddTeam" class="text-caption on-surface-variant mb-0">
           「チーム追加」からチームを作成し、メンバーを登録してシーズンを開始できます
         </p>
       </template>
@@ -25,8 +25,9 @@
         <v-data-table
           :headers="headers"
           :items="teams"
-          class="ui-table"
+          class="ui-table ui-table--rows"
           item-value="id"
+          mobile-breakpoint="sm"
           :no-data-text="t('teamList.noData')"
           :row-props="
             (row: { item: Team }) => (row.item.is_active ? {} : { class: 'on-surface-variant' })
@@ -76,11 +77,13 @@
                 @click="navigateToMembers(item.id)"
               />
               <RowIconButton
+                v-if="isCommissioner"
                 icon="mdi-pencil"
                 :label="t('settings.rowActions.edit', { name: item.name })"
                 @click="openDialog(item)"
               />
               <RowIconButton
+                v-if="isCommissioner"
                 icon="mdi-delete-outline"
                 danger
                 :label="t('settings.rowActions.delete', { name: item.name })"
@@ -104,10 +107,12 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import axios from '@/plugins/axios'
 import { useSnackbar } from '@/composables/useSnackbar'
+import { useAuth } from '@/composables/useAuth'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import AsyncState from '@/components/shared/AsyncState.vue'
 import PageLayout from '@/components/shared/PageLayout.vue'
 import RowIconButton from '@/components/shared/RowIconButton.vue'
+import { tableCell } from '@/components/shared/tableCells'
 import { type Team } from '@/types/team'
 import TeamDialog from '@/components/TeamDialog.vue'
 import { useTeamSelectionStore } from '@/stores/teamSelection'
@@ -115,18 +120,36 @@ import { useTeamSelectionStore } from '@/stores/teamSelection'
 const { t } = useI18n()
 const router = useRouter()
 const teamSelectionStore = useTeamSelectionStore()
+const { isCommissioner, canAddTeam } = useAuth()
 
 // v-data-tableのヘッダー定義
 const headers = computed(() => [
-  { title: t('teamList.headers.id'), key: 'id', nowrap: true },
-  { title: t('teamList.headers.name'), key: 'name' },
+  { title: t('teamList.headers.id'), key: 'id', nowrap: true, cellProps: tableCell.lead },
+  { title: t('teamList.headers.name'), key: 'name', cellProps: tableCell.title },
   { title: t('teamList.headers.shortName'), key: 'short_name', nowrap: true },
-  { title: t('teamList.headers.teamType'), key: 'team_type', sortable: false, nowrap: true },
-  { title: t('teamList.headers.managerName'), key: 'manager_name', sortable: false },
+  {
+    title: t('teamList.headers.teamType'),
+    key: 'team_type',
+    sortable: false,
+    nowrap: true,
+    cellProps: tableCell.sub2,
+  },
+  {
+    title: t('teamList.headers.managerName'),
+    key: 'manager_name',
+    sortable: false,
+    cellProps: tableCell.sub1,
+  },
   { title: t('teamList.headers.isActive'), key: 'is_active', sortable: false, nowrap: true },
   { title: t('teamList.headers.lastGameRealDate'), key: 'last_game_real_date', nowrap: true },
   { title: t('teamList.headers.lastGameDate'), key: 'last_game_date', nowrap: true },
-  { title: t('teamList.headers.actions'), key: 'actions', sortable: false, nowrap: true },
+  {
+    title: t('teamList.headers.actions'),
+    key: 'actions',
+    sortable: false,
+    nowrap: true,
+    cellProps: tableCell.act,
+  },
 ])
 
 const teams = ref<Team[]>([])

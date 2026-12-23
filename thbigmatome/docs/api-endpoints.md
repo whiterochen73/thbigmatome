@@ -49,7 +49,161 @@
 - **BaseController**: `Api::V1::BaseController < ApplicationController`
 - **認証**: `before_action :authenticate_user!` — 全エンドポイントに適用（ログイン・ログアウトを除く）
 - **レスポンス形式**: JSON
-- **Commissionerロール必須**: `authorize_commissioner!` を呼ぶアクション（competitions#create/update/destroy, stadiums#create/update, users#index/create/reset_password）
+- **権限**: 次の「権限の区分」を参照
+
+---
+
+## 権限の区分
+
+API の権限はこの表を参照先にする。`spec/requests/api/v1/permission_route_table_spec.rb` が同じ区分を持ち、ルート表と突き合わせる（ルートを足したら両方に行を足す）。
+パスは `/up` を除き `/api/v1` を省いた。`PUT` は `PATCH` と同じ。PERM-010・011（`managers#new`・`edit`）は欠番で、ルートは無い。
+
+| 区分 | 通る人 |
+|------|------|
+| 公開 | 誰でも（ログイン不要） |
+| ログイン | ログインした人。チームは問わない |
+| 自チーム | 自分のチーム（`teams.user_id` が本人、または本人にひも付く監督が監督かコーチ）の人と運営 |
+| 本人 | 監督にひも付いた本人が、自分を監督として追加する場合と、運営 |
+| 運営 | コミッショナー |
+| 封鎖 | 誰でも 403（設定ファイルで管理するマスタ） |
+| 鍵 | 内部 API の鍵 |
+| なし | アクションが無く 404 |
+
+| ID | 操作 | コントローラー#アクション | 区分 |
+|----|------|------|------|
+| PERM-001 | `GET /up` | `rails/health#show` | 公開 |
+| PERM-002 | `POST /auth/login` | `auth#login` | 公開 |
+| PERM-003 | `POST /auth/logout` | `auth#logout` | 公開 |
+| PERM-004 | `GET /auth/current_user` | `auth#show_current_user` | ログイン |
+| PERM-005 | `GET /managers` | `managers#index` | ログイン |
+| PERM-006 | `GET /managers/:id` | `managers#show` | ログイン |
+| PERM-007 | `POST /managers` | `managers#create` | 運営 |
+| PERM-008 | `PATCH /managers/:id` | `managers#update` | 運営 |
+| PERM-009 | `DELETE /managers/:id` | `managers#destroy` | 運営 |
+| PERM-012 | `GET /teams` | `teams#index` | ログイン |
+| PERM-013 | `GET /teams/:id` | `teams#show` | ログイン |
+| PERM-014 | `POST /teams` | `teams#create` | 本人 |
+| PERM-015 | `PATCH /teams/:id` | `teams#update` | 運営 |
+| PERM-016 | `DELETE /teams/:id` | `teams#destroy` | 運営 |
+| PERM-017 | `GET /teams/:team_id/season` | `team_seasons#show` | ログイン |
+| PERM-018 | `PATCH /teams/:team_id/season/season_schedules/:id` | `team_seasons#update_season_schedule` | ログイン |
+| PERM-019 | `GET /teams/:team_id/roster` | `team_rosters#show` | ログイン |
+| PERM-020 | `POST /teams/:team_id/roster` | `team_rosters#create` | ログイン |
+| PERM-021 | `DELETE /teams/:team_id/roster_entries/:id` | `roster_entries#destroy` | ログイン |
+| PERM-022 | `POST /teams/:team_id/key_player` | `team_key_players#create` | 自チーム |
+| PERM-023 | `GET /teams/:team_id/team_players` | `team_players#index` | ログイン |
+| PERM-024 | `POST /teams/:team_id/team_players` | `team_players#create` | ログイン |
+| PERM-025 | `GET /teams/:team_id/cost_list` | `team_cost_lists#show` | ログイン |
+| PERM-026 | `GET /teams/:team_id/team_memberships` | `team_memberships#index` | ログイン |
+| PERM-027 | `GET /teams/:team_id/team_membership_changes` | `team_membership_changes#index` | ログイン |
+| PERM-028 | `DELETE /teams/:team_id/team_membership_changes/:id` | `team_membership_changes#destroy` | ログイン |
+| PERM-029 | `GET /teams/:team_id/lineup_templates` | `lineup_templates#index` | 自チーム |
+| PERM-030 | `GET /teams/:team_id/lineup_templates/:id` | `lineup_templates#show` | 自チーム |
+| PERM-031 | `POST /teams/:team_id/lineup_templates` | `lineup_templates#create` | 自チーム |
+| PERM-032 | `PATCH /teams/:team_id/lineup_templates/:id` | `lineup_templates#update` | 自チーム |
+| PERM-033 | `DELETE /teams/:team_id/lineup_templates/:id` | `lineup_templates#destroy` | 自チーム |
+| PERM-034 | `GET /teams/:team_id/game_lineup` | `game_lineups#show` | 自チーム |
+| PERM-035 | `PATCH /teams/:team_id/game_lineup` | `game_lineups#update` | 自チーム |
+| PERM-036 | `GET /teams/:team_id/squad_text_settings` | `squad_text_settings#show` | 自チーム |
+| PERM-037 | `PATCH /teams/:team_id/squad_text_settings` | `squad_text_settings#update` | 自チーム |
+| PERM-038 | `GET /teams/:team_id/roster_changes` | `roster_changes#index` | ログイン |
+| PERM-039 | `GET /teams/:team_id/pitcher_game_states` | `pitcher_game_states#index` | ログイン |
+| PERM-040 | `GET /teams/:team_id/pitcher_game_states/fatigue_summary` | `pitcher_game_states#fatigue_summary` | ログイン |
+| PERM-041 | `GET /game/:id` | `game#show` | ログイン |
+| PERM-042 | `PATCH /game/:id` | `game#update` | ログイン |
+| PERM-043 | `GET /games` | `games#index` | ログイン |
+| PERM-044 | `GET /games/:id` | `games#show` | ログイン |
+| PERM-045 | `GET /players` | `players#index` | ログイン |
+| PERM-046 | `GET /players/:id` | `players#show` | ログイン |
+| PERM-047 | `POST /players` | `players#create` | 運営 |
+| PERM-048 | `PATCH /players/:id` | `players#update` | 運営 |
+| PERM-049 | `DELETE /players/:id` | `players#destroy` | 運営 |
+| PERM-050 | `GET /team_registration_players` | `team_registration_players#index` | ログイン |
+| PERM-051 | `GET /card_sets` | `card_sets#index` | ログイン |
+| PERM-052 | `GET /card_sets/:id` | `card_sets#show` | ログイン |
+| PERM-053 | `GET /player-types` | `player_types#index` | ログイン |
+| PERM-054 | `POST /player-types` | `player_types#create` | 封鎖 |
+| PERM-055 | `PATCH /player-types/:id` | `player_types#update` | 封鎖 |
+| PERM-056 | `DELETE /player-types/:id` | `player_types#destroy` | 封鎖 |
+| PERM-057 | `GET /pitching-styles` | `pitching_styles#index` | ログイン |
+| PERM-058 | `POST /pitching-styles` | `pitching_styles#create` | 封鎖 |
+| PERM-059 | `PATCH /pitching-styles/:id` | `pitching_styles#update` | 封鎖 |
+| PERM-060 | `DELETE /pitching-styles/:id` | `pitching_styles#destroy` | 封鎖 |
+| PERM-061 | `GET /batting-styles` | `batting_styles#index` | ログイン |
+| PERM-062 | `POST /batting-styles` | `batting_styles#create` | 封鎖 |
+| PERM-063 | `PATCH /batting-styles/:id` | `batting_styles#update` | 封鎖 |
+| PERM-064 | `DELETE /batting-styles/:id` | `batting_styles#destroy` | 封鎖 |
+| PERM-065 | `GET /biorhythms` | `biorhythms#index` | ログイン |
+| PERM-066 | `POST /biorhythms` | `biorhythms#create` | 運営 |
+| PERM-067 | `PATCH /biorhythms/:id` | `biorhythms#update` | 運営 |
+| PERM-068 | `DELETE /biorhythms/:id` | `biorhythms#destroy` | 運営 |
+| PERM-069 | `GET /costs` | `costs#index` | ログイン |
+| PERM-070 | `GET /costs/:id` | `costs#show` | なし |
+| PERM-071 | `POST /costs` | `costs#create` | 運営 |
+| PERM-072 | `PATCH /costs/:id` | `costs#update` | 運営 |
+| PERM-073 | `DELETE /costs/:id` | `costs#destroy` | 運営 |
+| PERM-074 | `POST /costs/:id/duplicate` | `costs#duplicate` | 運営 |
+| PERM-075 | `POST /seasons` | `seasons#create` | 自チーム |
+| PERM-076 | `PATCH /seasons/:id` | `seasons#update` | 運営 |
+| PERM-077 | `DELETE /seasons/:id` | `seasons#destroy` | 運営 |
+| PERM-078 | `GET /player_absences` | `player_absences#index` | ログイン |
+| PERM-079 | `POST /player_absences` | `player_absences#create` | ログイン |
+| PERM-080 | `PATCH /player_absences/:id` | `player_absences#update` | ログイン |
+| PERM-081 | `DELETE /player_absences/:id` | `player_absences#destroy` | ログイン |
+| PERM-082 | `GET /schedules` | `schedules#index` | ログイン |
+| PERM-083 | `POST /schedules` | `schedules#create` | 運営 |
+| PERM-084 | `PATCH /schedules/:id` | `schedules#update` | 運営 |
+| PERM-085 | `DELETE /schedules/:id` | `schedules#destroy` | 運営 |
+| PERM-086 | `GET /schedules/:schedule_id/schedule_details` | `schedule_details#index` | ログイン |
+| PERM-087 | `POST /schedules/:schedule_id/schedule_details/upsert_all` | `schedule_details#upsert_all` | 運営 |
+| PERM-088 | `GET /competitions` | `competitions#index` | ログイン |
+| PERM-089 | `GET /competitions/:id` | `competitions#show` | ログイン |
+| PERM-090 | `POST /competitions` | `competitions#create` | 運営 |
+| PERM-091 | `PATCH /competitions/:id` | `competitions#update` | 運営 |
+| PERM-092 | `DELETE /competitions/:id` | `competitions#destroy` | 運営 |
+| PERM-093 | `GET /competitions/:id/teams` | `competitions#teams` | ログイン |
+| PERM-094 | `GET /competitions/:competition_id/roster` | `competition_rosters#index` | 運営 |
+| PERM-095 | `POST /competitions/:competition_id/roster/players` | `competition_rosters#add_player` | 運営 |
+| PERM-096 | `DELETE /competitions/:competition_id/roster/players/:player_card_id` | `competition_rosters#remove_player` | 運営 |
+| PERM-097 | `GET /competitions/:competition_id/roster/cost_check` | `competition_rosters#cost_check` | 運営 |
+| PERM-098 | `GET /player_cards` | `player_cards#index` | ログイン |
+| PERM-099 | `GET /player_cards/:id` | `player_cards#show` | ログイン |
+| PERM-100 | `PATCH /player_cards/:id` | `player_cards#update` | 運営 |
+| PERM-101 | `GET /pitcher_appearances` | `pitcher_appearances#index` | ログイン |
+| PERM-102 | `POST /pitcher_appearances` | `pitcher_appearances#create` | ログイン |
+| PERM-103 | `POST /pitcher_appearances/bulk_save` | `pitcher_appearances#bulk_save` | ログイン |
+| PERM-104 | `GET /cost_assignments` | `cost_assignments#index` | ログイン |
+| PERM-105 | `POST /cost_assignments` | `cost_assignments#create` | 運営 |
+| PERM-106 | `GET /stadiums` | `stadiums#index` | ログイン |
+| PERM-107 | `GET /stadiums/:id` | `stadiums#show` | ログイン |
+| PERM-108 | `POST /stadiums` | `stadiums#create` | 運営 |
+| PERM-109 | `PATCH /stadiums/:id` | `stadiums#update` | 運営 |
+| PERM-110 | `GET /users/me/teams` | `users#my_teams` | ログイン |
+| PERM-111 | `POST /users/change_password` | `users#change_password` | ログイン |
+| PERM-112 | `GET /commissioner/dashboard/absences` | `commissioner/dashboard#absences` | 運営 |
+| PERM-113 | `GET /commissioner/dashboard/costs` | `commissioner/dashboard#costs` | 運営 |
+| PERM-114 | `GET /commissioner/dashboard/cooldowns` | `commissioner/dashboard#cooldowns` | 運営 |
+| PERM-115 | `GET /commissioner/dashboard/game_progress` | `commissioner/dashboard#game_progress` | 運営 |
+| PERM-116 | `GET /commissioner/dashboard/roster_status` | `commissioner/dashboard#roster_status` | 運営 |
+| PERM-117 | `GET /commissioner/teams/:team_id/team_managers` | `commissioner/team_managers#index` | 運営 |
+| PERM-118 | `GET /commissioner/teams/:team_id/team_managers/:id` | `commissioner/team_managers#show` | 運営 |
+| PERM-119 | `POST /commissioner/teams/:team_id/team_managers` | `commissioner/team_managers#create` | 運営 |
+| PERM-120 | `PATCH /commissioner/teams/:team_id/team_managers/:id` | `commissioner/team_managers#update` | 運営 |
+| PERM-121 | `DELETE /commissioner/teams/:team_id/team_managers/:id` | `commissioner/team_managers#destroy` | 運営 |
+| PERM-122 | `GET /users` | `users#index` | 運営 |
+| PERM-123 | `POST /users` | `users#create` | 運営 |
+| PERM-124 | `PATCH /users/:id/reset_password` | `users#reset_password` | 運営 |
+| PERM-125 | `PATCH /users/:id/update_role` | `users#update_role` | 運営 |
+| PERM-126 | `GET /internal/players` | `internal/exports#players` | 鍵 |
+| PERM-127 | `GET /internal/teams` | `internal/exports#teams` | 鍵 |
+| PERM-128 | `GET /internal/stadiums` | `internal/exports#stadiums` | 鍵 |
+| PERM-129 | `GET /internal/card_sets` | `internal/exports#card_sets` | 鍵 |
+| PERM-130 | `GET /internal/player_cards` | `internal/exports#player_cards` | 鍵 |
+| PERM-131 | `GET /internal/seasons` | `internal/exports#seasons` | 鍵 |
+| PERM-132 | `GET /internal/games` | `internal/exports#games` | 鍵 |
+| PERM-133 | `GET /internal/games/:id` | `internal/exports#game_show` | 鍵 |
+
+一般ユーザーの登録・抹消・契約とその取り消しは、他チームの分でも自チームと同じ検査（違反は 422）。緩和は運営かどうかだけで決まる。
 
 ---
 
@@ -80,7 +234,8 @@
 
 - **Controller**: `Api::V1::AuthController#show_current_user`
 - **認証**: 必要
-- **Response**: `{ user: { id, name, role } }` / `{ error: "..." }` 401
+- **Response**: `{ user: { id, name, role, can_add_team } }` / `{ error: "..." }` 401
+- `can_add_team`: boolean。運営は true。一般は、監督のひも付けがあり、稼働中の担当チーム（所有か監督。コーチは数えない）が 2 つ未満なら true
 
 ---
 
@@ -127,18 +282,24 @@
 ### GET /api/v1/teams/:id
 
 - **Controller**: `Api::V1::TeamsController#show`
+- **認可**: ログインした人
 - **Response**: `TeamSerializer`
 
 ### POST /api/v1/teams
 
 - **Controller**: `Api::V1::TeamsController#create`
-- **Body Params**: `team: { name, short_name, is_active, director_id, coach_ids: [] }`
+- **認可**: 運営、または監督にひも付いた本人
+- **Body Params（運営）**: `team: { name, short_name, is_active, team_type, director_id, coach_ids: [] }`
+- **Body Params（一般）**: `team: { name, short_name, team_type }`。監督は本人になる。`director_id`・`coach_ids`・`user_id`・`is_active` は無視する
 - **Response**: `TeamSerializer` 201
+- **422 `{ errors: [] }`**: 一般で監督のひも付けが無い、稼働中のチーム（所有か監督）が既に 2 つある。運営で監督の上限超えなど監督・コーチの保存に失敗した（チームも残らない）
 
 ### PATCH/PUT /api/v1/teams/:id
 
 - **Controller**: `Api::V1::TeamsController#update`
-- **Body Params**: `team: { name, short_name, is_active, director_id, coach_ids: [] }`
+- **認可**: 運営
+- **Body Params**: `team: { name, short_name, is_active, director_id, coach_ids: [] }`。`director_id`・`coach_ids` はキーを送った時だけ変える（`null`・空の配列は外す）
+- **422**: 監督・コーチの保存に失敗した時は `{ errors: [] }` で、名前なども変えない。監督の他チームと選手が重なる時は `{ error }`
 - **Response**: `TeamSerializer`
 
 ### DELETE /api/v1/teams/:id
@@ -163,7 +324,7 @@
 ### PATCH /api/v1/teams/:team_id/season/season_schedules/:id
 
 - **Controller**: `Api::V1::TeamSeasonsController#update_season_schedule`
-- **Path Params**: `:id` (SeasonSchedule ID)
+- **Path Params**: `:id` (SeasonSchedule ID)。`:team_id` のシーズンの日程でなければ 404（シーズンが無い時も 404）
 - **Body Params**: `season_schedule: { date_type }`
 - **Response**: SeasonSchedule JSON + `warnings: string[]`。得点（score / opponent_score）を保存すると、その試合の先発の result_category を作り直す。作り直しが想定外のエラーで失敗しても得点は保存され（200）、`warnings` に「判定の作り直しに失敗した・後で作り直しが必要」を入れる（ログにも残る。rake `pitcher_game_states:recalculate_result_category` で作り直せる）
 
@@ -585,7 +746,7 @@
 ### POST /api/v1/seasons
 
 - **Controller**: `Api::V1::SeasonsController#create`
-- **認可**: TeamAccessible（チームオーナーまたはCommissioner）
+- **認可**: 自分のチーム（所有・監督・コーチ）または運営
 - **Body Params**: `team_id` (integer), `schedule_id` (integer)。`name` は受け取らない（シーズンに題は付けず、モデルが作成時にチーム名を入れる）
 - **挙動**: Season作成 + 指定Scheduleの全ScheduleDetailをSeasonScheduleとしてコピー
 - **Response**: `{ season: {...}, schedule_count: integer }` 201

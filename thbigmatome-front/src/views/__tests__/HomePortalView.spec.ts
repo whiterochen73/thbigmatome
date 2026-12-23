@@ -43,11 +43,23 @@ vi.mock('@/components/commissioner/CommissionerDashboard.vue', () => ({
   },
 }))
 
+// 追加ダイアログは中身を別の spec で見る
+vi.mock('@/components/TeamDialog.vue', () => ({
+  default: {
+    name: 'TeamDialog',
+    props: ['isVisible', 'team'],
+    emits: ['update:isVisible', 'save'],
+    template: '<div class="team-dialog-stub" />',
+  },
+}))
+
 // Mock useAuth
 const mockIsCommissioner = ref(false)
+const mockCanAddTeam = ref(false)
 vi.mock('@/composables/useAuth', () => ({
   useAuth: () => ({
     isCommissioner: mockIsCommissioner,
+    canAddTeam: mockCanAddTeam,
     user: { value: null },
     login: vi.fn(),
     logout: vi.fn(),
@@ -103,6 +115,7 @@ describe('HomePortalView', () => {
     setActivePinia(createPinia())
     localStorage.clear()
     mockIsCommissioner.value = false
+    mockCanAddTeam.value = false
   })
 
   it('チーム1件時: SeasonPortalがインライン表示されること', async () => {
@@ -243,6 +256,64 @@ describe('HomePortalView', () => {
       expect(wrapper.find('[data-testid="state-empty"]').text()).toContain(
         'コミッショナーにお問い合わせください',
       )
+    })
+  })
+
+  // Test Basis: permission-redesign §6 PERM-UI-04・07「追加の後」 / §9.1「画面」
+  describe('チームが無い人・他チームを見た後', () => {
+    async function mountHome(teams: (typeof teamA)[]) {
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      useTeamSelectionStore().setMyTeams(teams)
+      const router = createTestRouter()
+      const wrapper = mount(HomePortalView, {
+        global: { plugins: [vuetify, i18n, router, pinia] },
+      })
+      await flushPromises()
+      return { wrapper, router }
+    }
+    const button = (wrapper: Awaited<ReturnType<typeof mountHome>>['wrapper'], text: string) =>
+      wrapper.findAllComponents(components.VBtn).find((b) => b.text() === text)
+
+    it('追加できる人: 「チームが登録されていません」と「チーム追加」「チーム一覧」', async () => {
+      mockCanAddTeam.value = true
+      const { wrapper } = await mountHome([])
+      expect(wrapper.text()).toContain('チームが登録されていません')
+      expect(wrapper.text()).not.toContain('コミッショナーにお問い合わせください')
+      const dialog = wrapper.findComponent({ name: 'TeamDialog' })
+      expect(dialog.props('isVisible')).toBe(false)
+      await button(wrapper, 'チーム追加')!.trigger('click')
+      expect(dialog.props('isVisible')).toBe(true)
+      expect(button(wrapper, 'チーム一覧')).toBeDefined()
+    })
+
+    it('追加できない人: 今の文言と「チーム一覧」だけ', async () => {
+      const { wrapper } = await mountHome([])
+      expect(wrapper.text()).toContain('コミッショナーにお問い合わせください')
+      expect(button(wrapper, 'チーム追加')).toBeUndefined()
+      expect(button(wrapper, 'チーム一覧')!.attributes('href')).toBe('/teams')
+    })
+
+    it('追加してチーム一覧が取り直されたら、そのチームのシーズン画面に切り替わる', async () => {
+      mockCanAddTeam.value = true
+      const { wrapper } = await mountHome([])
+      useTeamSelectionStore().setMyTeams([teamB])
+      await flushPromises()
+      expect(wrapper.find('.season-portal-stub').attributes('data-team-id')).toBe('2')
+    })
+
+    it('2 チームの人が他チームを開いた後も、ホームは選んでいた方を出す', async () => {
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      const store = useTeamSelectionStore()
+      store.setMyTeams([teamA, teamB])
+      store.selectTeam(teamB.id, teamB.name)
+      store.selectTeam(99, '他チーム')
+      const wrapper = mount(HomePortalView, {
+        global: { plugins: [vuetify, i18n, createTestRouter(), pinia] },
+      })
+      await flushPromises()
+      expect(wrapper.find('.season-portal-stub').attributes('data-team-id')).toBe('2')
     })
   })
 })

@@ -20,6 +20,18 @@
 - **API呼び出し**: `GET /teams/:teamId/season`（シーズン詳細取得）
 - **ルート設定**: `meta: { requiresAuth: true, title: 'シーズンポータル' }`
 
+#### 権限による表示の違い
+
+画面はログインした人なら、どのチームの分も開ける。
+
+| 場面 | コミッショナー・自分のチーム | 他チーム（一般） |
+|------|------------------------|---------------|
+| シーズンが無い | 開始フォームを表示 | 「シーズンデータが見つかりません」と「チーム編成」ボタンを表示 |
+| 日程種別の変更 | できる | できる |
+| ロスター画面の特例選手（キープレイヤー）の指定（シーズン初日だけ） | 欄を表示 | 欄を表示しない |
+
+「自分のチーム」は、`teams.user_id` が本人か、本人にひも付く監督が監督・コーチを務めるチームを指す。
+
 #### チームナビゲーション
 
 画面上部に `TeamNavigation` コンポーネントが配置され、以下のタブでチーム関連画面を切り替えられる:
@@ -121,6 +133,13 @@
 - **ベースURL**: `/api/v1`
 - **コントローラー継承**: `Api::V1::SeasonsController`、`Api::V1::TeamSeasonsController`、`Api::V1::TeamKeyPlayersController` はいずれも `Api::V1::BaseController` を継承
 - **認証**: `Api::V1::BaseController` の `before_action :authenticate_user!` により全アクションで認証が必須。未認証の場合は `401 Unauthorized`（`{ error: 'ログインが必要です' }`）を返す
+- **認可**: 操作ごとに次のとおり。全 API の一覧は [`thbigmatome/docs/api-endpoints.md`「権限の区分」](../thbigmatome/docs/api-endpoints.md#権限の区分) を参照
+
+| 操作 | 通る人 |
+|------|------|
+| シーズン詳細取得・日程種別更新 | ログインした人（チームは問わない） |
+| シーズン作成・キープレイヤー設定（初日だけ） | 自分のチームの人とコミッショナー |
+| キープレイヤーの後からの変更（`PATCH /seasons/:id`）・シーズン削除（`DELETE /seasons/:id`） | コミッショナー |
 
 ### シーズン作成
 
@@ -129,6 +148,8 @@ POST /api/v1/seasons
 ```
 
 **コントローラー**: `Api::V1::SeasonsController#create`
+
+**認可**: 自分のチーム、またはコミッショナー（`authorize_own_team!`）
 
 **パラメータ**:
 
@@ -153,7 +174,9 @@ POST /api/v1/seasons
 | ステータス | 条件 | Body |
 |-----------|------|------|
 | `201 Created` | 成功 | `{ season: Season, schedule_count: Integer }` |
-| `404 Not Found` | チームまたは日程表が存在しない | `{ error: message }` |
+| `403 Forbidden` | 一般ユーザーが他チームのシーズンを作ろうとした | `{ errors: ['Forbidden'] }` |
+| `404 Not Found` | チームが存在しない | `{ errors: ['Team not found'] }` |
+| `404 Not Found` | 日程表が存在しない | `{ error: message }` |
 | `422 Unprocessable Entity` | バリデーションエラー（チーム重複等） | `{ error: message }` |
 
 ### シーズン詳細取得
@@ -164,6 +187,8 @@ GET /api/v1/teams/:team_id/season
 
 **コントローラー**: `Api::V1::TeamSeasonsController#show`
 
+**認可**: ログインした人（チームは問わない）
+
 **処理**: `team.season` を取得し、`SeasonDetailSerializer` でシリアライズ
 
 **レスポンス**:
@@ -171,6 +196,7 @@ GET /api/v1/teams/:team_id/season
 | ステータス | 条件 | Body |
 |-----------|------|------|
 | `200 OK` | シーズンあり | `SeasonDetailSerializer` の出力（後述） |
+| `404 Not Found` | チームが存在しない | `{ errors: ['Team not found'] }` |
 | `404 Not Found` | チームにシーズンなし | `{ error: 'Season not found for this team' }` |
 
 ### 現在日と今の範囲（日程の結果から導く）
@@ -194,6 +220,10 @@ PATCH /api/v1/teams/:team_id/season/season_schedules/:id
 
 **コントローラー**: `Api::V1::TeamSeasonsController#update_season_schedule`
 
+**認可**: ログインした人（チームは問わない）
+
+**対象**: URL の `:team_id` のシーズンの日程だけ。別のチームの日程の `:id` を送ると 404 になる
+
 **パラメータ**: `season_schedule[date_type]`（string）
 
 **Strong Parameters**: `params.require(:season_schedule).permit(:date_type)`
@@ -203,6 +233,8 @@ PATCH /api/v1/teams/:team_id/season/season_schedules/:id
 | ステータス | 条件 | Body |
 |-----------|------|------|
 | `200 OK` | 成功 | `SeasonSchedule` のJSON |
+| `404 Not Found` | チームが存在しない | `{ errors: ['Team not found'] }` |
+| `404 Not Found` | そのチームの日程でない、またはシーズンが無い | `{ errors: ['Season schedule not found'] }` |
 | `422 Unprocessable Entity` | 更新失敗 | バリデーションエラー |
 
 ### キープレイヤー設定
@@ -212,6 +244,8 @@ POST /api/v1/teams/:team_id/key_player
 ```
 
 **コントローラー**: `Api::V1::TeamKeyPlayersController#create`
+
+**認可**: 自分のチーム、またはコミッショナー（`authorize_own_team!`）
 
 **パラメータ**:
 
@@ -228,7 +262,8 @@ POST /api/v1/teams/:team_id/key_player
 | `200 OK` | 成功 | `{ message: 'Key player set successfully' }` |
 | `400 Bad Request` | シーズン未初期化 | `{ error: 'Season not initialized for this team' }` |
 | `400 Bad Request` | シーズン初日でない | `{ error: 'キープレイヤーはシーズン初日のみ設定可能です。' }` |
-| `404 Not Found` | チームが存在しない | `{ error: message }` |
+| `403 Forbidden` | 一般ユーザーが他チームに設定しようとした | `{ errors: ['Forbidden'] }` |
+| `404 Not Found` | チームが存在しない | `{ errors: ['Team not found'] }` |
 | `422 Unprocessable Entity` | 更新失敗 | `{ error: message }` |
 
 ## ルーティング定義
@@ -479,10 +514,12 @@ end
 - **設定可能条件**: `season.current_date == season_schedules.minimum(:date)`（シーズン初日のみ）
 - **対象**: `TeamMembership` のID（チーム所属選手）。`null` 送信でキープレイヤー解除
 - **保存先**: `seasons.key_player_id`
-- **制約**: シーズン初日を過ぎると変更不可
+- **設定できる人**: 自分のチームの人とコミッショナー
+- **制約**: シーズン初日を過ぎると、この API では変更不可。後からの変更はコミッショナーが `PATCH /seasons/:id` で行う
 
 ### 日程種別変更
 
+- ログインした人なら、どのチームの日程も変更できる
 - `current_date` 以降の日程のみ変更可能（フロントエンドで制御。`isDateBeforeCurrent()` で判定）
 - バックエンド側には日付制限のバリデーションなし（フロントエンドのみで制御）
 

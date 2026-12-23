@@ -1,7 +1,11 @@
 <!-- eslint-disable vue/valid-v-slot -->
 <template>
   <div>
-    <v-row v-if="keyPlayerSelectable && !readonly" class="mt-2" data-testid="key-player-card">
+    <v-row
+      v-if="keyPlayerSelectable && !readonly && canSetKeyPlayer"
+      class="mt-2"
+      data-testid="key-player-card"
+    >
       <v-col cols="12">
         <v-card variant="outlined">
           <v-card-title class="d-flex">
@@ -666,6 +670,8 @@ import ViolationList from '@/components/season/ViolationList.vue'
 import type { RosterViolation } from '@/types/rosterViolation'
 import PlayerNameLink from '@/components/shared/PlayerNameLink.vue'
 import { useSnackbar } from '@/composables/useSnackbar'
+import { useAuth } from '@/composables/useAuth'
+import { useTeamSelectionStore } from '@/stores/teamSelection'
 import type { RosterPlayer } from '@/types/rosterPlayer'
 import { ABSENCE_APPEARANCE } from '@/components/gameDay/gameDayStatus'
 import LimitMark from '@/components/shared/LimitMark.vue'
@@ -696,6 +702,12 @@ const emit = defineEmits<{ changed: [] }>()
 
 const { t } = useI18n()
 const { showSnackbar } = useSnackbar()
+const { isCommissioner } = useAuth()
+const teamSelectionStore = useTeamSelectionStore()
+// 特例選手の指定はシーズン開始の準備なので、運営かそのチームの担当者だけ
+const canSetKeyPlayer = computed(
+  () => isCommissioner.value || teamSelectionStore.isOwnTeam(props.teamId),
+)
 const seasonId = ref<number | null>(null)
 
 const rosterPlayers = ref<RosterPlayer[]>([])

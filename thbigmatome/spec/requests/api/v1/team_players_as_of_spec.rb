@@ -95,6 +95,12 @@ RSpec.describe "チーム編成を時点で読む・監督の変更と放出済�
       create(:team_membership, team: team, player: shared_player)
     end
 
+    # Test Basis: context/thbig-dugout-permission-redesign.md PERM-015（監督の変更は運営だけ）
+    before do
+      commissioner = create(:user, :commissioner)
+      post "/api/v1/auth/login", params: { name: commissioner.name, password: "password123" }, as: :json
+    end
+
     def assign_director
       patch "/api/v1/teams/#{team.id}", params: { team: { director_id: manager.id } }, as: :json
     end

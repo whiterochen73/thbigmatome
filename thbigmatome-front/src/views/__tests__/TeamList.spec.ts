@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils'
+import { ref } from 'vue'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
 import { createI18n } from 'vue-i18n'
 import { createPinia } from 'pinia'
 import TeamList from '../TeamList.vue'
+import { stackedLayout } from '@/components/shared/__tests__/tableLayout'
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({
@@ -27,6 +29,14 @@ vi.mock('@/plugins/axios', () => ({
       response: { use: vi.fn() },
     },
   },
+}))
+
+const auth = vi.hoisted(() => ({ commissioner: true, canAddTeam: true }))
+vi.mock('@/composables/useAuth', () => ({
+  useAuth: () => ({
+    isCommissioner: ref(auth.commissioner),
+    canAddTeam: ref(auth.canAddTeam),
+  }),
 }))
 
 vi.mock('@/composables/useSnackbar', () => ({
@@ -85,6 +95,78 @@ describe('TeamList', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(axios.get).mockResolvedValue({ data: [] })
+    auth.commissioner = true
+    auth.canAddTeam = true
+  })
+
+  // Test Basis: permission-redesign §6 PERM-UI-02 / §9.1「画面」
+  describe('権限の出し分け', () => {
+    const rows = [
+      { id: 1, name: '自チーム', short_name: '自', team_type: 'normal', is_active: true },
+      { id: 2, name: '他チーム', short_name: '他', team_type: 'normal', is_active: true },
+    ]
+    const mountList = async (data: unknown[]) => {
+      vi.mocked(axios.get).mockResolvedValue({ data })
+      const wrapper = mount(TeamList, {
+        global: {
+          plugins: [vuetify, i18n, createPinia()],
+          stubs: { ConfirmDialog: true, TeamDialog: true },
+        },
+      })
+      await flushPromises()
+      return wrapper
+    }
+    const labels = (wrapper: Awaited<ReturnType<typeof mountList>>) =>
+      wrapper.findAll('button').map((b) => b.attributes('aria-label') ?? b.text())
+
+    it.each([true, false])(
+      '一般: 編集と削除は出さず、シーズンとメンバーは全チームに出す（can_add_team=%s）',
+      async (canAdd) => {
+        auth.commissioner = false
+        auth.canAddTeam = canAdd
+        const found = labels(await mountList(rows))
+        for (const name of ['自チーム', '他チーム']) {
+          expect(found).toContain(`${name}のシーズンポータル`)
+          expect(found).toContain(`${name}のメンバー編集`)
+          expect(found).not.toContain(`${name}を編集`)
+          expect(found).not.toContain(`${name}を削除`)
+        }
+        expect(found.some((l) => l.includes('チーム追加'))).toBe(canAdd)
+      },
+    )
+
+    // Test Basis: PERM-UI-01（一般はここから他チームへ移る）。ほかの一覧と同じ縦積み（tableCells.ts）
+    it('スマホ幅は縦積みにして、行の操作を横スクロールなしで出す', async () => {
+      expect(stackedLayout(await mountList(rows))).toEqual({
+        mobileBreakpoint: 'sm',
+        rows: true,
+        roles: {
+          id: 'lead',
+          name: 'title',
+          manager_name: 'sub1',
+          team_type: 'sub2',
+          actions: 'act',
+        },
+      })
+    })
+
+    it('運営: 追加・編集・削除を出す', async () => {
+      const found = labels(await mountList(rows))
+      expect(found).toContain('他チームを編集')
+      expect(found).toContain('他チームを削除')
+      expect(found.some((l) => l.includes('チーム追加'))).toBe(true)
+    })
+
+    it.each([true, false])(
+      '空の案内文は追加できる人にだけ出す（can_add_team=%s）',
+      async (canAdd) => {
+        auth.commissioner = false
+        auth.canAddTeam = canAdd
+        const wrapper = await mountList([])
+        expect(wrapper.text()).toContain('チームが登録されていません')
+        expect(wrapper.text().includes('「チーム追加」からチームを作成し')).toBe(canAdd)
+      },
+    )
   })
 
   it('チーム追加ボタン押下で TeamDialog に isVisible=true が渡る', async () => {

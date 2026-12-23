@@ -9,6 +9,15 @@
     <v-list nav density="compact">
       <!-- ホーム（単独） -->
       <v-list-item prepend-icon="mdi-home" title="ホーム" value="dashboard" to="/" link />
+      <!-- 運営は「管理」の中に持つ -->
+      <v-list-item
+        v-if="!showCommissionerMenu"
+        prepend-icon="mdi-shield-account"
+        title="チーム一覧"
+        value="teams"
+        to="/teams"
+        link
+      />
 
       <!-- 選手グループ -->
       <v-list-subheader v-if="!rail">選手</v-list-subheader>

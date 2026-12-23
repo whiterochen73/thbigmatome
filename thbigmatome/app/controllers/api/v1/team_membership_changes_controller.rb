@@ -3,9 +3,9 @@ module Api
     # チーム編成の変更記録（登録・契約の変更・放出）の一覧（cmd_1784 段2）。試合日ページの「その日の登録・契約変更」などの表示用。
     # 書き込みは POST /teams/:team_id/team_players（TeamMembershipWriter）。
     class TeamMembershipChangesController < BaseController
-      include TeamAccessible
+      include TeamLoadable
 
-      before_action :authorize_team_access!
+      before_action :load_team!
 
       # GET /teams/:team_id/team_membership_changes?date=YYYY-MM-DD  または  ?from=YYYY-MM-DD&to=YYYY-MM-DD
       # date はその日の記録だけ。from / to は effective_on の範囲（どちらかだけでもよい）。省略すると全件。

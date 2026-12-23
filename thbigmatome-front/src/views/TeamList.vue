@@ -33,6 +33,15 @@
             (row: { item: Team }) => (row.item.is_active ? {} : { class: 'on-surface-variant' })
           "
         >
+          <template #[`item.name`]="{ item }">
+            <a
+              :href="`/teams/${item.id}/season`"
+              class="text-link"
+              @click.exact.prevent="navigateToSeason(item)"
+              >{{ item.name }}</a
+            >
+          </template>
+
           <template #[`item.team_type`]="{ item }">
             <v-chip
               v-if="item.team_type === 'hachinai'"

@@ -9,10 +9,9 @@ import { createPinia } from 'pinia'
 import TeamList from '../TeamList.vue'
 import { stackedLayout } from '@/components/shared/__tests__/tableLayout'
 
+const push = vi.hoisted(() => vi.fn())
 vi.mock('vue-router', () => ({
-  useRouter: () => ({
-    push: vi.fn(),
-  }),
+  useRouter: () => ({ push }),
 }))
 
 vi.mock('@/plugins/axios', () => ({
@@ -97,6 +96,24 @@ describe('TeamList', () => {
     vi.mocked(axios.get).mockResolvedValue({ data: [] })
     auth.commissioner = true
     auth.canAddTeam = true
+  })
+
+  // Test Basis: permission-redesign §6 PERM-UI-02（チーム一覧がほかのチームへの入口。2026-12-24 に名前のリンクを追加）
+  it('チーム名を押すと、そのチームのシーズンを開く', async () => {
+    auth.commissioner = false
+    vi.mocked(axios.get).mockResolvedValue({
+      data: [
+        { id: 1, name: '自チーム', short_name: '自', team_type: 'normal', is_active: true },
+        { id: 2, name: '他チーム', short_name: '他', team_type: 'normal', is_active: true },
+      ],
+    })
+    const wrapper = mount(TeamList, { global: { plugins: [vuetify, i18n, createPinia()] } })
+    await flushPromises()
+
+    const link = wrapper.findAll('tbody a').find((a) => a.text() === '他チーム')
+    expect(link?.attributes('href')).toBe('/teams/2/season')
+    await link!.trigger('click')
+    expect(push).toHaveBeenCalledExactlyOnceWith('/teams/2/season')
   })
 
   // Test Basis: permission-redesign §6 PERM-UI-02 / §9.1「画面」

@@ -20,6 +20,8 @@ jobs:
   rspec-shards:
     name: RSpec shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
+    # 通常は約 2.5 分。libvips の取り寄せのやり直しが最後まで続く分 (最大約 12 分) を見込んだ上限
+    timeout-minutes: 15
 
     strategy:
       fail-fast: false
@@ -61,9 +63,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # config/initializers/vips_block_untrusted.rb が起動時に Vips.block_untrusted を呼ぶため libvips (>= 8.13) が必要
+      # config/initializers/vips_block_untrusted.rb が起動時に Vips.block_untrusted を呼ぶため libvips (>= 8.13) が必要。
+      # ruby-vips は実行時の共有ライブラリを開くだけなので、開発用の libvips-dev は入れない。
+      # libvips は仮想パッケージで、その版の実行時パッケージ (libvips42t64 など) が入る (Dockerfile と同じ指定)。
+      # 配布元が遅い時に長く待たないよう、取り寄せだけを時間で区切ってやり直し (取れた分は引き継がれる)、
+      # dpkg が動く導入は区切らない
       - name: Install libvips
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips-dev
+        run: |
+          apt_get() {
+            limit=$1
+            shift
+            sudo timeout --kill-after=10 "$limit" apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "$@"
+          }
+          for attempt in 1 2 3; do
+            if apt_get 60 update && apt_get 180 install -y --no-install-recommends --download-only libvips; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::libvips を取り寄せられなかった (3 回)"
+              exit 1
+            fi
+            echo "::warning::libvips の取り寄せをやり直す ($attempt 回目が失敗)"
+          done
+          sudo apt-get install -y --no-install-recommends --no-download libvips
         working-directory: .
 
       - name: Set up Ruby

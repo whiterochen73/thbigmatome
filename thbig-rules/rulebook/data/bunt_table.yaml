@@ -10,6 +10,7 @@ metadata:
   source: "wiki/bunt_table.md"
   description: "バント宣言時の成否判定テーブル（先頭走者位置別）"
   dice_formula: "d20 + バント値"
+  natural_20: "バント値を足す前の出目が20ならUP。バントを無効にしてUP表を参照する"
   note: "バント時は通常のレンジチェック表（range_check_table.md）を使わない"
   macro_syntax:
     first_base: "#-b-1"
@@ -172,7 +173,7 @@ table_third_base:
     - dice: 4
       result: "空振り。3塁走者はアウト、他の走者は1進塁。スリーバントなら打者も三振"
     - dice: 5
-      result: "タッチプレーならFC表。1塁送球→1-4、本塁送球→1-2"
+      result: "タッチプレーならFC表。1塁送球→1-4、本塁送球→1-2。フォースプレーなら1-2"
     - dice: 6
       result: "空振り。3塁走者はアウト、他の走者は1進塁。スリーバントなら打者も三振"
     - dice: 7
@@ -186,7 +187,7 @@ table_third_base:
     - dice: 11
       result: "バントヒット IH1"
     - dice: 12
-      result: "併殺 1-2-4。ただし投手レンジ3以下かタッチプレーなら3-5"
+      result: "併殺 1-2-4。ただし投手レンジ3以下かタッチプレーなら1-2"
     - dice: 13
       result: "キャッチャーフライ 2-2-5の併殺。ただし3塁走者の走力が4以上なら帰塁成功"
     - dice: 14

@@ -16,8 +16,8 @@ metadata:
 
 # ===== スタート判定 =====
 start_check:
-  syntax: "{背番号}-st{塁}"
-  example: "10-st2 = 背番号10の選手が2塁への盗塁"
+  syntax: "{背番号}-st{走者の居る塁}"
+  example: "10-st1 = 1塁に居る背番号10の選手の二盗"
   rule: "st値 ≧ (ダイス出目 + 補正値) なら成功"
   dice: "1d20"
 
@@ -56,8 +56,8 @@ start_check:
 
 # ===== 成否判定 =====
 result_check:
-  syntax: "{背番号}-ed{塁}"
-  example: "10-ed2 = 背番号10の選手が2塁での成否判定"
+  syntax: "{背番号}-ed{走者の居た塁}"
+  example: "10-ed1 = 1塁に居た背番号10の選手の二盗の成否判定"
   rule: "ed値 ≧ (ダイス出目 + 捕手T値補正) なら成功"
   dice: "1d20"
 

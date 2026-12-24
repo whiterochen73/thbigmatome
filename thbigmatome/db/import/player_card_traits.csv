@@ -54,7 +54,8 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 40,1C5,,,0
 41,1C5,,,0
 42,対左,,,0
-43,1C5,代打,,0
+43,代打,,,0
+43,1C5,,,1
 44,DB,,,0
 45,チャンス,,,0
 46,チャンス,,,0
@@ -129,7 +130,8 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 104,チャンス,,,0
 105,DB,,,0
 106,対右,,,0
-107,対右,代打,,0
+107,代打,,,0
+107,対右,,,1
 108,1C5,,,0
 109,対右,,,0
 110,対左,,,0
@@ -155,7 +157,8 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 129,DB,,,0
 130,内野安打,,,0
 131,対左,,,0
-132,対左,代打,,0
+132,代打,,,0
+132,対左,,,1
 133,対左,,,0
 134,対右,,,0
 135,対右,,,0
@@ -184,8 +187,10 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 156,対左,,,0
 157,対左,,,0
 158,1C5,,,0
-159,対右,代打,,0
-160,対左,代打,,0
+159,代打,,,0
+159,対右,,,1
+160,代打,,,0
+160,対左,,,1
 161,チャンス,,,0
 162,DB,,,0
 163,チャンス,,,0
@@ -239,6 +244,7 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 210,DB,,,0
 211,1C5,,,0
 212,対右,,,0
+213,代打,,,0
 214,対右,,,0
 215,チャンス,,,0
 216,対右,,,0
@@ -299,6 +305,7 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 265,DB,,,0
 266,チャンス,,,0
 267,チャンス,,,0
+268,代打,,,0
 269,対左,,,0
 270,DB,,,0
 271,ホームラン,,,0
@@ -319,7 +326,8 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 285,DB,無走者,,0
 285,WP,有走者,,1
 286,対右,,,0
-287,1C5,代打,,0
+287,代打,,,0
+287,1C5,,,1
 288,対右,,pitcher,0
 288,チャンス,,batter,1
 289,対右,,,0
@@ -362,6 +370,7 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 323,対左,,pitcher,1
 324,WP,,pitcher,0
 324,内野安打,,batter,1
+325,代打,,,0
 326,DB,,,0
 327,DB,,,0
 328,対左,,,0
@@ -490,7 +499,8 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 438,DB,無走者,,0
 438,WP,有走者,,1
 439,対右,,,0
-440,1C5,代打,,0
+440,代打,,,0
+440,1C5,,,1
 441,対右,,pitcher,0
 441,チャンス,,batter,1
 442,対右,,,0
@@ -593,6 +603,7 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 525,対左,,,0
 526,ホームラン,,,0
 526,対右,,,1
+527,代打,,,0
 528,対右,,,0
 529,対左,,,0
 530,内野安打,,,0
@@ -662,7 +673,8 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 586,対右,,pitcher,1
 587,対左,,,0
 588,チャンス,,,0
-590,対右,代打,,0
+590,代打,,,0
+590,対右,,,1
 592,対左,,,0
 594,ホームラン,,,0
 594,三振振り逃げ,無走者,,1
@@ -721,7 +733,8 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 635,1C5,,,0
 636,1C5,,,0
 637,対左,,,0
-638,1C5,代打,,0
+638,代打,,,0
+638,1C5,,,1
 639,DB,,,0
 640,チャンス,,,0
 641,チャンス,,,0
@@ -796,7 +809,8 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 699,チャンス,,,0
 700,DB,,,0
 701,対右,,,0
-702,対右,代打,,0
+702,代打,,,0
+702,対右,,,1
 703,1C5,,,0
 704,対右,,,0
 705,対左,,,0
@@ -822,7 +836,8 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 724,DB,,,0
 725,内野安打,,,0
 726,対左,,,0
-727,対左,代打,,0
+727,代打,,,0
+727,対左,,,1
 728,対左,,,0
 729,対右,,,0
 730,対右,,,0
@@ -851,8 +866,10 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 751,対左,,,0
 752,対左,,,0
 753,1C5,,,0
-754,対右,代打,,0
-755,対左,代打,,0
+754,代打,,,0
+754,対右,,,1
+755,代打,,,0
+755,対左,,,1
 756,チャンス,,,0
 757,DB,,,0
 758,チャンス,,,0

@@ -133,12 +133,12 @@ RSpec.describe "THBIG2026 の取り込み用 CSV" do
       expect(by_seq[599]["unique_traits"]).to eq("【打ち出の小槌】先発出場時のみ試合出場可能")
     end
 
-    it "PR #110 の指摘: 九十九 伽奈（586）の「野:対左 / 投:対右」は role つき、ルーミア（590）の「(代打)」は condition_name=代打（107・132 と同じ）" do
+    it "PR #110 の指摘: 九十九 伽奈（586）の「野:対左 / 投:対右」は role つき、ルーミア（590）の「(代打)」は条件なしの特徴「代打」（AMB-61。107 と同じ形）" do
       expect(tr(586)).to eq([ %w[対左] + [ nil, "batter", "0" ], %w[対右] + [ nil, "pitcher", "1" ] ])
       expect(by_seq[586]["unique_traits"]).to be_nil
-      expect(tr(590)).to eq([ %w[対右 代打] + [ nil, "0" ] ])
+      expect(tr(590)).to eq([ [ "代打", nil, nil, "0" ], [ "対右", nil, nil, "1" ] ])
       expect(by_seq[590]["unique_traits"]).to be_nil
-      expect(tr(107).first(1)).to eq([ [ "対右", "代打", nil, "0" ] ])
+      expect(tr(107).first(2)).to eq(tr(590))
     end
 
     it "比那名居 天子の野手カードの「三振抗議退場」は語彙に無いので生テキスト（旧の「暴言退場」と同じ扱い）" do

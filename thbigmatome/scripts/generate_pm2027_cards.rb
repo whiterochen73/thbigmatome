@@ -127,9 +127,10 @@ module Pm2027
       cond = nil
       mode = nil
       other_first = [] # 【それ以外】以降の特徴（既存の並びに合わせ、条件なしを先頭に置く）
+      pinch = false    # 特徴「代打」（代打の時だけ投球 1。AMB-61）。他の特徴より先に置く
 
       lines = card["trait_lines"] + card["other_lines"]
-      lines.each do |line|
+      lines.each_with_index do |line, line_index|
         l = line.strip
         if mode == :catcher_names
           catchers.concat(l.split("or"))
@@ -158,9 +159,10 @@ module Pm2027
           @notes << "idx=#{card['idx']}: 「#{l}」は PM2026 の既存行と同じく CSV に持たない"
           next
         end
-        # 「(代打)」は直前の特徴の条件（既存の 107・132 と同じ condition_name=代打）
-        if l == "(代打)" && (prev = (mode == :other ? other_first : traits).last) && prev[1].nil?
-          prev[1] = "代打"
+        # 「(代打)」は組の特徴の条件ではなく特徴「代打」（組の特徴はふだん使う。AMB-61）。印字の順（前後）には依らない。
+        # 裸の「代打」は、特徴欄（trait_lines）にあれば特徴、守備欄（other_lines）にあれば能力
+        if l == "(代打)" || (l == "代打" && line_index < card["trait_lines"].size && cond.nil? && mode.nil?)
+          pinch = true
           next
         end
         # 「野:対右」「投:対左」は role つきの特徴（既存の二刀流 20・29・33・240・564・565 と同じ）
@@ -189,7 +191,8 @@ module Pm2027
           @unknown << [ card["idx"], l, "語彙に無い記述" ]
         end
       end
-      { traits: other_first + traits, abilities: abilities, catchers: catchers, unique: unique }
+      pinch_trait = pinch ? [ [ "代打", nil, nil, nil ] ] : []
+      { traits: pinch_trait + other_first + traits, abilities: abilities, catchers: catchers, unique: unique }
     end
 
     def resolve_catcher(raw)

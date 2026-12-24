@@ -132,6 +132,7 @@ module Api
             is_injured: is_injured, slash: card&.slash_pitcher? || false,
             opener_capable: card&.opener_capable?(opener_definitions_present) || false,
             short_rest_capable: card&.short_rest_capable? || false,
+            ten_days_rest_required: card&.ten_days_rest_required? || false,
             card_fatigue_p: card&.starter_stamina,
             previous_injury_checked: previous_injury_checked
           )

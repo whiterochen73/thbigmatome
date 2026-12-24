@@ -99,14 +99,16 @@ RSpec.describe "PM2027 の 12/10 版への追従（CSV）" do
   # 433〜576 の 141 行（440・501・558 以外）と子表の行の指紋（12/10 版の追従の前の状態）。1 行でも変えると変わる
   # cmd_2020: 隠岐奈（548）の「ホームラン」の特徴の行を消した分（traits 165 → 164 行）だけ指紋を取り直した。旧い指紋 1eebdc4c… は旧い CSV から隠岐奈の行を除いても今の指紋になる。
   #   player_cards の biorhythm_effect 列は指紋の外
-  EXISTING_DIGEST = "08a79d011477f3bc74a24757cb9aa89b95b2914ac41b67f7e8d60afd768f2d8d".freeze
+  # cmd_3048: 特徴「代打」の読みの直し（AMB-61。440 に 1 行足して条件を外し、527 に 1 行足した）の分だけ指紋と行数を取り直した（traits 164 → 165・440 等の子の行 7 → 8）。
+  #   直す前の CSV は旧い指紋 08a79d01…・0d262f8c… になる
+  EXISTING_DIGEST = "40d3d77a230a46e9c8ed7a0d55311914f17442dc116c6b1ec226d386afcf941c".freeze
   PATCHED_ROWS_DIGEST = "cdb88502e2d86866f1c472ea304bc3cca42f06b8fefd4d76e1fa23f1b89232f8".freeze # 440・501・558 の行から、パッチで変えた 6 列（印・背番号・IRC マクロ名・名前・variant・元の名前）を除いたもの
-  PATCHED_CHILDREN_DIGEST = "0d262f8ca472cd1c4a10cfaa4ed7e6d930a0712be07897407ba8e422f8195e87".freeze
+  PATCHED_CHILDREN_DIGEST = "4988f26c22bf0447a5a10341d5a347893b3ea6b298e0b8f6c0d41cdd12d064b1".freeze
 
   it "433〜576 のうち 440・501・558 以外の行と子表の行は、追従の前と 1 文字も変わっていない" do
     seqs = (433..576).to_a - PATCHED_SEQS
     parts = %w[player_cards] .concat(child_tables).map { |f| table(f).select { |r| seqs.include?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.except("biorhythm_effect").to_a) } }
-    expect(parts.map(&:size)).to eq([ 141, 260, 164, 11, 7 ])
+    expect(parts.map(&:size)).to eq([ 141, 260, 165, 11, 7 ])
     expect(Digest::SHA256.hexdigest(parts.flatten.join("\n"))).to eq(EXISTING_DIGEST)
   end
 
@@ -115,7 +117,7 @@ RSpec.describe "PM2027 の 12/10 版への追従（CSV）" do
                                 .map { |r| JSON.generate(r.to_h.reject { |k, _| %w[official_use_prohibited number irc_macro_name name variant base_player_name biorhythm_effect].include?(k) }.to_a) }
     expect(Digest::SHA256.hexdigest(rows.join("\n"))).to eq(PATCHED_ROWS_DIGEST)
     ch = child_tables.flat_map { |f| table(f).select { |r| PATCHED_SEQS.include?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.to_a) } }
-    expect(ch.size).to eq(7)
+    expect(ch.size).to eq(8)
     expect(Digest::SHA256.hexdigest(ch.join("\n"))).to eq(PATCHED_CHILDREN_DIGEST)
   end
 
@@ -165,15 +167,15 @@ RSpec.describe "PM2027 の 12/10 版への追従（CSV）" do
     expect((NEW_SEQS - [ 592 ]).map { |s| by_seq[s]["team_label"] }.compact).to eq([])
   end
 
-  it "語彙に無い記述（(するごと) など）は定義を作らず unique_traits に生テキストで残す。「野:対左 / 投:対右」は role つきの特徴、「(代打)」は condition_name=代打（cmd_2009 で既存の二刀流・107・132 に揃えた）。定義の語彙は増えていない" do
+  it "語彙に無い記述（(するごと) など）は定義を作らず unique_traits に生テキストで残す。「野:対左 / 投:対右」は role つきの特徴、「(代打)」は条件なしの特徴「代打」（AMB-61。cmd_3048）。定義の語彙はそれ以外増えていない" do
     expect(by_seq[590]["unique_traits"]).to be_nil
     expect(by_seq[586]["unique_traits"]).to be_nil
     traits = table("player_card_traits")
     expect(traits.select { |t| t["card_seq"] == "586" }.map { |t| t.values_at("trait_definition_name", "role") }).to eq([ %w[対左 batter], %w[対右 pitcher] ])
-    expect(traits.select { |t| t["card_seq"] == "590" }.map { |t| t.values_at("trait_definition_name", "condition_name") }).to eq([ %w[対右 代打] ])
+    expect(traits.select { |t| t["card_seq"] == "590" }.map { |t| t.values_at("trait_definition_name", "condition_name") }).to eq([ [ "代打", nil ], [ "対右", nil ] ])
     expect(by_seq[593]["unique_traits"]).to eq("(するごと)")
     expect(by_seq[593]["injury_traits"]).to eq('[{"type": "standard", "days": null, "exemptions": 0, "repeating": true}]')
-    expect(table("player_card_traits").map { |r| r["trait_definition_name"] }.uniq - %w[対右 対左 DB チャンス WP ホームラン 内野安打 三振 三振振り逃げ ボーク 1C5 1P5]).to eq([])
+    expect(table("player_card_traits").map { |r| r["trait_definition_name"] }.uniq - %w[代打 対右 対左 DB チャンス WP ホームラン 内野安打 三振 三振振り逃げ ボーク 1C5 1P5]).to eq([])
     expect(table("player_card_abilities").map { |r| r["ability_definition_name"] }.uniq - %w[代打可 オープナー可 クイック○ WPしない クイック× 牽制○ 暴投追加 ボークしない 要中10日 牽制死 指名打者 代打]).to eq([])
   end
 

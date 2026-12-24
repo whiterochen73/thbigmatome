@@ -64,11 +64,11 @@ RSpec.describe "THBIG2026 の取り込み" do
     expect(singles.count(2)).to eq(9)
   end
 
-  it "role つきの特徴が DB に入る: 針妙丸（599）は 野:対右 → batter・投:対左 → pitcher、九十九 伽奈（586）も同じ。ルーミア（590）の対右は条件「代打」" do
+  it "role つきの特徴が DB に入る: 針妙丸（599）は 野:対右 → batter・投:対左 → pitcher、九十九 伽奈（586）も同じ。ルーミア（590）は代打と対右がどちらも条件なし（AMB-61）" do
     roles = ->(seq) { PlayerCard.find_by!(card_seq: seq).player_card_traits.order(:sort_order).map { |t| [ t.trait_definition.name, t.condition&.name, t.role ] } }
     expect(roles.call(599)).to eq([ [ "対右", nil, "batter" ], [ "対左", nil, "pitcher" ] ])
     expect(roles.call(586)).to eq([ [ "対左", nil, "batter" ], [ "対右", nil, "pitcher" ] ])
-    expect(roles.call(590)).to eq([ [ "対右", "代打", nil ] ])
+    expect(roles.call(590)).to contain_exactly([ "代打", nil, nil ], [ "対右", nil, nil ])
     expect(PlayerCard.find_by!(card_seq: 599).unique_traits).to eq("【打ち出の小槌】先発出場時のみ試合出場可能")
     expect(PlayerCard.where(card_seq: [ 586, 590 ]).pluck(:unique_traits)).to eq([ nil, nil ])
   end

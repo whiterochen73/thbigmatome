@@ -101,6 +101,13 @@ class PlayerCard < ApplicationRecord
     unique_traits.to_s.include?(SHORT_REST_CAPABLE_TRAIT)
   end
 
+  # 能力「要中10日」: 先発でもリリーフでも、前の登板から中10日あけないと登板できない（rulebook 08 §8.3.5・AMB-62）。
+  TEN_DAYS_REST_ABILITY = "要中10日".freeze
+
+  def ten_days_rest_required?
+    player_card_abilities.any? { |a| a.ability_definition.name == TEN_DAYS_REST_ABILITY }
+  end
+
   # ---- バイオリズム（cmd_2020。設計書 context/thbig-dugout-biorhythm-display-design.md §5.2・§5.3）----
   # カードの該当は、biorhythm_period の節気名のどれかが、その日の節気か土用の名前と一致することで決める（INV-B04）。
   # biorhythm_date_ranges（カードに刷られた日付）は判定に使わず、原本の記載として表示するだけ。日の暦は日程ごとの表（Biorhythm.on）。

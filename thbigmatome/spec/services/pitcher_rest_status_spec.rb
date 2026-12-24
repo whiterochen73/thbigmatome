@@ -59,7 +59,7 @@ RSpec.describe PitcherRestStatus do
     %w[normal ko no_game long_loss].each do |category|
       (3..9).each do |rest|
         it "#{category} 中#{rest}日: 表示の reduced_N / full と補正表が一致する" do
-          status = described_class.calculate_projected_status("starter", rest, category, 0, false, 0)
+          status = described_class.calculate_projected_status("starter", rest, category, 0, false, 0, card_fatigue_p: 7)
           corrected = described_class.starter_fatigue_p(7, category, rest)
           case status
           when "full" then expect(corrected).to eq(7)
@@ -75,7 +75,7 @@ RSpec.describe PitcherRestStatus do
   # Test Basis: rulebook §8.3.1（KO・ノーゲーム中4日 / 長イニング敗戦中4日は「2回連続で発動」）/ §8.5.1 条件2 / cmd_1775 第2段 E8
   describe "calculate_projected_status: 中4日の「2回連続で負傷チェック」（E8）" do
     def status(category, rest, consecutive)
-      described_class.calculate_projected_status("starter", rest, category, 0, false, consecutive)
+      described_class.calculate_projected_status("starter", rest, category, 0, false, consecutive, card_fatigue_p: 7)
     end
 
     it "KO 中4日: 1回目（連続カウント 0）は full、2回連続（>=1）は injury_check" do

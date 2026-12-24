@@ -12,13 +12,14 @@ RSpec.describe PitcherRestStatus, ".role_states" do
   # 既定: 前回先発・通常・中4日・連続なし・スラッシュでない・リセットなし
   def states(last_role: "starter", rest_days: 4, raw_rest_days: nil, reset: false, category: "normal",
              cumulative: 0, relief_cumulative: nil, consecutive: 0, injured: false, slash: false, opener_capable: true,
-             short_rest_capable: false)
+             short_rest_capable: false, card_fatigue_p: 7, previous_injury_checked: true)
     described_class.role_states(
       last_role: last_role, rest_days: rest_days, raw_rest_days: raw_rest_days || rest_days, reset: reset,
       last_result_category: category, cumulative_innings: cumulative,
       relief_cumulative_after_last: relief_cumulative || cumulative,
       consecutive_short_rest_count: consecutive, is_injured: injured, slash: slash,
-      opener_capable: opener_capable, short_rest_capable: short_rest_capable
+      opener_capable: opener_capable, short_rest_capable: short_rest_capable,
+      card_fatigue_p: card_fatigue_p, previous_injury_checked: previous_injury_checked
     )
   end
 
@@ -50,7 +51,7 @@ RSpec.describe PitcherRestStatus, ".role_states" do
         [ 0, 1 ].each do |count|
           it "#{category} 中#{rest}日 連続#{count}: calculate_projected_status と一致" do
             expect(starter(category: category, rest_days: rest, consecutive: count))
-              .to eq(described_class.calculate_projected_status("starter", rest, category, 0, false, count))
+              .to eq(described_class.calculate_projected_status("starter", rest, category, 0, false, count, card_fatigue_p: 7))
           end
         end
       end
@@ -357,8 +358,135 @@ RSpec.describe PitcherRestStatus, ".role_states" do
     end
   end
 
+  # Test Basis: 台帳 AMB-40（2026-12-24 Operator「なる。」）。カードの疲労P から引いた結果が 0 以下になる先発も負傷チェック
+  describe "先発なら: 引き算で疲労P が 0 以下になる先発は負傷チェック（AMB-40）" do
+    it "通常 中4日（P-3）: 疲労P 3 は injury_check、4・5 は reduced_3" do
+      expect([ 3, 4, 5 ].map { |p| starter(card_fatigue_p: p) }).to eq(%w[injury_check reduced_3 reduced_3])
+    end
+
+    it "長イニング敗戦後の中4日（P-4）: 疲労P 3・4 は injury_check、5 は reduced_4" do
+      expect([ 3, 4, 5 ].map { |p| starter(category: "long_loss", card_fatigue_p: p) })
+        .to eq(%w[injury_check injury_check reduced_4])
+    end
+
+    it "疲労P の記載が無いカードは既定値 3: 通常の中4日は injury_check、中5日は reduced_1" do
+      expect([ 4, 5 ].map { |r| starter(rest_days: r, card_fatigue_p: nil) }).to eq(%w[injury_check reduced_1])
+    end
+
+    it "KO・ノーゲーム後の中3日（P-3）: 疲労P 3 は injury_check、4 は reduced_3" do
+      %w[ko no_game].each do |category|
+        expect([ 3, 4 ].map { |p| starter(category: category, rest_days: 3, card_fatigue_p: p) }).to eq(%w[injury_check reduced_3])
+      end
+    end
+
+    it "リリーフ・オープナー明けの中4日（通常選手）: 疲労P 3 は injury_check、4 は reduced_3" do
+      %w[reliever opener].each do |role|
+        expect([ 3, 4 ].map { |p| starter(last_role: role, card_fatigue_p: p) }).to eq(%w[injury_check reduced_3])
+      end
+    end
+
+    it "スラッシュ選手のリリーフ明けも同じ判定（累積3I・中3日 P-3 に疲労P 3）" do
+      expect(starter(last_role: "reliever", rest_days: 3, slash: true, relief_cumulative: 3, card_fatigue_p: 3)).to eq("injury_check")
+    end
+
+    it "スラッシュ選手は疲労P 5 以上なら表のまま（累積 2・3・4 × 中3日〜中6日）" do
+      expected = { 2 => %w[reduced_1 full full full], 3 => %w[reduced_3 reduced_1 full full], 4 => %w[injury_check reduced_3 reduced_1 full] }
+      expected.each do |cum, row|
+        [ 5, 9 ].each do |p|
+          got = [ 3, 4, 5, 6 ].map { |r| starter(last_role: "reliever", rest_days: r, slash: true, relief_cumulative: cum, card_fatigue_p: p) }
+          expect([ cum, p, got ]).to eq([ cum, p, row ])
+        end
+      end
+    end
+
+    it "中10日リセットは低い疲労P でも full" do
+      expect(starter(rest_days: 4, raw_rest_days: 10, reset: true, card_fatigue_p: 3)).to eq("full")
+    end
+
+    it "【中4日可】は条件 2 だけの免除: 疲労P 4 は reduced_3、疲労P 3 は条件 1 で injury_check" do
+      expect([ 4, 3 ].map { |p| starter(consecutive: 1, short_rest_capable: true, card_fatigue_p: p) }).to eq(%w[reduced_3 injury_check])
+    end
+
+    it "「リリーフなら」の疲労P0（reduced_0）はカードの疲労P で変わらない" do
+      expect(reliever(rest_days: 3, card_fatigue_p: nil)).to eq("reduced_0")
+      expect(reliever(last_role: "reliever", rest_days: 1, cumulative: 1, card_fatigue_p: 3)).to eq("reduced_0")
+    end
+
+    it "injury_check になる組は、試合前疲労P（PitcherStarterFatigue の表）が 0 の組と一致する（連続カウント 0）" do
+      [ 3, 4, 5, 6, 7 ].product((3..9).to_a).each do |p, rest|
+        %w[normal ko no_game long_loss].each do |category|
+          expect([ p, rest, category, starter(category: category, rest_days: rest, card_fatigue_p: p) == "injury_check" ])
+            .to eq([ p, rest, category, described_class.starter_fatigue_p(p, category, rest) == 0 ])
+        end
+        [ 2, 3, 4 ].each do |cum|
+          status = starter(last_role: "reliever", rest_days: rest, slash: true, relief_cumulative: cum, card_fatigue_p: p)
+          expect([ p, rest, cum, status == "injury_check" ])
+            .to eq([ p, rest, cum, described_class.slash_starter_fatigue_p_after_relief(p, cum, rest) == 0 ])
+        end
+      end
+    end
+  end
+
+  # Test Basis: 台帳 AMB-41（2026-12-24 Operator「投げられない。」）/ rulebook 08 §8.3.2
+  describe "リリーフなら: 累積4以上の前日登板は、前の登板で負傷チェックを受けていなければ登板不可（AMB-41）" do
+    def limited(checked, **args)
+      states(last_role: "reliever", rest_days: 0, cumulative: 4, previous_injury_checked: checked, **args)
+    end
+
+    it "受けていない: unavailable と理由の注記。1 イニング限定の注記は付けない（オープナーなら も同じ）" do
+      s = limited(false)
+      expected = { status: "unavailable", notes: %w[previous_day_no_injury_check] }
+      expect(s[:as_reliever]).to eq(expected)
+      expect(s[:as_opener]).to eq(expected)
+    end
+
+    it "受けている: 今までどおり 1 イニング限定の注記" do
+      expect(limited(true)[:as_reliever]).to eq({ status: "fatigued_start_check", notes: %w[previous_day_one_inning_only] })
+    end
+
+    it "累積3・中1日・離脱で中0日に見えるだけの場合は、受けていなくても制限なし" do
+      [ { cumulative: 3 }, { rest_days: 1 }, { rest_days: 0, raw_rest_days: 1 } ].each do |args|
+        s = limited(false, **args)[:as_reliever]
+        expect([ args, s[:status], s[:notes] ]).to eq([ args, "fatigued_start_check", [] ])
+      end
+    end
+  end
+
+  describe ".injury_check_triggered?（前の登板で負傷チェックを受けたか。§8.5.1 条件 3・§8.4.3）" do
+    def triggered(role, cum, previous_role: "reliever", rest: 1, raw: nil)
+      described_class.injury_check_triggered?(role: role, previous_role: previous_role, rest_days: rest,
+                                              raw_rest_days: raw || rest, cumulative_innings: cum)
+    end
+
+    it "リリーフ: 登板前の累積 3 以上（2 は受けていない）" do
+      expect([ 0, 2, 3, 4 ].map { |c| triggered("reliever", c) }).to eq([ false, false, true, true ])
+    end
+
+    it "リリーフ: 上限を掛けた後の累積で見る（中5日は累積 1 まで戻る）" do
+      expect(triggered("reliever", 3, rest: 5)).to be(false)
+    end
+
+    it "リリーフ: 前日登板・前回オープナーは条件にしない" do
+      expect(triggered("reliever", 2, previous_role: "opener", rest: 0)).to be(false)
+    end
+
+    it "オープナー: 累積 1 以上 / 前日登板 / 中2日以内の連続オープナー のどれか" do
+      expect(triggered("opener", 1)).to be(true)
+      expect(triggered("opener", 0, rest: 0)).to be(true)
+      expect(triggered("opener", 0, previous_role: "opener", rest: 2)).to be(true)
+      expect(triggered("opener", 0, previous_role: "opener", rest: 3)).to be(false)
+      expect(triggered("opener", 0, previous_role: "reliever", rest: 2)).to be(false)
+      expect(triggered("opener", 0, rest: 0, raw: 1)).to be(false)
+    end
+
+    it "登板歴が無いところからのオープナーは受けていない" do
+      expect(described_class.injury_check_triggered?(role: "opener", previous_role: nil, rest_days: nil,
+                                                     raw_rest_days: nil, cumulative_innings: 0)).to be(false)
+    end
+  end
+
   describe "calculate_projected_status（同じ役割で続ける場合の既存表示）のリリーフ分岐" do
-    def status(cum, rest = 1) = described_class.calculate_projected_status("reliever", rest, "normal", cum, false, 0)
+    def status(cum, rest = 1) = described_class.calculate_projected_status("reliever", rest, "normal", cum, false, 0, card_fatigue_p: 7)
 
     it "累積2 は最初から疲労状態（reduced_0 と区別する）、3以上は +負傷チェック" do
       expect([ 0, 1, 2, 3, 6 ].map { |c| status(c) }).to eq(%w[full reduced_0 fatigued_start fatigued_start_check fatigued_start_check])

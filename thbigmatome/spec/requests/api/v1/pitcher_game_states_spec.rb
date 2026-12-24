@@ -178,7 +178,7 @@ RSpec.describe "Api::V1::PitcherGameStatesController", type: :request do
     describe "GET /api/v1/teams/:team_id/pitcher_game_states/fatigue_summary" do
       let(:card_set) { create(:card_set) }
       let(:pitcher_first) { create(:player, :pitcher) }
-      let!(:pitcher_first_card) { create(:player_card, player: pitcher_first, card_set: card_set, card_type: "pitcher", is_pitcher: true) }
+      let!(:pitcher_first_card) { create(:player_card, player: pitcher_first, card_set: card_set, card_type: "pitcher", is_pitcher: true, starter_stamina: 7) }
       let!(:tm_first) { create(:team_membership, :first_squad, team: team, player: pitcher_first, player_card: pitcher_first_card) }
       # season_rostersベース判定のため、target_date以前に1軍登録されていることが必要
       let!(:season_roster_first) { create(:season_roster, team_membership: tm_first, squad: "first", registered_on: "2026-01-01") }
@@ -486,6 +486,9 @@ RSpec.describe "Api::V1::PitcherGameStatesController", type: :request do
         # スラッシュでない通常の選手（先発疲労P 無し・リリーフ疲労P あり）。先発も出る（既定 3）
         let!(:plain_player) { make_pitcher(starter_stamina: nil, relief_stamina: 3)[0] }
 
+        # 通常選手（スラッシュでない）で疲労P 7。§8.3.1・§8.3.4 の表の値がそのまま出る
+        let!(:full_starter) { make_pitcher(starter_stamina: 7)[0] }
+
         def make_pitcher(starter_stamina: 7, relief_stamina: nil, is_relief_only: false, cost_type: "normal_cost", opener: false, ability_name: nil, unique_traits: nil)
           player = create(:player, :pitcher)
           card = create(:player_card, player: player, card_set: card_set, card_type: "pitcher", is_pitcher: true,
@@ -586,9 +589,9 @@ RSpec.describe "Api::V1::PitcherGameStatesController", type: :request do
               "no_game" => { 3 => "reduced_3", 4 => "full" },
               "long_loss" => { 3 => "injury_check", 4 => "reduced_4", 5 => "reduced_2", 6 => "reduced_1", 7 => "full" } }.each do |cat, rows|
               rows.each do |rest, expected|
-                reset_appearances(plain_player)
-                appear(plain_player, "2026-03-01", role: "starter", category: cat)
-                e = entry_for(plain_player, target_after(rest))
+                reset_appearances(full_starter)
+                appear(full_starter, "2026-03-01", role: "starter", category: cat)
+                e = entry_for(full_starter, target_after(rest))
                 expect([ cat, rest, e["as_starter"]["status"] ]).to eq([ cat, rest, expected ])
                 expect(e["projected_status"]).to eq(expected)
               end
@@ -613,9 +616,9 @@ RSpec.describe "Api::V1::PitcherGameStatesController", type: :request do
             %w[reliever opener].each do |role|
               expected = { 3 => "injury_check", 4 => "reduced_3", 5 => "reduced_1", 6 => "full" }
               got = expected.keys.to_h do |rest|
-                reset_appearances(plain_player)
-                appear(plain_player, "2026-03-01", role: role, innings: 1.0)
-                [ rest, entry_for(plain_player, target_after(rest))["as_starter"]["status"] ]
+                reset_appearances(full_starter)
+                appear(full_starter, "2026-03-01", role: role, innings: 1.0)
+                [ rest, entry_for(full_starter, target_after(rest))["as_starter"]["status"] ]
               end
               expect(got).to eq(expected)
             end
@@ -666,12 +669,12 @@ RSpec.describe "Api::V1::PitcherGameStatesController", type: :request do
         describe "リリーフなら: 前回がリリーフ（§8.3.2・AMB-19 追補）" do
           # 登板 1 回（innings 回）で累積 N を作り、翌日（休養 0 日）の状態を見る
           it "累積0 は full / 1 は reduced_0（疲労P0）/ 2 は fatigued_start（最初から疲労状態）/ 3 以上は fatigued_start_check" do
-            got = [ 1.0, 2.0, 3.0, 5.0 ].map do |innings|
+            got = [ 1.0, 2.0, 3.0 ].map do |innings|
               reset_appearances(plain_player)
               appear(plain_player, "2026-03-01", innings: innings)
               entry_for(plain_player, target_after(0))["as_reliever"]["status"]
             end
-            expect(got).to eq(%w[reduced_0 fatigued_start fatigued_start_check fatigued_start_check])
+            expect(got).to eq(%w[reduced_0 fatigued_start fatigued_start_check])
             reset_appearances(plain_player)
             appear(plain_player, "2026-03-01", innings: 1.0)
             expect(entry_for(plain_player, target_after(1))["as_reliever"]["status"]).to eq("full") # 累積 1 が 1 日で 0 に減衰
@@ -732,6 +735,127 @@ RSpec.describe "Api::V1::PitcherGameStatesController", type: :request do
         end
 
         # Test Basis: rulebook 08 §8.4.1（「オープナー可」アビリティ保有選手のみ）/ §8.4.2 / §8.4.3 / Operator 2026-10-27
+        # Test Basis: 台帳 AMB-40（2026-12-24 Operator）
+        describe "引き算で疲労P が 0 以下になる先発は負傷チェック（AMB-40）" do
+          it "カードに疲労P の記載が無い投手（既定値 3）: 通常の中4日は injury_check、中5日は reduced_1" do
+            appear(plain_player, "2026-03-01", role: "starter", category: "normal")
+            e = entry_for(plain_player, target_after(4))
+            expect([ e["as_starter"]["status"], e["projected_status"] ]).to eq(%w[injury_check injury_check])
+            expect(entry_for(plain_player, target_after(5))["as_starter"]["status"]).to eq("reduced_1")
+          end
+
+          it "疲労P 4: 長イニング敗戦後の中4日は injury_check、通常の中4日は reduced_3" do
+            four, = make_pitcher(starter_stamina: 4)
+            appear(four, "2026-03-01", role: "starter", category: "long_loss")
+            expect(entry_for(four, target_after(4))["as_starter"]["status"]).to eq("injury_check")
+            reset_appearances(four)
+            appear(four, "2026-03-01", role: "starter", category: "normal")
+            expect(entry_for(four, target_after(4))["as_starter"]["status"]).to eq("reduced_3")
+          end
+
+          it "リリーフ明けの中4日（記載なし＝3）は injury_check" do
+            appear(plain_player, "2026-03-01", innings: 1.0)
+            expect(entry_for(plain_player, target_after(4))["as_starter"]["status"]).to eq("injury_check")
+          end
+        end
+
+        # Test Basis: 台帳 AMB-41（2026-12-24 Operator）/ rulebook 08 §8.3.2・§8.4.3
+        describe "累積4以上の前日登板: 前の登板で負傷チェックを受けていなければ登板不可（AMB-41）" do
+          let!(:opener_player) { make_pitcher(starter_stamina: nil, relief_stamina: 3, opener: true).first }
+          let(:blocked) { { "status" => "unavailable", "notes" => %w[previous_day_no_injury_check] } }
+          let(:one_inning) { { "status" => "fatigued_start_check", "notes" => %w[previous_day_one_inning_only] } }
+
+          it "累積0 から 4 イニング → 翌日は登板不可（projected_status も）" do
+            appear(plain_player, "2026-03-01", innings: 4.0)
+            e = entry_for(plain_player, "2026-03-02")
+            expect(e["as_reliever"]).to eq(blocked)
+            expect(e["projected_status"]).to eq("unavailable")
+            expect(e["cumulative_innings"]).to eq(4)
+          end
+
+          it "累積2 から 2 イニング → 翌日は登板不可" do
+            appear(plain_player, "2026-03-01", innings: 2.0)
+            appear(plain_player, "2026-03-02", innings: 2.0)
+            expect(entry_for(plain_player, "2026-03-03")["as_reliever"]).to eq(blocked)
+          end
+
+          it "累積3 から 1 イニング → 翌日は 1 イニング限定" do
+            appear(plain_player, "2026-03-01", innings: 3.0)
+            appear(plain_player, "2026-03-02", innings: 1.0)
+            expect(entry_for(plain_player, "2026-03-03")["as_reliever"]).to eq(one_inning)
+          end
+
+          it "累積3 の前日登板は今までどおり（注記なし）" do
+            appear(plain_player, "2026-03-01", innings: 3.0)
+            expect(entry_for(plain_player, "2026-03-02")["as_reliever"]).to eq({ "status" => "fatigued_start_check", "notes" => [] })
+          end
+
+          it "中1日なら累積4 でも制限なし" do
+            appear(plain_player, "2026-03-01", innings: 5.0)
+            expect(entry_for(plain_player, "2026-03-03")["as_reliever"]).to eq({ "status" => "fatigued_start_check", "notes" => [] })
+          end
+
+          it "負傷離脱で控除後が中0日に見えるだけ（実日数中1日）なら制限なし" do
+            appear(plain_player, "2026-03-01", innings: 4.0)
+            tm = TeamMembership.find_by(team: team, player: plain_player)
+            create(:player_absence, team_membership: tm, season: season_first, absence_type: :injury,
+                                    start_date: Date.new(2026, 3, 2), duration: 1, duration_unit: "days")
+            e = entry_for(plain_player, "2026-03-03")
+            expect(e["cumulative_innings"]).to eq(4) # 離脱中は減衰しないので、累積4 のまま
+            expect(e["as_reliever"]).to eq({ "status" => "fatigued_start_check", "notes" => [] })
+          end
+
+          # 前の登板とその 1 つ前の登板の間に負傷離脱がある場合、前の登板の時点の値は離脱を差し引いて組み立てる
+          def add_injury(player, start:, days:)
+            tm = TeamMembership.find_by(team: team, player: player)
+            create(:player_absence, team_membership: tm, season: season_first, absence_type: :injury,
+                                    start_date: Date.parse(start), duration: days, duration_unit: "days")
+          end
+
+          # 3/1 の後 3 日離脱 → 3/7: 中日数は実日数 5・控除後 2。累積は 5→4→3。控除後で見れば上限（AMB-21）はかからない
+          it "離脱を差し引いた中日数で回復の上限を見る（実日数なら中5日で累積1 に下がる場面）→ 1 イニング限定" do
+            appear(plain_player, "2026-03-01", innings: 5.0)
+            add_injury(plain_player, start: "2026-03-02", days: 3)
+            appear(plain_player, "2026-03-07", innings: 1.0)
+            expect(entry_for(plain_player, "2026-03-08")["as_reliever"]).to eq(one_inning)
+          end
+
+          # 3/1 の後 2 日離脱 → 3/4: 離脱中は減衰しないので累積3 のまま（差し引かなければ 0 まで減る）
+          it "離脱中は減衰しないので前の登板の時点の累積が 3 → 1 イニング限定" do
+            appear(plain_player, "2026-03-01", innings: 3.0)
+            add_injury(plain_player, start: "2026-03-02", days: 2)
+            appear(plain_player, "2026-03-04", innings: 1.0)
+            expect(entry_for(plain_player, "2026-03-05")["as_reliever"]).to eq(one_inning)
+          end
+
+          it "オープナー: 累積0 から 4 イニング → 「オープナーなら」も登板不可と理由" do
+            appear(opener_player, "2026-03-01", role: "opener", innings: 4.0)
+            e = entry_for(opener_player, "2026-03-02")
+            expect([ e["as_reliever"], e["as_opener"] ]).to eq([ blocked, blocked ])
+          end
+
+          it "前の登板がオープナーなら §8.4.3 の条件で負傷チェック（累積1 から 3 イニング）。リリーフなら受けていない" do
+            { "opener" => "fatigued_start_check", "reliever" => "unavailable" }.each do |role, status|
+              reset_appearances(opener_player)
+              appear(opener_player, "2026-03-01", innings: 1.0)
+              appear(opener_player, "2026-03-02", role: role, innings: 3.0)
+              expect([ role, entry_for(opener_player, "2026-03-03")["as_reliever"]["status"] ]).to eq([ role, status ])
+            end
+          end
+
+          it "前の登板が中2日以内の連続オープナー（累積0）でも負傷チェックを受けている" do
+            appear(opener_player, "2026-03-01", role: "opener", innings: 1.0)
+            appear(opener_player, "2026-03-04", role: "opener", innings: 4.0)
+            expect(entry_for(opener_player, "2026-03-05")["as_reliever"]).to eq(one_inning)
+          end
+
+          it "前の登板の前日が先発のオープナー（前日登板）も負傷チェックを受けている" do
+            appear(opener_player, "2026-03-01", role: "starter", category: "normal")
+            appear(opener_player, "2026-03-02", role: "opener", innings: 4.0)
+            expect(entry_for(opener_player, "2026-03-03")["as_reliever"]).to eq(one_inning)
+          end
+        end
+
         describe "オープナーなら（「リリーフなら」の隣の列）" do
           let!(:opener_player) { make_pitcher(starter_stamina: nil, relief_stamina: 3, opener: true).first }
 
@@ -964,8 +1088,8 @@ RSpec.describe "Api::V1::PitcherGameStatesController", type: :request do
           end
 
           it "ノーゲームの日の先発登板は、KO・ノーゲーム表で次の登板を補正する（中3日で P-3。通常なら 負傷CK）" do
-            appear(plain_player, "2026-03-01", role: "starter", category: "no_game")
-            expect(entry_for(plain_player, target_after(3))["as_starter"]["status"]).to eq("reduced_3")
+            appear(full_starter, "2026-03-01", role: "starter", category: "no_game")
+            expect(entry_for(full_starter, target_after(3))["as_starter"]["status"]).to eq("reduced_3")
           end
 
           it "ノーゲームの日の先発登板の後、リリーフは KO・ノーゲーム表（中2日 P0・AMB-22 で中1日以内は不可）" do

@@ -87,6 +87,7 @@ describe('PitcherRoleStateCell', () => {
       'opener_check_previous_day',
       'opener_check_cumulative',
       'previous_day_one_inning_only',
+      'previous_day_no_injury_check',
     ]) {
       expect(roleNoteLabel(note)).not.toMatch(/\dI|IP/)
     }
@@ -108,6 +109,13 @@ describe('PitcherRoleStateCell', () => {
       notes: ['previous_day_one_inning_only'],
     })
     expect(wrapper.text()).toContain('前日の負傷チェックに合格していれば1イニング限定で登板可')
+  })
+
+  // 台帳 AMB-41（2026-12-24 Operator）: 負傷チェックを受けていない累積4以上の前日登板は登板不可
+  it('登板不可の理由（前日登板・負傷チェックなし）を短い注記で出す', () => {
+    const wrapper = mountCell({ status: 'unavailable', notes: ['previous_day_no_injury_check'] })
+    expect(wrapper.text()).toContain('🚫 不可')
+    expect(wrapper.text()).toContain('前日登板・負傷チェックなし')
   })
 
   it('注記が無ければ注意書きは出ない', () => {

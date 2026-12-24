@@ -1,13 +1,28 @@
 <template>
   <v-app>
     <router-view />
+    <!-- 最初の画面が開けなかった時は DefaultLayout が無いので、知らせをここで出し続ける -->
+    <v-snackbar
+      v-if="!route.matched.length && message"
+      :model-value="true"
+      :color="color"
+      :timeout="-1"
+      variant="tonal"
+      location="top"
+    >
+      {{ message }}
+    </v-snackbar>
   </v-app>
 </template>
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useTheme } from 'vuetify'
+import { useSnackbar } from '@/composables/useSnackbar'
 
+const route = useRoute()
+const { message, color } = useSnackbar()
 const theme = useTheme()
 
 onMounted(() => {

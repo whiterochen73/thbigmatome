@@ -1,6 +1,8 @@
 // src/router/index.ts
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { authGuard } from './authGuard'
+import { installChunkReload } from './chunkReload'
+import { useSnackbar } from '@/composables/useSnackbar'
 import axios from '@/plugins/axios'
 import LoginForm from '@/views/LoginForm.vue'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
@@ -176,5 +178,11 @@ const router = createRouter({
 
 // 認証ガードを適用
 router.beforeEach(authGuard)
+
+// 更新で古くなった部品が読めない時は読み直す。認証ガードの後に置く
+installChunkReload(router, {
+  notify: () =>
+    useSnackbar().showSnackbar('画面を読み込めませんでした。再読み込みしてください', 'error'),
+})
 
 export default router

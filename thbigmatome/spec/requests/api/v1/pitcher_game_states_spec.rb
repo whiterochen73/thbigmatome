@@ -805,6 +805,29 @@ RSpec.describe "Api::V1::PitcherGameStatesController", type: :request do
             expect(e["as_reliever"]).to eq({ "status" => "fatigued_start_check", "notes" => [] })
           end
 
+          # 前の登板とその 1 つ前の登板の間に負傷離脱がある場合、前の登板の時点の値は離脱を差し引いて組み立てる
+          def add_injury(player, start:, days:)
+            tm = TeamMembership.find_by(team: team, player: player)
+            create(:player_absence, team_membership: tm, season: season_first, absence_type: :injury,
+                                    start_date: Date.parse(start), duration: days, duration_unit: "days")
+          end
+
+          # 3/1 の後 3 日離脱 → 3/7: 中日数は実日数 5・控除後 2。累積は 5→4→3。控除後で見れば上限（AMB-21）はかからない
+          it "離脱を差し引いた中日数で回復の上限を見る（実日数なら中5日で累積1 に下がる場面）→ 1 イニング限定" do
+            appear(plain_player, "2026-03-01", innings: 5.0)
+            add_injury(plain_player, start: "2026-03-02", days: 3)
+            appear(plain_player, "2026-03-07", innings: 1.0)
+            expect(entry_for(plain_player, "2026-03-08")["as_reliever"]).to eq(one_inning)
+          end
+
+          # 3/1 の後 2 日離脱 → 3/4: 離脱中は減衰しないので累積3 のまま（差し引かなければ 0 まで減る）
+          it "離脱中は減衰しないので前の登板の時点の累積が 3 → 1 イニング限定" do
+            appear(plain_player, "2026-03-01", innings: 3.0)
+            add_injury(plain_player, start: "2026-03-02", days: 2)
+            appear(plain_player, "2026-03-04", innings: 1.0)
+            expect(entry_for(plain_player, "2026-03-05")["as_reliever"]).to eq(one_inning)
+          end
+
           it "オープナー: 累積0 から 4 イニング → 「オープナーなら」も登板不可と理由" do
             appear(opener_player, "2026-03-01", role: "opener", innings: 4.0)
             e = entry_for(opener_player, "2026-03-02")

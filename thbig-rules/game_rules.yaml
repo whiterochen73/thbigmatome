@@ -5,10 +5,16 @@
 #
 # 参照: thbig-rules/README.md, thbig-rules/docs/
 
-version: "1.8"
+version: "1.9"
 created_at: "2026-04-01"
 format_updated: "2026-04-04"
 changelog:
+  - version: "1.9"
+    date: "2026-12-24"
+    breaking: false
+    changes:
+      - "team_composition に first_squad_size（1軍 25〜29 人）を追加"
+      - "outside_world.balance に role_counting_2027（2027シーズンからの契約 5 種の数え方）を追加。role_counting は 2026 シーズンまでの数え方"
   - version: "1.8"
     date: "2026-11-02"
     breaking: false
@@ -179,7 +185,7 @@ lpena:
     team_total_cost:
       max: 200
       why: "チーム間のコスト格差を制限し、競技バランスを維持する。上限200はコミッショナーが設定した公平性の基準値"
-      exception: "excluded_from_team_total=true の選手（助っ人枠等）はコスト計算対象外"
+      exception: "excluded_from_team_total=true の選手（助っ人枠等）は 200 の計算に入れない。1軍に居る間は 1軍のコスト（first_squad_cost）には数える（IRC Rules 2027 の 5.03）"
       related:
         - "lpena.team_composition.first_squad_cost"
         - "lpena.team_composition.roster"
@@ -201,6 +207,15 @@ lpena:
         - "lpena.team_composition.team_total_cost"
         - "lpena.team_composition.roster"
 
+    first_squad_size:
+      max: 29
+      min: 25
+      why: "1軍（出場選手登録）の人数の範囲。最大 29 人は Wiki「幻想郷ペナントレースR」の「ルール・レギュレーション」（2026-12-20 更新。2026-12-24 に Operator の指摘を受けて確認）。最低 25 人は first_squad_cost.minimum_players と一致"
+      exception: null
+      related:
+        - "lpena.team_composition.first_squad_cost"
+        - "lpena.team_composition.roster"
+
     outside_world:
       max: 4
       series_basis:
@@ -212,6 +227,13 @@ lpena:
       balance:
         trigger_count: 4
         requirement: "投手1名以上 AND 野手1名以上"
+        role_counting_2027:
+          contracts: ["野手", "投手", "中継ぎ", "オープナー", "二刀流"]
+          pitcher: ["投手", "中継ぎ", "オープナー", "二刀流"]
+          fielder: ["野手", "二刀流"]
+          auto_two_way: ["天弓千亦", "涼宮ハルヒ"]
+          why: "2027シーズンからの契約（IRC Rules 2027 の 4.01・4.06・6.01）。通常契約は廃止され、選手は投手・野手・二刀流のどれかに必ず分かれる（Operator の発言 2026-12-24）。中継ぎ・オープナーを投手に数えるのは、この発言と、どちらも投手の契約であることからの読みで、原文に明文は無い"
+        # 以下は 2026 シーズンまでの数え方
         role_counting:
           order: "契約の種類（契約したコスト区分）で決まる"
           pitcher_only_cost: "投手専任コストで契約した選手は投手だけに数える"

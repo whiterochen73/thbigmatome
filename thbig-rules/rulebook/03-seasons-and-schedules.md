@@ -208,7 +208,7 @@ def validate_competition_roster(competition_entry):
     
     first_squad = competition_entry.rosters.where(squad="first")
     
-    # 1. 1軍人数チェック（≥ 25人）
+    # 1. 1軍人数チェック（25〜29人）
     # 2. 1軍コスト上限チェック（段階制）
     # 3. チーム全体コスト上限チェック（≤ 200）
     # → 大会固有ルール値がある場合はそちらを適用

@@ -41,7 +41,7 @@ SEASON_START_CONDITIONS:
   1. ロスター登録人数: 25人以上（game_rules.yaml lpena.team_composition.roster.min）
   2. チーム総コスト: 200以下（同 team_total_cost.max）
   3. 1軍コスト上限の充足（人数に応じたスライド制）:
-     - 28人以上: 120以下
+     - 28〜29人: 120以下
      - 27人: 119以下
      - 26人: 117以下
      - 25人: 114以下

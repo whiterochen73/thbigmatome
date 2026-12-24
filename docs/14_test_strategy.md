@@ -96,7 +96,7 @@ cmd_149〜179の実装内容およびソースコード調査に基づき、リ�
 |---|-----------|-----------|--------|--------|--------|------|
 | 1 | コスト上限バリデーション（Team モデル） | モデルテスト | **高** | **高** | **最優先** | チーム全体200上限 + 1軍人数別段階制(25人=114, 26=117, 27=119, 28+=120)。計算ロジックが複雑で `config/cost_limits.yml` に依存。excluded_from_team_total の影響範囲がチーム全体と1軍で異なる |
 | 2 | 外の世界枠バリデーション（Team モデル） | モデルテスト | **高** | **高** | **最優先** | 4人上限 + 投手/野手混在制約(4人時のみ) + 二刀流カウント。`validate_outside_world_limit` / `validate_outside_world_balance` の条件分岐が多い |
-| 3 | ロスター操作（TeamRostersController） | リクエストテスト | **高** | **高** | **最優先** | 昇降格のcooldown計算(10日ルール)、same_day_exempt、再調整中の昇格ブロック、Phase1-3のトランザクション制御。最もビジネスロジックが集中するコントローラー |
+| 3 | ロスター操作（TeamRostersController） | リクエストテスト | **高** | **高** | **最優先** | 昇降格のcooldown計算(10日ルール)、コミッショナーの確認(cooldown_confirmed_ids)、再調整中の昇格ブロック、Phase1-3のトランザクション制御。最もビジネスロジックが集中するコントローラー |
 | 4 | 認証・認可チェーン | リクエストテスト | **高** | **中** | **高** | ApplicationController → BaseController → Commissioner::BaseController の継承チェーン。session認証 + commissionerロール制御。不正アクセスの直接的なリスク |
 | 5 | 離脱管理（PlayerAbsence モデル） | モデルテスト | **高** | **中** | **高** | `effective_end_date` の計算: days(単純日数加算) vs games(シーズンスケジュール参照)。gamesベースの計算はseason_schedulesとの結合が必要 |
 | 6 | Playerモデル バリデーション | モデルテスト | **中** | **高** | **高** | 守備力フォーマット(DEFENSE_RATING_FORMAT)、送球値バリデーション、外野守備の排他性(defense_of vs defense_lf/cf/rf)、スタミナ範囲。バリデーションルール数が最多 |

@@ -140,12 +140,13 @@ RSpec.describe SeasonRecordAudit, :pitcher_fatigue do
       expect(found("S2c")).to be_empty
     end
 
-    it "降格と同じ日の昇格に先立つ昇格があれば免除（同日の昇格＋降格）" do
+    # Test Basis: context/thbig-dugout-same-day-exemption-design.md SDE-03 / §5.2
+    it "同じ日に上げて落とした後の昇格も、10 日以内なら数える" do
       other = create(:team_membership, team: team)
       record(other, "first", "2026-05-01")
       record(other, "second", "2026-05-01")
       record(other, "first", "2026-05-05")
-      expect(found("S2c")).to be_empty
+      expect(found("S2c").size).to eq(1)
     end
 
     it "一度も 1軍にならなかった選手の最初の昇格は対象外" do

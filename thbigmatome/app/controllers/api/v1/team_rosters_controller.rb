@@ -60,7 +60,6 @@ module Api
             field_cost: field_cost,
             opener_surcharge: entry.opener_surcharge,
             cooldown_until: entry.cooldown_until,
-            same_day_exempt: entry.same_day_exempt,
             is_outside_world: outside_world,
             is_pitcher: tm.pitching_role?,
             pitcher_fielder_kind: tm.pitcher_fielder_kind,
@@ -98,7 +97,8 @@ module Api
       end
 
       # POST /teams/:team_id/roster
-      # params: roster_updates: [{ team_membership_id:, squad: "first"|"second" }], target_date（省略時は現在日カーソル）, phase（省略時は pre_game）
+      # params: roster_updates: [{ team_membership_id:, squad: "first"|"second" }], target_date（省略時は現在日カーソル）, phase（省略時は pre_game）,
+      #         cooldown_confirmed_ids: [team_membership_id]（コミッショナーが 10 日の途中の昇格を確認した選手）
       # 昇降格の変更記録を足し、その時点以降の各時点を検査し直す（RosterWriter）。写し（team_memberships.squad）は毎回作り直す。
       def create
         team = Team.find(params[:team_id])
@@ -112,7 +112,8 @@ module Api
         phase = RosterState.parse_phase(params[:phase])
 
         writer = RosterWriter.new(team: team, user: current_user, commissioner: current_user.commissioner?)
-        result = writer.update!(params[:roster_updates], date: target_date, phase: phase)
+        result = writer.update!(params[:roster_updates], date: target_date, phase: phase,
+                                                         cooldown_confirmed_ids: params[:cooldown_confirmed_ids])
 
         # Collect warnings for absent players being promoted
         warnings = collect_absence_warnings(team, target_date, Array(params[:roster_updates]))

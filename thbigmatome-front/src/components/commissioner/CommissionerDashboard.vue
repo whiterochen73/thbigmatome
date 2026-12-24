@@ -338,11 +338,6 @@
                 {{ item.remaining_days }}日
               </v-chip>
             </template>
-            <template v-slot:item.same_day_exempt="{ item }">
-              <v-chip v-if="item.same_day_exempt" color="state-neutral" variant="flat" size="small">
-                同日免除
-              </v-chip>
-            </template>
           </v-data-table>
         </DataCard>
       </AsyncState>
@@ -622,7 +617,6 @@ const cooldownHeaders = [
   { title: '降格日', key: 'demotion_date' },
   { title: 'CD終了日', key: 'cooldown_until', cellProps: tableCell.noteLabeled },
   { title: '残り日数', key: 'remaining_days', cellProps: tableCell.sub2 },
-  { title: '同日免除', key: 'same_day_exempt', sortable: false },
 ]
 
 const filteredAbsences = computed(() => {

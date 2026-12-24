@@ -9,7 +9,7 @@
 #   outside_world_limit  1軍の外の世界枠は 4 人まで
 #   outside_world_balance  外の世界枠が 4 人なら投手・野手の両方を含む
 #   time_limited_player  時限選手（カードの特徴欄に日付の範囲。PlayerCard#availability_period）は期間内だけ 1軍に登録できる（cmd_1896）
-#   cooldown             降格から 10 日は再登録できない（同日の昇降格は免除）
+#   cooldown             降格から 10 日は再登録できない
 #   contract_not_selectable  通常契約を契約として選べない時点（RuleSet#normal_contract が false。2027）に、在籍中の選手の契約がその時点で選べないもの
 #                        （Player#contract_selectable_at?。契約の切り替えの設計 §6.4.1）。1軍に限らず在籍中の全員が対象。
 #                        差分（new_violations）だけで使い、書いた時点そのものの絶対の検査（point_violations）には入れない（残った契約が、ほかの

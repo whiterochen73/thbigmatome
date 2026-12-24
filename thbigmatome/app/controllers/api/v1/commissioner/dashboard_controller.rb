@@ -106,8 +106,7 @@ class Api::V1::Commissioner::DashboardController < Api::V1::Commissioner::BaseCo
           player_id: tm.player_id,
           demotion_date: info[:demotion_date],
           cooldown_until: info[:cooldown_until],
-          remaining_days: [ remaining_days, 0 ].max,
-          same_day_exempt: info[:same_day_exempt]
+          remaining_days: [ remaining_days, 0 ].max
         }
       end
     end

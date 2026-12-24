@@ -360,7 +360,6 @@ API の権限はこの表を参照先にする。`spec/requests/api/v1/permissio
         "selected_cost_type": string,
         "cost": int,
         "cooldown_until": date|null,
-        "same_day_exempt": boolean,
         "is_outside_world": boolean,
         "is_pitcher": boolean,
         "pitcher_fielder_kind": "pitcher_only"|"fielder_only"|"two_way"|null,
@@ -384,7 +383,7 @@ API の権限はこの表を参照先にする。`spec/requests/api/v1/permissio
   - `phase`: `pre_game` | `in_game` | `post_game`（省略時は `pre_game`。同じ日の中の試合前・試合後の区分。不正な値は 422）
 - **バリデーション**: 1軍人数上限(29)、最小人数（game_rules.yaml#team_composition.first_squad_minimum_players）、コスト上限（game_rules.yaml#team_composition.team_total_max_cost: 200）、クールダウン(10日: game_rules.yaml#season.cooldown_days)、再調整中選手の昇格禁止
 - **書き込みの規則**（`RosterWriter` / `RosterConstraintChecker`。設計 `context/thbig-dugout-season-record-restructure-design.md` §4.4）:
-  - 書き込んだ時点そのもの（対象日・対象区分）は絶対の基準で検査する（試合日の試合前は最低人数、1軍上限 29、1軍コスト、外の世界枠）。再調整中の昇格と、直接の昇格のクールダウン（降格から 10 日未満。同日の昇降格は免除）は、コミッショナーでも 422
+  - 書き込んだ時点そのもの（対象日・対象区分）は絶対の基準で検査する（試合日の試合前は最低人数、1軍上限 29、1軍コスト、外の世界枠）。再調整中の昇格は、コミッショナーでも 422。直接の昇格のクールダウン（降格から 10 日未満）は 422。コミッショナーは、`cooldown_confirmed_ids: [team_membership_id]` に含めた選手に限り保存でき、`warnings` に `kind: cooldown` が付く（コミッショナー以外が送っても無視する）
   - それより後の各時点（記録のある時点と、日程の試合日の試合前）は、この保存で**新たに生じた、または悪化した**違反だけを検査する（保存の前から外れていた日は、悪化させない限り止めない）。昇格がクールダウンに掛かる場合も同じ
   - 違反があればコミッショナー以外は保存せず 422 `{ error, violations: [{ date, phase, kind, message }] }`（`kind`: `first_squad_min` / `first_squad_max` / `first_squad_cost` / `outside_world_limit` / `outside_world_balance` / `cooldown`）。コミッショナーは保存し、`warnings` に `{ type: "commissioner_override", message, kind, date, phase }` を返す
   - 保存のたびに `team_memberships.squad`（写し）を変更記録の最新の状態に作り直す（現在日カーソルとの一致で条件づけない）

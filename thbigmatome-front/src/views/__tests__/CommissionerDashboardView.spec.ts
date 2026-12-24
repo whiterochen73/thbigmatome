@@ -103,7 +103,6 @@ const mockCooldowns = [
     demotion_date: '2026-04-10',
     cooldown_until: '2026-04-20',
     remaining_days: 3,
-    same_day_exempt: false,
   },
 ]
 
@@ -209,16 +208,14 @@ describe('CommissionerDashboardView', () => {
   })
 
   // Test Basis: thbig-dugout-visual-stage5-mapping.md §7 b5-3〜b5-7
-  it('復帰間近と同日免除のチップを役割色で示す', async () => {
+  // Test Basis: context/thbig-dugout-same-day-exemption-design.md SDE-05（同日免除の列を消す）
+  it('復帰間近のチップを役割色で示し、同日免除の列は無い', async () => {
     ;(axios.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) =>
       Promise.resolve({
         data: url.includes('absences')
           ? mockAbsences
           : url.includes('cooldowns')
-            ? [
-                ...mockCooldowns,
-                { ...mockCooldowns[0], player_id: 21, remaining_days: 2, same_day_exempt: true },
-              ]
+            ? [...mockCooldowns, { ...mockCooldowns[0], player_id: 21, remaining_days: 2 }]
             : [],
       }),
     )
@@ -247,12 +244,7 @@ describe('CommissionerDashboardView', () => {
     expect(cooldown[0]!.props('color')).toBe('state-done')
     expect(cooldown[0]!.props('variant')).toBe('flat')
     expect(cooldown[0]!.props('prependIcon')).toBe('mdi-clock-check-outline')
-    const exempt = wrapper
-      .findAllComponents(components.VChip)
-      .filter((chip) => chip.text() === '同日免除')
-    expect(exempt).toHaveLength(1)
-    expect(exempt[0]!.props('color')).toBe('state-neutral')
-    expect(exempt[0]!.props('variant')).toBe('flat')
+    expect(wrapper.text()).not.toContain('同日免除')
   })
 
   // Test Basis: thbig-dugout-visual-refresh-design.md §6.1, §6.5, §7 段3

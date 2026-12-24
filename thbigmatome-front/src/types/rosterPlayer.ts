@@ -26,7 +26,6 @@ export interface RosterPlayer {
   position: string | null
   player_types: string[]
   cooldown_until?: string
-  same_day_exempt?: boolean
   is_outside_world?: boolean
   is_pitcher?: boolean
   /** 外の世界枠の内訳の区分（サーバが決める）。カードが無い選手は null */

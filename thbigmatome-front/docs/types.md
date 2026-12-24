@@ -119,7 +119,6 @@
 | `handedness` | `string \| null` | ✓ | 投打 |
 | `player_types` | `string[]` | ✓ | プレイヤータイプ一覧 |
 | `cooldown_until` | `string \| undefined` | - | 昇格クールダウン終了日 |
-| `same_day_exempt` | `boolean \| undefined` | - | 当日昇格免除フラグ |
 | `is_outside_world` | `boolean \| undefined` | - | 外の世界キャラフラグ |
 | `is_starter_pitcher` | `boolean \| undefined` | - | 先発投手フラグ |
 | `is_relief_only` | `boolean \| undefined` | - | リリーフ専門フラグ |

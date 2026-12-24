@@ -418,7 +418,6 @@
 | `player_name` | 選手名（computed） |
 | `squad` | 所属 (first/second) |
 | `cooldown_until` | クールダウン終了日（computed） |
-| `same_day_exempt` | 当日免除フラグ（computed） |
 | `cost` | コスト（computed） |
 | `selected_cost_type` | 選択コスト種別 |
 | `handedness` | 利き手（computed） |
@@ -428,11 +427,10 @@
 - `player_name`: `object.player.name`
 - `handedness`: `object.player.player_cards.first&.handedness`
 - `cost`: `Cost.current_cost` を取得し、`object.player.cost_players` から `cost_id` で一致するレコードを見つけて `selected_cost_type` で指定されたコスト種別の値を返す
-- `cooldown_until` / `same_day_exempt`: `compute_cooldown_data` メソッドで計算
+- `cooldown_until`: `compute_cooldown_data` メソッドで計算
   - 最後の2軍降格日(`last_demotion`)を取得
   - 降格前の最後の1軍昇格日(`previous_promotion`)を取得
   - `cooldown_end = last_demotion.registered_on + 10.days`
-  - `same_day_exempt = previous_promotion.registered_on == last_demotion.registered_on`（同日昇格・降格は免除）
 
 ---
 

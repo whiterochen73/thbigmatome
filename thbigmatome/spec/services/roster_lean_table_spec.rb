@@ -175,9 +175,6 @@ RSpec.describe "1軍編成のルール: Lean の表と Dugout の突き合わせ
 
   describe "K: 降格から 10 日" do
     let(:writer) { RosterWriter.new(team: team, user: create(:user), commissioner: false) }
-    # 同じ日に上げて落とした時の免除。ルールではなく、取り消しが無かった頃の名残（Operator 2026-12-24、裁定台帳 AMB-65）。cmd_3051 で外す時に、この example も直す
-    exempted = (0..9).map { |b| [ 0, b ] }
-
     # RosterWriter の昇格の拒否（private の reject_if_not_promotable!）と、RosterState#cooldown_violations の答えを全点で返す
     def answers(points)
       rows = points.map do |a, b|
@@ -208,18 +205,11 @@ RSpec.describe "1軍編成のルール: Lean の表と Dugout の突き合わせ
 
     let(:results) { answers(rows_for(table).keys) }
 
-    it "同じ日の昇降格（a=0, b≦9）を除く 250 点は、昇格の拒否も RosterState の違反も表と一致する" do
-      expected = rows_for(table).except(*exempted)
-      expect(expected.size).to eq(250)
-      results.each { |actual| expect(actual.except(*exempted)).to eq(expected) }
-    end
-
-    it "現状（表と食い違う）: a=0 の b≦9 の 10 点は、表は不可だが Dugout は通す" do
+    # Test Basis: context/thbig-dugout-same-day-exemption-design.md SDE-01・02 / 裁定台帳 AMB-65
+    it "260 点の全部で、昇格の拒否も RosterState の違反も表と一致する" do
       expected = rows_for(table)
-      results.each do |actual|
-        expect(actual.keys.reject { |k| actual[k] == expected[k] }).to eq(exempted)
-        expect(actual.values_at(*exempted)).to all(be(true))
-      end
+      expect(expected.size).to eq(260)
+      results.each { |actual| expect(actual).to eq(expected) }
     end
 
     describe "RosterWriter を通した保存（コミッショナーでない人）" do
@@ -270,39 +260,35 @@ RSpec.describe "1軍編成のルール: Lean の表と Dugout の突き合わせ
       end
 
       [ 0, 1, 9 ].each do |b|
-        it "現状（表は不可。取り消しが無かった頃の名残・AMB-65）K 0 #{b}: 試合前に昇格→試合後に降格→再昇格が通る" do
-          play(0, b)
-          expect(squad_at(b, "post_game")).to eq("first")
+        it "K 0 #{b}: 試合前に昇格→試合後に降格→再昇格はクールダウンで拒否する" do
+          expect { play(0, b) }.to raise_error(RosterWriter::Rejected, /cooldown/)
         end
       end
 
       %w[pre_game in_game post_game].each do |phase|
-        it "現状（取り消しが無かった頃の名残・AMB-65）: 登板記録があっても、同じ日の #{phase} に落として翌日の試合前に上げ直せる" do
+        it "同じ日の #{phase} に落とした選手は、登板記録があってもなくても翌日に上げ直せない" do
           move("first", 0)
           pitch_on(0)
           move("second", 0, phase)
-          move("first", 1)
-          expect(squad_at(1)).to eq("first")
+          expect { move("first", 1) }.to raise_error(RosterWriter::Rejected, /cooldown/)
           expect(PitcherGameState.where(pitcher_id: target.player_id).count).to eq(1)
         end
       end
 
-      it "現状（取り消しが無かった頃の名残・AMB-65）: 毎日「試合前に昇格・登板・試合後に降格」を繰り返せる" do
-        4.times do |day|
-          move("first", day)
-          pitch_on(day)
-          move("second", day, "post_game")
-        end
-        expect((0..3).map { |d| [ squad_at(d, "in_game"), squad_at(d, "post_game") ] }).to all(eq(%w[first second]))
+      it "毎日「試合前に昇格・登板・試合後に降格」は繰り返せない" do
+        move("first", 0)
+        pitch_on(0)
+        move("second", 0, "post_game")
+        expect { move("first", 1) }.to raise_error(RosterWriter::Rejected, /cooldown/)
       end
 
-      it "免除は日付が同じ時だけ: 前日の試合後に昇格して当日の試合前に降格すると、上げ直せない" do
+      it "前日の試合後に昇格して当日の試合前に降格すると、上げ直せない" do
         move("first", 0, "post_game")
         move("second", 1)
         expect { move("first", 2) }.to raise_error(RosterWriter::Rejected, /cooldown/)
       end
 
-      it "免除は昇格した日の降格だけ: 前から 1軍の選手を落とすと、同じ日の試合後にも上げ直せない" do
+      it "前から 1軍の選手を落とすと、同じ日の試合後にも上げ直せない" do
         record(target, "first", base - 1)
         move("second", 0)
         expect { move("first", 0, "post_game") }.to raise_error(RosterWriter::Rejected, /cooldown/)

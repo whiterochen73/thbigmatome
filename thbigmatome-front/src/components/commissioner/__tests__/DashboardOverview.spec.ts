@@ -86,7 +86,6 @@ const cooldown = (team_id: number, remaining_days: number): CooldownRecord => ({
   demotion_date: '2026-04-01',
   cooldown_until: '2026-04-11',
   remaining_days,
-  same_day_exempt: false,
 })
 
 const progress = (team_id: number, over: Partial<GameProgressRecord> = {}): GameProgressRecord => ({

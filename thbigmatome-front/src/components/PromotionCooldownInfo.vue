@@ -54,9 +54,6 @@ const getCooldownDisplayText = (player: RosterPlayer) => {
     day: 'numeric',
   })
   const name = player.player_name ?? '(名前未設定)'
-  if (player.same_day_exempt) {
-    return `${name}: ${t('activeRoster.cooldownSameDayExempt', { date: formattedCooldownDate })}`
-  }
   return `${name}: ${t('activeRoster.cooldownUntil', { date: formattedCooldownDate })}`
 }
 </script>

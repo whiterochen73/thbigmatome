@@ -101,19 +101,23 @@ RSpec.describe RosterState do
       expect(cooldown_at("2026-05-11").cooldown_until).to be_nil
     end
 
-    it "同日の昇格と降格は、降格より前の昇格が同じ日なら免除" do
+    # Test Basis: context/thbig-dugout-same-day-exemption-design.md SDE-02 / 裁定台帳 AMB-65
+    it "同じ日の昇格と降格にも降格から 10 日が掛かる" do
       record("first", Date.new(2026, 5, 1), phase: "pre_game")
       record("second", Date.new(2026, 5, 1), phase: "post_game")
       info = cooldown_at("2026-05-05")
       expect(info.cooldown_until).to eq(Date.new(2026, 5, 11))
-      expect(info.same_day_exempt).to be true
+      expect(info.to_h).not_to have_key(:same_day_exempt)
     end
 
-    it "昇格が重複して前の日に打たれていると、同日の免除にならない（畳んだ昇格日で数える）" do
-      record("first", Date.new(2026, 4, 30))
-      record("first", Date.new(2026, 5, 1)) # 重複
-      record("second", Date.new(2026, 5, 1))
-      expect(cooldown_at("2026-05-05").same_day_exempt).to be false
+    # Test Basis: 同上 SDE-02
+    it "同じ日の昇降格の後の昇格は、10 日以内なら違反に数える" do
+      record("first", Date.new(2026, 5, 1))
+      record("second", Date.new(2026, 5, 1), phase: "post_game")
+      record("first", Date.new(2026, 5, 5))
+      expect(described_class.new(team).cooldown_violations).to eq(
+        [ membership.id, Date.new(2026, 5, 5), "pre_game" ] => { days_short: 6, demotion_date: Date.new(2026, 5, 1) }
+      )
     end
   end
 
@@ -127,7 +131,6 @@ RSpec.describe RosterState do
       info = cooldown_at("2026-05-10")
       expect(info.cooldown_until).to eq(Date.new(2026, 5, 11))
       expect(info.demotion_date).to eq(Date.new(2026, 5, 1))
-      expect(info.same_day_exempt).to be false
     end
 
     it "降格から 10 日目（5/11）は再登録できる" do
@@ -203,14 +206,16 @@ RSpec.describe RosterState do
       expect(described_class.new(team).cooldown_violations.keys.map(&:first)).to eq([ membership.id ])
     end
 
-    it "同日の昇降格のあとの昇格は免除。重複した昇格は畳むので免除にならない" do
+    # Test Basis: context/thbig-dugout-same-day-exemption-design.md SDE-02 / §4.3（過去日への差し込みで扱いが変わらない）
+    it "同日の昇降格のあとの昇格は違反。過去日に昇格を差し込んでも同じ違反のまま" do
       record("first", Date.new(2026, 5, 1))
       record("second", Date.new(2026, 5, 1), phase: "post_game")
       record("first", Date.new(2026, 5, 3))
-      expect(described_class.new(team).cooldown_violations).to be_empty
+      expected = [ [ membership.id, Date.new(2026, 5, 3), "pre_game" ] ]
+      expect(described_class.new(team).cooldown_violations.keys).to eq(expected)
 
-      record("first", Date.new(2026, 4, 1)) # 過去日に昇格を差し込むと、5/3 の昇格が違反になる
-      expect(described_class.new(team).cooldown_violations.keys).to eq([ [ membership.id, Date.new(2026, 5, 3), "pre_game" ] ])
+      record("first", Date.new(2026, 4, 1))
+      expect(described_class.new(team).cooldown_violations.keys).to eq(expected)
     end
   end
 end

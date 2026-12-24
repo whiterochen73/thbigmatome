@@ -40,7 +40,6 @@ export interface CooldownRecord {
   demotion_date: string
   cooldown_until: string
   remaining_days: number
-  same_day_exempt: boolean
 }
 
 export interface RosterStatusRecord {

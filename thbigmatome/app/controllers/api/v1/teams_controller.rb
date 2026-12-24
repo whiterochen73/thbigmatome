@@ -72,7 +72,7 @@ module Api
       rescue ActiveRecord::RecordInvalid => e
         render_team_errors(e.record.errors.full_messages)
       rescue DirectorSiblingCheck::OverlapError => e
-        render json: { error: e.message }, status: :unprocessable_entity
+        render_team_errors([ e.message ])
       end
 
       # DELETE /api/v1/teams/:id

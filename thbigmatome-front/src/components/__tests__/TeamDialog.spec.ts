@@ -196,6 +196,24 @@ describe('TeamDialog', () => {
       expect(wrapper.emitted('save')).toBeUndefined()
     })
 
+    // Test Basis: docs/api-endpoints.md PATCH /teams/:id の 422（監督の他チームと選手が重なる時も errors 配列）
+    it('運営の編集で断られたら、サーバーの理由を出して閉じない', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const reason = '監督を変更できません。新しい監督のほかのチームと選手が重複しています'
+      vi.mocked(axios.patch).mockRejectedValueOnce({ response: { data: { errors: [reason] } } })
+      const wrapper = await open({
+        id: 3,
+        name: '旧名',
+        short_name: '旧',
+        is_active: true,
+        team_type: 'normal',
+        director: { id: 1 },
+      })
+      await submit(wrapper)
+      expect(showSnackbar).toHaveBeenCalledWith(`保存失敗: ${reason}`, 'error')
+      expect(wrapper.emitted('save')).toBeUndefined()
+    })
+
     it('運営の編集: 取り直さない（追加の後だけ）', async () => {
       vi.mocked(axios.patch).mockResolvedValue({ data: {} })
       const wrapper = await open({

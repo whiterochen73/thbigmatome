@@ -299,7 +299,7 @@ API の権限はこの表を参照先にする。`spec/requests/api/v1/permissio
 - **Controller**: `Api::V1::TeamsController#update`
 - **認可**: 運営
 - **Body Params**: `team: { name, short_name, is_active, director_id, coach_ids: [] }`。`director_id`・`coach_ids` はキーを送った時だけ変える（`null`・空の配列は外す）
-- **422**: 監督・コーチの保存に失敗した時は `{ errors: [] }` で、名前なども変えない。監督の他チームと選手が重なる時は `{ error }`
+- **422**: 監督・コーチの保存に失敗した時と、監督の他チームと選手が重なる時は `{ errors: [] }` で、名前なども変えない
 - **Response**: `TeamSerializer`
 
 ### DELETE /api/v1/teams/:id

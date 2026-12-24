@@ -104,8 +104,19 @@ withDefaults(
 /* 行を grid にすると、table のままでは匿名のセルに包まれて幅が中身なりに縮み、ホバーの塗りや下線が操作側まで届かない。縦積みの時だけ table を block にして行を幅いっぱいにする */
 .page-layout :deep(.ui-table--rows table:has(tr.v-data-table__tr--mobile)),
 .page-layout :deep(.ui-table--rows table:has(tr.v-data-table__tr--mobile) > tbody),
-.page-layout :deep(.ui-table--rows table:has(tr.v-data-table__tr--mobile) > thead) {
+.page-layout :deep(.ui-table--rows table:has(tr.v-data-table__tr--mobile) > thead),
+.page-layout :deep(.ui-table--rows thead > tr:has(.v-data-table__td-sort-select)),
+.page-layout :deep(.ui-table--rows thead > tr > th:has(.v-data-table__td-sort-select)) {
   display: block;
+}
+/* 見出しの行も block にして、「ソート方式」の欄を幅いっぱいにする（table のままだと幅が縮んで、欄の名前が見えない） */
+.page-layout :deep(.ui-table--rows thead > tr > th:has(.v-data-table__td-sort-select)) {
+  width: 100%;
+  height: auto;
+}
+/* 並べ替えできる列が無い表（class="ui-table--unsortable"）は、選ぶものの無い「ソート方式」の欄を出さない */
+.page-layout :deep(.ui-table--unsortable thead > tr:has(.v-data-table__td-sort-select)) {
+  display: none;
 }
 .page-layout :deep(.ui-table--rows tbody > tr.v-data-table__tr--mobile) {
   display: grid;

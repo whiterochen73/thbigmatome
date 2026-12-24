@@ -111,7 +111,7 @@ RSpec.describe "チーム編成を時点で読む・監督の変更と放出済�
       assign_director
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body["error"]).to include("重複")
+      expect(response.parsed_body["errors"]).to contain_exactly("監督を変更できません。新しい監督のほかのチームと選手が重複しています")
     end
 
     it "他チームでは放出済みの選手は重複に数えない" do

@@ -12,7 +12,7 @@ module DirectorSiblingCheck
     return if sibling_team_ids.empty?
 
     if TeamMembership.active.where(team_id: sibling_team_ids, player_id: team.team_memberships.pluck(:player_id)).exists?
-      raise OverlapError, "Director変更不可: 新しい監督の他チームと選手が重複しています"
+      raise OverlapError, "監督を変更できません。新しい監督のほかのチームと選手が重複しています"
     end
   end
 end

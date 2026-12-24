@@ -318,10 +318,20 @@ lpena:
 
     cooldown_days:
       value: 10
-      why: "メンバー変更後10日間は再変更不可。頻繁な入れ替えによる戦術的不公平を防ぐ"
+      why: "1軍から2軍へ落とした選手は10日間1軍へ上げられない（起点を落とした日とするのは本体の読み。rulebook/03 §3.3）。頻繁な入れ替えによる戦術的不公平を防ぐ"
       exception: "コミッショナーはクールダウン制限なしでメンバー変更できる"
       related:
         - "lpena.team_composition.roster"
+
+    reconditioning_days:
+      value: 30
+      min_pitcher_cost: 6
+      exempt_demoted_from: "07-13"
+      exempt_demoted_to: "07-27"
+      why: "コスト6以上の投手を2軍へ落とした時の再調整期間（IRC Rules 2027 の 5.04）。例外の期間は落とした日で見る（Operator 裁定 2026-12-24、AMB-57）"
+      exception: "謹慎・負傷で落とした時、最後の登板がリリーフの投手、「要中10日」と記載のある選手には適用しない"
+      related:
+        - "lpena.season.cooldown_days"
 
   # ─────────────────────────────────────────────────────────────
   # 大会ルール

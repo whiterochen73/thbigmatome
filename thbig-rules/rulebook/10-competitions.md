@@ -57,7 +57,8 @@ SEASON_START_CONDITIONS:
 
 ```
 COOLDOWN:
-  定義: メンバー変更後10日間は再変更不可
+  定義: 1軍から2軍へ落とした選手は、10日間 1軍へ上げられない（→3.3）
+        コスト6以上の投手は、再調整で30日になる場合がある（→3.3）
 
   出典: game_rules.yaml lpena.season.cooldown_days = 10
 
@@ -66,11 +67,13 @@ COOLDOWN:
   例外: コミッショナーはクールダウン制限なしでメンバー変更できる
 
 COOLDOWN_CHECK:
-  INPUT: last_roster_change_date, current_date
-  CONDITION: (current_date - last_roster_change_date) >= 10日
-  PASS → 変更可能
-  FAIL → 変更不可（コミッショナー操作の場合のみ例外）
+  INPUT: last_demotion_date（直近に 1軍から2軍へ落とした日）, current_date
+  CONDITION: (current_date - last_demotion_date) >= 10日
+  PASS → 1軍へ上げられる
+  FAIL → 上げられない（コミッショナー操作の場合のみ例外）
 ```
+
+> 訂正（2026-12-24、本体の読み）: 旧版は「メンバー変更後10日間は再変更不可」とだけ書き、判定の入力も `last_roster_change_date` だったので、1軍へ上げてすぐ落とすことも止まる形になっていた。§3.3 の「メンバー変更（1軍→2軍降格）後、10日間は再変更不可」にそろえた。豊玉シャークスの記録には、上げてから 10日以内に落とした例が 6件ある
 
 ---
 

@@ -858,7 +858,7 @@ MENTAL_FATIGUE_RULE:
 | 参照先 | 内容 |
 |--------|------|
 | `01-players-and-cards.md` | スタミナ値（starter:4-9 / relief:0-3）・is_relief_only |
-| `04-game-setup.md` | 予告先発・オープナー起用宣言のタイミング |
+| `04-game-setup.md` | 予告先発・オープナー起用宣言のタイミング、ダブルヘッダーの投手の疲労（§4.5） |
 | `05-at-bat-resolution.md §1.7` | 試合中の投球番号決定 |
 | `05-at-bat-resolution.md §1.8` | 試合中の疲労判定 |
 | `10-injuries-and-traits.md` | 怪我チェック（けが表参照・休場日数決定） |

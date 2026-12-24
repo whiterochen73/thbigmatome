@@ -20,7 +20,7 @@ pitcher_trigger:
 
   - type: db
     name_ja: "DB"
-    effect: "死球。怪我・危険球退場は発生しない"
+    effect: "死球。怪我は発生しない。危険球退場も発生しない（警告試合を除く）"
     parameters: {}
 
   - type: balk
@@ -46,17 +46,23 @@ pitcher_trigger:
 
   - type: vs_right
     name_ja: "対右"
-    effect: "右打者なら投球5、左打者なら投球1で打つ"
+    effect: "右打者なら投球5、左打者なら投球1で打つ。スイッチヒッターは好きな方を選べる"
     parameters:
       right_pitch: 5
       left_pitch: 1
 
   - type: vs_left
     name_ja: "対左"
-    effect: "右打者なら投球1、左打者なら投球5で打つ"
+    effect: "右打者なら投球1、左打者なら投球5で打つ。スイッチヒッターは好きな方を選べる"
     parameters:
       right_pitch: 1
       left_pitch: 5
+
+  - type: head_hbp_ejection
+    name_ja: "頭部死球危険球退場"
+    effect: "投手は危険球退場。打者は死球で出塁した後、自分のけが特徴で怪我チェック（3以下なら、けがレベル4で行う）"
+    parameters:
+      min_injury_level: 4
 
 # ─────────────────────────────────────────────────────────────
 # 投手特殊能力（パッシブ型）
@@ -101,7 +107,7 @@ batter_trigger:
 
   - type: db
     name_ja: "DB"
-    effect: "死球。怪我・危険球退場は発生しない"
+    effect: "死球。怪我は発生しない。危険球退場も発生しない（警告試合を除く）"
     parameters: {}
 
   - type: db_injury
@@ -112,7 +118,7 @@ batter_trigger:
 
   - type: db_brawl
     name_ja: "DB乱闘"
-    effect: "死球で乱闘、打者退場。投手はけがレベル6で怪我チェック"
+    effect: "死球で乱闘、打者は退場し、代走が必要。投手はけがレベル6で怪我チェック。打者は指定された日数の謹慎処分"
     parameters:
       pitcher_injury_level: 6
 
@@ -160,6 +166,11 @@ batter_trigger:
     effect: "代打時は投球1で振り直し。代打でない時は他の特徴を使用"
     parameters:
       pinch_hit_pitch: 1
+
+  - type: strikeout_protest_ejection
+    name_ja: "三振抗議退場"
+    effect: "三振。次の回の守備には就けず、交代が必要"
+    parameters: {}
 
 # ─────────────────────────────────────────────────────────────
 # 野手特殊能力（パッシブ型）

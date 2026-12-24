@@ -357,6 +357,8 @@ describe('PlayerCardsView 表のスマホ対応（段 4）', () => {
         card_set_name: 'note',
       },
     })
+    // 並べ替えできる列が無いので、スマホ幅の「ソート方式」の欄は隠す（class は PageLayout.vue）
+    expect(dataTables(wrapper)[0]!.classes()).toContain('ui-table--unsortable')
     const cost = (
       dataTables(wrapper)[0]!.props('headers') as { key: string; cellProps?: { class: string } }[]
     ).find((h) => h.key === 'cost')

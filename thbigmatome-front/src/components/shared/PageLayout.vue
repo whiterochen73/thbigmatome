@@ -114,6 +114,10 @@ withDefaults(
   width: 100%;
   height: auto;
 }
+/* 並べ替えできる列が無い表（class="ui-table--unsortable"）は、選ぶものの無い「ソート方式」の欄を出さない */
+.page-layout :deep(.ui-table--unsortable thead > tr:has(.v-data-table__td-sort-select)) {
+  display: none;
+}
 .page-layout :deep(.ui-table--rows tbody > tr.v-data-table__tr--mobile) {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto;

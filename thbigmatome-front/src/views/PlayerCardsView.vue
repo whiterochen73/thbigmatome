@@ -79,7 +79,7 @@
           :page="currentPage"
           :items-per-page="perPage"
           :items-per-page-options="[{ value: 50, title: '50' }]"
-          class="ui-table ui-table--rows"
+          class="ui-table ui-table--rows ui-table--unsortable"
           mobile-breakpoint="sm"
           @update:page="onPageChange"
           density="compact"

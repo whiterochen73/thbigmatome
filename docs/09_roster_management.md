@@ -145,7 +145,7 @@ const COST_LIMIT_TIERS = [
 | `promoteOnCooldown(player)` | コミッショナーがクールダウン中の選手を上げる時の確認。確認した選手の id を保存で `cooldown_confirmed_ids` として送る |
 | `confirmPromoteAbsentPlayer()` | 確認ダイアログOK時に昇格実行 |
 | `movePlayer(player, targetSquad)` | ローカル配列の `squad` フィールド更新（画面上の操作のみ） |
-| `isPlayerOnCooldown(player)` | `cooldown_until` が現在日より未来ならクールダウン中 |
+| `isPlayerOnCooldown(player)` | `cooldown_until` が現在日より未来ならクールダウン中（読み込んだ時点で 1 軍だった選手は除く） |
 | `isKeyPlayer(player)` | `selectedKeyPlayerId` と一致するか判定 |
 | `getAbsenceColor(player)` | 離脱種別に応じた色を返す（injury→red, suspension→orange, reconditioning→blue-grey） |
 | `getFirstSquadRowProps({item})` | 一軍テーブルの行背景色を返す |

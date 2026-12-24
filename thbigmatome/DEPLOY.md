@@ -165,7 +165,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 
 「対右」「対左」「1C5」と「(代打)」が 2 行で書かれた野手カード 13 枚は、条件「代打」つきの 1 行（代打の時だけ対右）から、条件なしの 2 行（ふだんは対右・代打の時は特徴「代打」）へ直した。特徴が「代打」だけの 4 枚（card_seq 213・268・325・527）は行を足した。直すのは `db/seeds/master_traits.rb`（特徴の定義「代打」）と `db/import/player_card_traits.csv` で、DB の移行は無い。
 
-順番は ① 直前ダンプ → ② コードを入れる → ③ `master_traits.rb` → ④ `DRY_RUN=1` の `import:card_data` → ⑤ 本取り込み。**③ を飛ばすと、定義「代打」が引けない WARN が出て古い行が消えずに残る**（取り込みは語彙の引けない行がある間は子の行を消さない）。
+順番は ① 直前ダンプ → ② コードを入れる → ③ `master_traits.rb` → ④ `DRY_RUN=1` の `import:card_data` → ⑤ 本取り込み。**③ を飛ばすと定義「代打」が引けず、特徴の段の終わりに `Unresolved traits (17): 代打` とだけ出る**（定義の引けない行には `WARN` の行が出ないので、出力を `WARN` で探すと見落とす）。取り込みは語彙の引けない行があるカードの子の行を消さないので、古い行が残ったまま 13 枚に条件なしの特徴が足され、child_added 13・child_removed 0 になる。
 
 ```bash
 # ③ 特徴の定義を足す（何度流しても同じ）
@@ -176,12 +176,16 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 docker compose -f docker-compose.prod.yml --env-file .env.production \
   exec -T -e DRY_RUN=1 -e REPORT_PATH=/tmp/import_pinch_dry.csv rails bundle exec rake import:card_data < /dev/null
 
+# 明細はコンテナの中にだけできる（標準出力は件数だけ）。取り出す
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  cp rails:/tmp/import_pinch_dry.csv ./import_pinch_dry.csv
+
 # ⑤ 本取り込み（もう一度 DRY_RUN=1 で流すと child_added=0・child_removed=0 になる）
 docker compose -f docker-compose.prod.yml --env-file .env.production \
   exec -T -e REPORT_PATH=/tmp/import_pinch.csv rails bundle exec rake import:card_data < /dev/null
 ```
 
-取り込みはカードの項目と子の行を CSV にそろえる。④ の明細に上の 43 件（13 枚の削除と 17 枚ぶんの追加 30 件）のほかの差が出たら、本番の画面で直した内容が戻る恐れがあるので、止めて中身を見る。
+取り込みはカードの項目と子の行を CSV にそろえる。④ の明細に上の 43 件（13 枚の削除と 17 枚ぶんの追加 30 件）のほかの差が出たら、本番の画面で直した内容が戻る恐れがあるので、止めて中身を見る（`matched` と `orphan_card` の行は差ではない）。子の行の `sort_order` だけの違い（守備などほかの列だけの違いも同じ）は明細に出ないまま上書きされる。
 
 ### 2-4. PM の在籍カードの付け替え（PM2026 → PM2027）
 

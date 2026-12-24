@@ -187,17 +187,17 @@ RSpec.describe "import:card_data（読み直し照合 A1〜A7・実データ）"
     end
   end
 
-  describe "A5 条件「代打」" do
+  describe "A5 特徴「代打」（AMB-61。組の特徴はふだん使うので条件なし）" do
     {
       43 => [ "1C5", nil ], 107 => [ "対右", nil ], 132 => [ "対左", nil ], 159 => [ "対右", nil ], 160 => [ "対左", nil ]
     }.each do |seq, (trait, role)|
-      it "card_seq=#{seq} は #{trait}(代打) が 1 行だけ入る" do
-        expect(traits_of(seq)).to eq([ [ trait, "代打", role ] ])
+      it "card_seq=#{seq} は 代打 と #{trait} が条件なしで入る" do
+        expect(traits_of(seq)).to contain_exactly([ "代打", nil, nil ], [ trait, nil, role ])
       end
     end
 
-    it "既存の代打条件（287・362）は変わらない" do
-      expect(traits_of(287)).to include([ "1C5", "代打", nil ])
+    it "287 は同じ形、362（代打の時だけホームラン）の条件は変わらない" do
+      expect(traits_of(287)).to include([ "代打", nil, nil ], [ "1C5", nil, nil ])
       expect(traits_of(362)).to include([ "ホームラン", "代打", nil ])
     end
   end

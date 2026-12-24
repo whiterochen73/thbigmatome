@@ -28,6 +28,6 @@ ruby scripts/generate_thbig2026_cards.rb --report   # 書かずに、PDF から�
 - 誤植の訂正（Operator 2026-12-15）: メルラン・プリズムリバー（12・651）の疲労 P は先発 5（取り込みに使った 12/11 版 PDF は 6。12/12 版 PDF `THBIG2026 (4).pdf` は 5・2025THBIG も 5）。生成器の `CORRECTIONS` に出典つきで書いてある
 - PDF にけがの数字が無い 渡里 ニナ（「けが100日」のみ）は旧の 0 のまま
 - 新カードのコストは入れていない。コストは選手単位（`cost_players` の `player_card_id` が空の行）で、新カードは選手の既定の行を引く
-- 586・590（PM2027 12/10 版）の「野:対左 / 投:対右」と「(代打)」も同じ規約（role・condition_name）に直した。`scripts/generate_pm2027_1210_cards.rb` が書く（577〜595 だけを作り直し、596 以降は触らない）
+- 586・590（PM2027 12/10 版）の「野:対左 / 投:対右」と「(代打)」も同じ規約に直した（二刀流の 2 特徴は role）。「(代打)」は条件ではなく特徴「代打」の行で持ち、組の特徴は条件なし（AMB-61。cmd_3048）。`scripts/generate_pm2027_1210_cards.rb` が書く（577〜595 だけを作り直し、596 以降は触らない）
 - 画像は未対応（`import:card_images` の対応表に THBIG2026 が無い）
 - 在籍の付け替え: `FROM_SETS=2025THBIG TO_SETS=THBIG2026 BY_CONTRACT=1 bin/rails cards:swap_to_current`（dry-run 既定）。DEPLOY.md §2-5

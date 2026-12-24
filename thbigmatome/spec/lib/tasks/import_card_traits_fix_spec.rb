@@ -102,7 +102,7 @@ RSpec.describe "import:card_data（固有特徴の取り込み・実データ）
       expect(traits_of(362)).to eq([ [ "ホームラン", "代打", nil ], [ "三振", nil, nil ] ])
     end
 
-    it "359 早苗: 満塁=ホームラン（それ以外の「代打」特徴は既存の特徴名に無いので保留）" do
+    it "359 早苗: 満塁=ホームラン（それ以外の「代打」は unique_traits の生テキストのまま。特徴の定義「代打」は cmd_3048 で足したが、359 の行への変換はしていない）" do
       expect(traits_of(359)).to eq([ [ "ホームラン", "満塁", nil ] ])
     end
   end

@@ -18,7 +18,8 @@ RSpec.describe "PM2027 の CSV 行" do
   # cmd_1898 で 365 西行寺 幽々子(楼閣)・368 八雲 藍 (WBC2) の base_player_name・variant を埋めた（Operator 裁定 2026-11-14: 本番の形＝基の Player の variant）。それ以前の指紋は 8ed40797…
   # cmd_2020: 隠岐奈（336）の「ホームラン」の特徴の行（バイオリズムの結果だったもの。traits 149 → 148 行）を消した分だけ指紋を取り直した。
   #   旧い手順で出した指紋 a0d4f8eb… は、旧い CSV から隠岐奈の行を除いても今の指紋になる（それ以外の行は 1 文字も変わっていない）。player_cards の biorhythm_effect 列は指紋の外
-  PM2026_DIGEST = "376cf3444f35ede718929926e68f1db114a5098590bfd7f77fab8b32dc00bf7e".freeze
+  # cmd_3048: 特徴「代打」の読みの直し（AMB-61。287 に 1 行足して条件を外し、325 に 1 行足した。traits 148 → 150 行）の分だけ取り直した。直す前の CSV は旧い指紋 376cf344… になる
+  PM2026_DIGEST = "ca83f7b309845b010f8a4a2cf800fe718ed73575e6ef62eaecf9346a059208a1".freeze
 
   def table(name) = CSV.read(PM27_IMPORT_DIR.join("#{name}.csv"), headers: true, encoding: "UTF-8")
   def pm2027_json(name) = JSON.parse(File.read(PM27_IMPORT_DIR.join("pm2027/#{name}")))
@@ -52,7 +53,7 @@ RSpec.describe "PM2027 の CSV 行" do
   it "PM2026 の 135 行と子表の行は、cmd_1898 の 2 行（365・368 の持ち主と variant）以外変わっていない" do
     files = %w[player_cards player_card_defenses player_card_traits player_card_abilities player_card_exclusive_catchers]
     parts = files.map { |f| table(f).select { |r| PM2026_SEQS.cover?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.except("team_label", "biorhythm_effect").to_a) } }
-    expect(parts.map(&:size)).to eq([ 135, 265, 148, 7, 3 ])
+    expect(parts.map(&:size)).to eq([ 135, 265, 150, 7, 3 ])
     expect(Digest::SHA256.hexdigest(parts.flatten.join("\n"))).to eq(PM2026_DIGEST)
   end
 
@@ -190,7 +191,7 @@ RSpec.describe "PM2027 の CSV 行" do
     it "語彙に無い記述（代打専門・要代走・【中4日可】・4/22~）は勝手に定義せず unique_traits に生テキストで残す" do
       texts = added.map { |r| r["unique_traits"] }.compact.join("\n")
       %w[代打専門 要代走 【中4日可】 4/22~].each { |t| expect(texts).to include(t) }
-      expect(table("player_card_traits").map { |r| r["trait_definition_name"] }.uniq - %w[対右 対左 DB チャンス WP ホームラン 内野安打 三振 三振振り逃げ ボーク 1C5 1P5]).to eq([])
+      expect(table("player_card_traits").map { |r| r["trait_definition_name"] }.uniq - %w[代打 対右 対左 DB チャンス WP ホームラン 内野安打 三振 三振振り逃げ ボーク 1C5 1P5]).to eq([])
       expect(table("player_card_abilities").map { |r| r["ability_definition_name"] }.uniq - %w[代打可 オープナー可 クイック○ WPしない クイック× 牽制○ 暴投追加 ボークしない 要中10日 牽制死 指名打者 代打]).to eq([])
     end
   end

@@ -79,6 +79,8 @@ describe('PitcherRoleStateCell', () => {
     )
     expect(roleNoteLabel('opener_check_previous_day')).toBe('前日登板のため負傷チェック')
     expect(roleNoteLabel('opener_check_cumulative')).toBe('累積1以上のため負傷チェック')
+    // cmd_3048（rulebook 08 §8.3.5・AMB-62）
+    expect(roleNoteLabel('ten_days_rest')).toBe('要中10日')
   })
 
   it('負傷チェックの理由に「I」「IP」の単位を付けない', () => {

@@ -19,7 +19,8 @@ class PitcherStarterFatigue
   PENDING_MESSAGES = {
     membership_not_found: "チームの登録に投手が見つからないためカードを特定できない",
     card_not_identified: "チームの登録にカード(player_card)が紐づいていないため疲労Pを特定できない",
-    rest_too_short: "前回登板から中2日以内で、先発の補正表(§8.3.1)に該当しない"
+    rest_too_short: "前回登板から中2日以内で、先発の補正表(§8.3.1)に該当しない",
+    ten_days_rest: "要中10日の投手で、前回登板から中10日あいていない(§8.3.5)"
   }.freeze
 
   # result_category_overrides: { pitcher_game_state.id => result_category }
@@ -56,6 +57,7 @@ class PitcherStarterFatigue
     raw_rest = PitcherRestStatus.raw_rest_days(last_date, @target_date)
     # 中10日リセット: 実日数差。離脱期間は関与しない。登板可否（中2日以内は不可）より優先する（AMB-04 追補2）
     return done(card_fp, card_fp, card_unset) if PitcherRestStatus.rest_reset?(last_date, @target_date)
+    return pending(:ten_days_rest) if card.ten_days_rest_required?
 
     # 中日数から引く離脱は負傷のみ（出場停止・再調整は引かない）
     absences = PitcherRestStatus.injury_absences([ membership.id ])[membership.id]

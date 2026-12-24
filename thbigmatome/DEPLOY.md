@@ -161,6 +161,28 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 
 確かめること: ハチナイ6.1 の画像つきカードが 117 枚になる・2 回目の `import:card_images` の `Attached` が 0・画像の URL が 200 の image/png。涼宮 ハルヒ（card_seq 240）の打撃表は、6.1 の取り込みから変えていない。CSV は 5 列め（1〜8 行は PDF の「5|P」の左側、9〜19 行は K、20 行は UP）まで持つが、PDF は 9 行め以降の 5 列めに投球表の値しか印字していない（PDF に印字の無い K を CSV が補っている形。6.1 から同じ）。
 
+### 2-3d. 特徴「代打」の読みの直し（cmd_3048）
+
+「対右」「対左」「1C5」と「(代打)」が 2 行で書かれた野手カード 13 枚は、条件「代打」つきの 1 行（代打の時だけ対右）から、条件なしの 2 行（ふだんは対右・代打の時は特徴「代打」）へ直した。特徴が「代打」だけの 4 枚（card_seq 213・268・325・527）は行を足した。直すのは `db/seeds/master_traits.rb`（特徴の定義「代打」）と `db/import/player_card_traits.csv` で、DB の移行は無い。
+
+順番は ① 直前ダンプ → ② コードを入れる → ③ `master_traits.rb` → ④ `DRY_RUN=1` の `import:card_data` → ⑤ 本取り込み。**③ を飛ばすと、定義「代打」が引けない WARN が出て古い行が消えずに残る**（取り込みは語彙の引けない行がある間は子の行を消さない）。
+
+```bash
+# ③ 特徴の定義を足す（何度流しても同じ）
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T rails bundle exec rails runner 'load Rails.root.join("db/seeds/master_traits.rb")' < /dev/null
+
+# ④ dry-run。特徴（tier=trait）の期待値は child_added 30 件・child_removed 13 件
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e DRY_RUN=1 -e REPORT_PATH=/tmp/import_pinch_dry.csv rails bundle exec rake import:card_data < /dev/null
+
+# ⑤ 本取り込み（もう一度 DRY_RUN=1 で流すと child_added=0・child_removed=0 になる）
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T -e REPORT_PATH=/tmp/import_pinch.csv rails bundle exec rake import:card_data < /dev/null
+```
+
+取り込みはカードの項目と子の行を CSV にそろえる。④ の明細に上の 43 件（13 枚の削除と 17 枚ぶんの追加 30 件）のほかの差が出たら、本番の画面で直した内容が戻る恐れがあるので、止めて中身を見る。
+
 ### 2-4. PM の在籍カードの付け替え（PM2026 → PM2027）
 
 在籍中の所属のカードを、現行外の PM2026 から PM2027 の同じ Player・同じ種別・同じ variant のカードへ替える。カード・コスト seed の取り込みの後に流す。

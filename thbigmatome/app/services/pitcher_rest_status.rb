@@ -162,6 +162,7 @@ module PitcherRestStatus
   #   unavailable           先発→リリーフ（§8.3.3）の表の最短行より短い中日数は、リリーフも登板不可（AMB-22・2026-10-26 Operator）
   #                         累積4I 以上で前日登板し、前の登板で負傷チェックを受けていないリリーフも登板不可（AMB-41・2026-12-24 Operator）
   #   injury_check          先発は、カードの疲労P から引いて 0 以下になる場合も含む（AMB-40・2026-12-24 Operator）
+  #   unavailable           「要中10日」の投手は、実日数差が中10日に届くまで先発もリリーフも不可（§8.3.5・AMB-62）。注記 ten_days_rest
   # 注記（notes）:
   #   previous_day_one_inning_only        累積4I 以上で前日登板（前の登板で負傷チェックあり）: その負傷チェックに合格していれば
   #                                       1 イニング限定で登板可（§8.3.2）。合否は記録しないので、画面に注意書きだけ出す（Operator 決定 2026-10-26）
@@ -263,14 +264,17 @@ module PitcherRestStatus
   #   opener_capable（「オープナー可」アビリティの有無。PlayerCard#opener_capable?）
   #   short_rest_capable（【中4日可】の有無。PlayerCard#short_rest_capable?。true なら連続中4日の負傷チェックを免除）/
   #   card_fatigue_p（カードの先発疲労P。nil は記載なし → 既定値）/
+  #   ten_days_rest_required（能力「要中10日」の有無。PlayerCard#ten_days_rest_required?）/
   #   previous_injury_checked（前の登板で負傷チェックを受けたか。previous_day_limit? が true の時だけ使う。nil は受けていない扱い）
   # 戻り値: { as_starter: { status:, notes: [] }, as_reliever: { status:, notes: [] }, as_opener: { status:, notes: [] } | nil }
   def role_states(last_role:, rest_days:, raw_rest_days:, reset:, last_result_category:, cumulative_innings:,
                   relief_cumulative_after_last:, consecutive_short_rest_count:, is_injured:, slash:, opener_capable:,
-                  card_fatigue_p:, previous_injury_checked:, short_rest_capable: false)
+                  card_fatigue_p:, previous_injury_checked:, short_rest_capable: false, ten_days_rest_required: false)
     return both_states("injured", opener_capable) if is_injured
     # 中10日リセットは前回の役割・中日数に依らず最優先（AMB-04 追補 2）。累積は 0、疲労P はカード値
     return both_states("full", opener_capable) if last_role.nil? || reset || rest_days.nil?
+    # 要中10日は中10日リセット（上の reset。実日数差で、離脱は引かない）が成立するまで役割を問わず登板不可
+    return both_states("unavailable", opener_capable, notes: [ "ten_days_rest" ]) if ten_days_rest_required
 
     if last_role == "starter"
       # 【中4日可】は連続中4日の負傷チェック（条件 2）を受けない。保存されたカウントは記録として残し、判定でだけ 0 とみなす
@@ -300,11 +304,11 @@ module PitcherRestStatus
     }
   end
 
-  def both_states(status, opener_capable = false)
+  def both_states(status, opener_capable = false, notes: [])
     {
-      as_starter: { status: status, notes: [] },
-      as_reliever: { status: status, notes: [] },
-      as_opener: opener_capable ? { status: status, notes: [] } : nil
+      as_starter: { status: status, notes: notes },
+      as_reliever: { status: status, notes: notes },
+      as_opener: opener_capable ? { status: status, notes: notes } : nil
     }
   end
 

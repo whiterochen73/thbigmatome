@@ -105,14 +105,14 @@ table:
   - code_range: ["1001", "1002"]
     dice_coordinates: [{ first_d20: [10, 10], second_d20: [1, 2] }]
     category: rain
-    outcome: "雨が降り出す。屋外球場なら5回未満はノーゲーム、試合成立後は雨天コールド"
+    outcome: "雨が降り出す。屋外球場なら4回まではノーゲーム、5回で未成立なら成立するまで続けて雨天コールド、試合成立後は雨天コールド"
     code_count: 2
     code_space_share: "2/400 = 0.5%"
     plate_appearance_share: "0.025%"
   - code_range: ["1003", "1004"]
     dice_coordinates: [{ first_d20: [10, 10], second_d20: [3, 4] }]
     category: rain
-    outcome: "雨が降り出す。屋外球場で試合成立済みなら雨天コールド"
+    outcome: "雨が降り出す。屋外球場で試合成立済みなら雨天コールド。未成立なら投球やり直し"
     code_count: 2
     code_space_share: "2/400 = 0.5%"
     plate_appearance_share: "0.025%"
@@ -205,7 +205,7 @@ table:
   - code_range: ["1806", "1808"]
     dice_coordinates: [{ first_d20: [18, 18], second_d20: [6, 8] }]
     category: runner_dependent
-    outcomes: { with_runner: "盗塁刺（先頭走者アウト）", without_runner: "遊撃手エラーチェック" }
+    outcomes: { with_runner: "牽制死（先頭走者アウト）", without_runner: "遊撃手エラーチェック" }
     code_count: 3
     code_space_share: "3/400 = 0.75%"
     plate_appearance_share: "0.0375%"
@@ -240,7 +240,7 @@ table:
   - code_range: ["1820", "1820"]
     dice_coordinates: [{ first_d20: [18, 18], second_d20: [20, 20] }]
     category: dropped_third_strike
-    outcome: "振り逃げ（打者1塁へ。1塁走者かつ2死以外は三振アウト）"
+    outcome: "ワイルドピッチ（走者1進塁）と振り逃げ（打者1進塁）。ただし2死以外で1塁走者ありなら打者は三振、走者は1進塁"
     code_count: 1
     code_space_share: "1/400 = 0.25%"
     plate_appearance_share: "0.0125%"
@@ -271,7 +271,7 @@ table:
   - code_range: ["1915", "1915"]
     dice_coordinates: [{ first_d20: [19, 19], second_d20: [15, 15] }]
     category: wild_pitch_dropped_third_strike
-    outcome: "ワイルドピッチ（走者2進塁）と振り逃げ（打者1進塁）。ただし2死以外で1塁走者ありなら三振のみ"
+    outcome: "ワイルドピッチ（走者2進塁）と振り逃げ（打者1進塁）。ただし2死以外で1塁走者ありなら打者は三振、走者は2進塁"
     code_count: 1
     code_space_share: "1/400 = 0.25%"
     plate_appearance_share: "0.0125%"
@@ -285,7 +285,7 @@ table:
   - code_range: ["1917", "1917"]
     dice_coordinates: [{ first_d20: [19, 19], second_d20: [17, 17] }]
     category: special_play
-    outcome: "打球が2塁ベース直撃しG4f。1塁走者なし+打者走力4以上、または内野前進守備ならIH4"
+    outcome: "打球が2塁ベース直撃しG4f。「1塁走者なし かつ 打者走力4以上」または「内野前進守備」ならIH4"
     code_count: 1
     code_space_share: "1/400 = 0.25%"
     plate_appearance_share: "0.0125%"
@@ -349,7 +349,7 @@ table:
     dice_coordinates: [{ first_d20: [20, 20], second_d20: [5, 5] }]
     category: injury
     fielder: LF
-    outcome: "レフトがフライを追ってフェンスに激突。打者アウト、全走者1進塁。左翼手は怪我チェックを受ける"
+    outcome: "レフトがフライを追ってフェンスに激突。打者アウト、全走者1進塁。左翼手は怪我チェックを受ける。外野前進守備なら F#a が抜けた扱い（2H#a または 3H#）で外野手は負傷しない"
     code_count: 1
     code_space_share: "1/400 = 0.25%"
     plate_appearance_share: "0.0125%"
@@ -357,7 +357,7 @@ table:
     dice_coordinates: [{ first_d20: [20, 20], second_d20: [6, 6] }]
     category: injury
     fielder: CF
-    outcome: "センターがフライを追ってフェンスに激突。打者アウト、全走者1進塁。中堅手は怪我チェックを受ける"
+    outcome: "センターがフライを追ってフェンスに激突。打者アウト、全走者1進塁。中堅手は怪我チェックを受ける。外野前進守備なら F#a が抜けた扱い（2H#a または 3H#）で外野手は負傷しない"
     code_count: 1
     code_space_share: "1/400 = 0.25%"
     plate_appearance_share: "0.0125%"
@@ -365,14 +365,14 @@ table:
     dice_coordinates: [{ first_d20: [20, 20], second_d20: [7, 7] }]
     category: injury
     fielder: RF
-    outcome: "ライトがフライを追ってフェンスに激突。打者アウト、全走者1進塁。右翼手は怪我チェックを受ける"
+    outcome: "ライトがフライを追ってフェンスに激突。打者アウト、全走者1進塁。右翼手は怪我チェックを受ける。外野前進守備なら F#a が抜けた扱い（2H#a または 3H#）で外野手は負傷しない"
     code_count: 1
     code_space_share: "1/400 = 0.25%"
     plate_appearance_share: "0.0125%"
   - code_range: ["2008", "2011"]
     dice_coordinates: [{ first_d20: [20, 20], second_d20: [8, 11] }]
     category: injury
-    outcome: "ファーストゴロG3f。アウトになった走者は滑り込み時に怪我チェックを受ける"
+    outcome: "ファーストゴロG3f。アウトになった走者は滑り込み時に怪我チェックを受ける。走者がいない時・3アウトになる時は打者走者"
     code_count: 4
     code_space_share: "4/400 = 1%"
     plate_appearance_share: "0.05%"
@@ -396,7 +396,7 @@ table:
     dice_coordinates: [{ first_d20: [20, 20], second_d20: [16, 17] }]
     category: hit_by_pitch_injury
     fielder: batter
-    outcome: "頭部死球。投手は危険球退場、打者は怪我チェックを受ける"
+    outcome: "頭部死球。投手は危険球退場、打者は怪我チェックを受ける（怪我レベル3以下は4とみなす）"
     code_count: 2
     code_space_share: "2/400 = 0.5%"
     plate_appearance_share: "0.025%"
@@ -416,7 +416,7 @@ table:
     outcome: "追加d20をロールする"
     extra_d20_outcomes:
       - { dice_range: [1, 10], outcome: "三振（打者は抗議して退場）", conditional_share_of_code: "10/20 = 50%", plate_appearance_share: "0.00625%" }
-      - { dice_range: [11, 20], outcome: "頭部をかすめる死球（詳細未確認）", conditional_share_of_code: "10/20 = 50%", plate_appearance_share: "0.00625%" }
+      - { dice_range: [11, 20], outcome: "頭部をかすめる死球。打者は乱闘を起こし退場、投手は怪我レベル6で怪我チェック、打者は怪我レベル5で怪我チェックを受けて出た日数（「20」は5日）の謹慎。投手はさらに1d20で11〜20なら危険球退場", conditional_share_of_code: "10/20 = 50%", plate_appearance_share: "0.00625%" }
     code_count: 1
     code_space_share: "1/400 = 0.25%"
     plate_appearance_share: "0.0125%"

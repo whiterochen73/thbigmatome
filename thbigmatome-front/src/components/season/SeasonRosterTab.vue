@@ -472,24 +472,35 @@
                           </v-chip>
                         </template>
                       </v-tooltip>
-                      <!-- 昇格クールダウン中 -->
-                      <v-tooltip
-                        v-else-if="isPlayerOnCooldown(item)"
-                        :text="getCooldownTooltip(item)"
-                        location="top"
-                      >
-                        <template #activator="{ props }">
-                          <v-chip
-                            v-bind="props"
-                            size="x-small"
-                            :color="ABSENCE_APPEARANCE.cooldown.color"
-                            variant="flat"
-                            :prepend-icon="ABSENCE_APPEARANCE.cooldown.icon"
-                          >
-                            {{ t('activeRoster.chip.cooldown') }}
-                          </v-chip>
-                        </template>
-                      </v-tooltip>
+                      <!-- 昇格クールダウン中。コミッショナーは確認して昇格できる -->
+                      <div v-else-if="isPlayerOnCooldown(item)" class="d-flex align-center ga-1">
+                        <v-tooltip :text="getCooldownTooltip(item)" location="top">
+                          <template #activator="{ props }">
+                            <v-chip
+                              v-bind="props"
+                              size="x-small"
+                              :color="ABSENCE_APPEARANCE.cooldown.color"
+                              variant="flat"
+                              :prepend-icon="ABSENCE_APPEARANCE.cooldown.icon"
+                            >
+                              {{ t('activeRoster.chip.cooldown') }}
+                            </v-chip>
+                          </template>
+                        </v-tooltip>
+                        <v-btn
+                          v-if="isCommissioner"
+                          size="x-small"
+                          variant="outlined"
+                          :style="{ borderColor: 'rgb(var(--v-theme-border-strong))' }"
+                          rounded
+                          class="promote-btn"
+                          data-testid="promote-cooldown"
+                          :aria-label="t('activeRoster.cooldownConfirm.title')"
+                          @click="promoteOnCooldown(item)"
+                        >
+                          <v-icon>mdi-arrow-up</v-icon>
+                        </v-btn>
+                      </div>
                       <!-- 離脱中(負傷/出場停止): 昇格ボタン有効+ツールチップ -->
                       <v-tooltip
                         v-else-if="item.is_absent && item.absence_info"
@@ -657,6 +668,8 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <ConfirmDialog ref="confirmDialog" />
   </div>
 </template>
 
@@ -665,6 +678,7 @@ import { ref, onMounted, computed, watch } from 'vue'
 import axios from 'axios'
 import { useI18n } from 'vue-i18n'
 import AbsenceInfo from '@/components/AbsenceInfo.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import PromotionCooldownInfo from '@/components/PromotionCooldownInfo.vue'
 import ViolationList from '@/components/season/ViolationList.vue'
 import type { RosterViolation } from '@/types/rosterViolation'
@@ -716,6 +730,12 @@ const currentDateFormatted = computed(() => currentDate.value.toISOString().spli
 
 const selectedKeyPlayerId = ref<number | null>(null)
 
+const confirmDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
+// 10日の途中の昇格を確認した選手（team_membership_id）。読み直したら空に戻す
+const cooldownConfirmedIds = ref<number[]>([])
+// 読み込んだ時点で 1軍だった選手。画面で下げても保存するまでは降格していないので、10日の途中の扱いにしない
+const loadedFirstSquadIds = ref(new Set<number>())
+
 // 保存が後の日付の検査で止まった時の違反（422 の violations）
 const violations = ref<RosterViolation[]>([])
 // 保存に送る日付。読んだ日付（応答の current_date）をそのまま送り返す
@@ -730,8 +750,10 @@ const fetchRoster = async () => {
     if (props.asOfDate || props.phase) params.phase = targetPhase.value
     const response = await axios.get(`/teams/${props.teamId}/roster`, { params })
     violations.value = []
+    cooldownConfirmedIds.value = []
     keyPlayerSelectable.value = !!response.data.key_player_selectable
     rosterPlayers.value = response.data.roster
+    loadedFirstSquadIds.value = new Set(firstSquadPlayers.value.map((p) => p.team_membership_id))
     seasonId.value = response.data.season_id
     if (response.data.current_date) {
       currentDate.value = new Date(response.data.current_date)
@@ -753,14 +775,8 @@ const secondSquadPlayers = computed(() => {
 })
 
 const cooldownPlayers = computed(() => {
-  const now = currentDate.value
-  return rosterPlayers.value.filter((p) => {
-    if (p.cooldown_until) {
-      const cooldownDate = new Date(p.cooldown_until)
-      return now < cooldownDate
-    }
-    return false
-  })
+  // 1軍にいる選手（コミッショナーが確認して上げた等）は「昇格不可」の欄に出さない
+  return rosterPlayers.value.filter((p) => p.squad === 'second' && isPlayerOnCooldown(p))
 })
 
 const firstSquadTotalCost = computed(() => {
@@ -947,6 +963,21 @@ const confirmPromoteAbsentPlayer = () => {
   absenceConfirmPlayer.value = null
 }
 
+// コミッショナーが 10日の途中の選手を上げる時。確認した選手の id を保存で送る
+const promoteOnCooldown = async (player: RosterPlayer) => {
+  const date = new Date(player.cooldown_until!).toLocaleDateString('ja-JP', {
+    month: 'long',
+    day: 'numeric',
+  })
+  const confirmed = await confirmDialog.value?.open(
+    t('activeRoster.cooldownConfirm.title'),
+    t('activeRoster.cooldownConfirm.message', { name: player.player_name, date }),
+  )
+  if (!confirmed) return
+  cooldownConfirmedIds.value.push(player.team_membership_id)
+  handlePromotePlayer(player)
+}
+
 const movePlayer = (player: RosterPlayer, targetSquad: 'first' | 'second') => {
   const index = rosterPlayers.value.findIndex(
     (p) => p.team_membership_id === player.team_membership_id,
@@ -957,8 +988,8 @@ const movePlayer = (player: RosterPlayer, targetSquad: 'first' | 'second') => {
 }
 
 const isPlayerOnCooldown = (player: RosterPlayer) => {
+  if (loadedFirstSquadIds.value.has(player.team_membership_id)) return false
   if (player.cooldown_until) {
-    if (player.same_day_exempt) return false
     const cooldownDate = new Date(player.cooldown_until)
     return currentDate.value < cooldownDate
   }
@@ -971,12 +1002,19 @@ const saveRoster = async () => {
       team_membership_id: player.team_membership_id,
       squad: player.squad,
     }))
+    // 確認の後で 2軍へ戻した選手の分は送らない
+    const confirmedIds = updates
+      .filter(
+        (u) => u.squad === 'first' && cooldownConfirmedIds.value.includes(u.team_membership_id),
+      )
+      .map((u) => u.team_membership_id)
     const response = await axios.post<{ warnings?: Array<string | { message?: string }> }>(
       `/teams/${props.teamId}/roster`,
       {
         roster_updates: updates,
         target_date: targetDateKey.value,
         phase: targetPhase.value,
+        ...(confirmedIds.length > 0 ? { cooldown_confirmed_ids: confirmedIds } : {}),
       },
     )
     showSnackbar(t('activeRoster.saveSuccess'), 'success')

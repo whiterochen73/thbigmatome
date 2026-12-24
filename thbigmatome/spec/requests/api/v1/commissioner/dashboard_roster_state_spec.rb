@@ -71,7 +71,8 @@ RSpec.describe "コミッショナーのダッシュボードの 1軍判定", ty
 
     get "/api/v1/commissioner/dashboard/cooldowns"
     entry = response.parsed_body.find { |r| r["player_id"] == player.player_id }
-    expect(entry).to include("demotion_date" => "2026-05-06", "cooldown_until" => "2026-05-16", "remaining_days" => 1, "same_day_exempt" => false)
+    expect(entry).to include("demotion_date" => "2026-05-06", "cooldown_until" => "2026-05-16", "remaining_days" => 1)
+    expect(entry).not_to have_key("same_day_exempt") # AMB-65 / SDE-04
 
     season.update!(current_date: Date.new(2026, 5, 16))
     get "/api/v1/commissioner/dashboard/cooldowns"

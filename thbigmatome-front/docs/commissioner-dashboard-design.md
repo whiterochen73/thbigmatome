@@ -121,7 +121,7 @@ season_rosters:
 1. `season_rosters` から最新の `squad='second'`（降格）レコードを取得
 2. その前の `squad='first'`（昇格）レコードを取得
 3. `cooldown_end = last_demotion.registered_on + 10.days`
-4. 同日昇格・降格の場合は免除（`same_day_exempt = true`）
+4. 同じ日の昇格と降格にも 10 日が掛かる（例外なし）
 
 **重要**: クールダウンは投手に限定されず、全選手に適用される。ただしダッシュボードでは実運用上の重要性から投手を中心に表示する。
 
@@ -134,7 +134,6 @@ season_rosters:
 | 降格日 | `season_rosters.registered_on` | 最新のsquad='second' |
 | クールダウン終了日 | 降格日 + 10日 | |
 | 残り日数 | `cooldown_end - season.current_date` | |
-| 同日免除 | `same_day_exempt` | true の場合は表示しない or グレーアウト |
 
 #### 投手登板間隔（将来拡張）
 
@@ -296,8 +295,7 @@ end
     "player_id": 1,
     "demotion_date": "2026-04-15",
     "cooldown_until": "2026-04-25",
-    "remaining_days": 6,
-    "same_day_exempt": false
+    "remaining_days": 6
   }
 ]
 ```
@@ -325,8 +323,7 @@ def cooldowns
         player_name: tm.player.name, player_id: tm.player_id,
         demotion_date: info[:demotion_date],
         cooldown_until: info[:cooldown_until],
-        remaining_days: (info[:cooldown_until].to_date - season.current_date).to_i,
-        same_day_exempt: info[:same_day_exempt]
+        remaining_days: (info[:cooldown_until].to_date - season.current_date).to_i
       }
     end
   end
@@ -469,7 +466,6 @@ reconditioning: 'info', // 青グレー
 **スコープ**:
 - BE: `DashboardController#cooldowns` エンドポイント
 - FE: クールダウンタブ追加
-- 同日免除のグレーアウト表示
 
 **見積もり**: BE 1cmd + FE 1cmd
 

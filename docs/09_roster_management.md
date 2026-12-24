@@ -8,7 +8,7 @@
 
 ### 主要機能
 - **一軍/二軍振り分け**: 選手を `first`（一軍）/ `second`（二軍）に分類
-- **昇格クールダウン**: 一軍→二軍降格後、10日間は再昇格不可（同日昇格＋降格は免除）
+- **昇格クールダウン**: 一軍→二軍降格後、10日間は再昇格不可（同じ日の昇格と降格でも掛かる。コミッショナーは確認すると昇格できる）
 - **一軍制約ルール**: 人数上限（最大29人）、人数別コスト上限（段階制、設定ファイル駆動）、試合日の最小人数（25人）、外の世界枠上限（4人）
 - **離脱選手管理**: 離脱中選手の昇格時に確認ダイアログを表示、再調整中選手は昇格不可
 - **ロースター履歴管理**: 日付ごとの変更履歴を `season_rosters` テーブルで記録
@@ -142,9 +142,10 @@ const COST_LIMIT_TIERS = [
 |---------|------|
 | `fetchRoster()` | `GET /teams/:teamId/roster` — ロースターデータ取得（初期化時） |
 | `handlePromotePlayer(player)` | 離脱中なら確認ダイアログ表示、通常なら即昇格 |
+| `promoteOnCooldown(player)` | コミッショナーがクールダウン中の選手を上げる時の確認。確認した選手の id を保存で `cooldown_confirmed_ids` として送る |
 | `confirmPromoteAbsentPlayer()` | 確認ダイアログOK時に昇格実行 |
 | `movePlayer(player, targetSquad)` | ローカル配列の `squad` フィールド更新（画面上の操作のみ） |
-| `isPlayerOnCooldown(player)` | `cooldown_until` が現在日より未来かつ `same_day_exempt` でなければクールダウン中 |
+| `isPlayerOnCooldown(player)` | `cooldown_until` が現在日より未来ならクールダウン中 |
 | `isKeyPlayer(player)` | `selectedKeyPlayerId` と一致するか判定 |
 | `getAbsenceColor(player)` | 離脱種別に応じた色を返す（injury→red, suspension→orange, reconditioning→blue-grey） |
 | `getFirstSquadRowProps({item})` | 一軍テーブルの行背景色を返す |
@@ -160,7 +161,7 @@ const COST_LIMIT_TIERS = [
 
 **パス**: `thbigmatome-front/src/components/PromotionCooldownInfo.vue`
 
-**役割**: クールダウン中選手をアラート形式で表示（同日免除の表示にも対応）
+**役割**: クールダウン中選手をアラート形式で表示
 
 **props**:
 ```typescript
@@ -173,7 +174,6 @@ const COST_LIMIT_TIERS = [
 **表示内容**:
 - クールダウン選手がいない場合: 「昇格制限中の選手はいません」（`primary` カラー）
 - クールダウン選手がいる場合: 「〇〇: ◯月◯日まで昇格不可」（`orange-darken-3` カラー）
-- **同日免除の場合**: `player.same_day_exempt === true` のとき、「同日昇格＋降格のため免除」旨の表示（`cooldownSameDayExempt` i18nキー使用）
 
 **UIスタイル**:
 - `v-alert` に `variant="tonal"` + `elevation="2"` + `density="compact"`
@@ -211,7 +211,7 @@ resource :roster, only: [:show, :create], controller: 'team_rosters'
 4. 各選手について、`target_date` 以前の最新の `SeasonRoster` エントリを取得
    - 存在する場合: `latest_roster_entry.squad`
    - 存在しない場合: `team_membership.squad`（初期値）
-5. クールダウン情報を計算（後述 `calculate_cooldown_info`）— 同日免除情報も含む
+5. クールダウン情報を計算（後述 `calculate_cooldown_info`）
 6. 離脱情報（`absence_info_for`）を算出して各選手データに含める
 7. 外の世界枠フラグ（`is_outside_world`）を算出
 
@@ -236,7 +236,6 @@ resource :roster, only: [:show, :create], controller: 'team_rosters'
       "selected_cost_type": "average_cost",
       "cost": 5,
       "cooldown_until": null,
-      "same_day_exempt": false,
       "is_outside_world": false,
       "is_absent": false,
       "absence_info": null
@@ -276,7 +275,7 @@ resource :roster, only: [:show, :create], controller: 'team_rosters'
    - **一軍→二軍**: 常に許可。`team_membership.squad` を更新し `SeasonRoster` レコード作成
    - **二軍→一軍**:
      - 再調整中チェック: `absence_type == 'reconditioning'` なら昇格拒否
-     - クールダウンチェック（`calculate_cooldown_info`）: **同日免除（`same_day_exempt`）** の場合はクールダウンを適用しない
+     - クールダウンチェック: 降格から10日の途中は拒否。コミッショナーは `cooldown_confirmed_ids` にその選手があれば通し、警告を返す
      - 問題なければ `team_membership.squad` を更新し `SeasonRoster` レコード作成
 
 **Phase 2: 一軍制約の最終チェック**
@@ -383,7 +382,7 @@ end
 **出力属性**:
 ```ruby
 attributes :team_membership_id, :player_id, :number, :player_name, :squad,
-           :cooldown_until, :same_day_exempt, :cost, :selected_cost_type,
+           :cooldown_until, :cost, :selected_cost_type,
            :throwing_hand, :batting_hand
 ```
 
@@ -398,14 +397,12 @@ attributes :team_membership_id, :player_id, :number, :player_name, :squad,
 | `cost` | `Cost.current_cost` + `object.selected_cost_type` | 現在コストリストから計算 |
 | `selected_cost_type` | `object.selected_cost_type` | コストタイプ |
 | `cooldown_until` | `cooldown_data[:cooldown_until]` | 一軍→二軍移動後10日間のクールダウン期限日（文字列） |
-| `same_day_exempt` | `cooldown_data[:same_day_exempt]` | 同日昇格＋降格でクールダウン免除かどうか |
 
 **クールダウン計算ロジック（`compute_cooldown_data` private メソッド）**:
 1. 最新の二軍降格エントリ（`squad: 'second'`）を取得
 2. その前の一軍昇格エントリ（`squad: 'first'`）を取得（同日の `created_at` 比較で順序判定）
 3. `cooldown_end = 二軍降格日 + 10日`
-4. `same_day_exempt = 昇格日 == 降格日` かどうかを判定
-5. 結果を `{ cooldown_until, same_day_exempt }` として返す
+4. 結果を `{ cooldown_until }` として返す
 
 **注意**: このシリアライザーは現在、`show` アクション内のインラインJSON構築に直接使われていない（コントローラーが直接ハッシュを構築している）。ただし同じクールダウンロジックが両方に存在する。
 
@@ -420,28 +417,29 @@ attributes :team_membership_id, :player_id, :number, :player_name, :squad,
 | 操作 | ルール | 実装 |
 |-----|-------|------|
 | 一軍 → 二軍 | 常に許可 | `team_membership.squad` 更新 + `SeasonRoster` 作成 |
-| 二軍 → 一軍 | 再調整中チェック + クールダウンチェック（同日免除対応）+ 一軍制約チェック + 外の世界枠チェック | 以下参照 |
+| 二軍 → 一軍 | 再調整中チェック + クールダウンチェック + 一軍制約チェック + 外の世界枠チェック | 以下参照 |
 
 ---
 
-### クールダウン計算（同日免除対応）
+### クールダウン計算
 
 **メソッド**: `calculate_cooldown_info(team_membership, current_date)` (L163-188)
 
-**戻り値**: `{ cooldown_until: Date|nil, same_day_exempt: boolean }`
+**戻り値**: `{ cooldown_until: Date|nil, demotion_date: Date|nil }`
 
 **ロジック**:
 1. `team_membership.season_rosters` から `squad: 'second'` の最新エントリを取得（`registered_on DESC, created_at DESC`）
 2. その前の一軍昇格エントリ（`squad: 'first'`）を取得。同日エントリは `created_at` で順序を判定
 3. `cooldown_end_date = 二軍移動日 + 10.days`
-4. `current_date < cooldown_end_date` でなければ `{ cooldown_until: nil, same_day_exempt: false }`
-5. **同日免除判定**: 昇格日（`previous_promotion.registered_on`）と降格日（`last_demotion.registered_on`）が同じ日なら `same_day_exempt: true`
+4. `current_date < cooldown_end_date` でなければ `{ cooldown_until: nil }`
 
 **クールダウン期間**: **10日間**
 
-**同日免除ルール**: 同じ日に昇格と降格が行われた場合（例: 間違えて昇格→即日降格）、クールダウンは免除される。`same_day_exempt` が `true` の場合、フロントエンドはクールダウン表示を出すが昇格ボタンは有効のまま。
+**同じ日の昇格と降格**: 例外は無く、10日が掛かる。間違えた入力は昇降格の記録を消して直す。
 
-**エラーメッセージ**（同日免除でない場合のみ発生）:
+**コミッショナー**: 10日の途中の昇格は、選手ごとの確認（`cooldown_confirmed_ids`）があれば保存し、警告を返す。確認が無ければ拒否する。
+
+**エラーメッセージ**:
 ```ruby
 raise "Player #{team_membership.player.name} is on cooldown until #{cooldown_info[:cooldown_until]}"
 ```
@@ -524,7 +522,7 @@ end
 ActiveRoster.vue (メインビュー)
 ├── TeamNavigation.vue (チーム共通ナビゲーション)
 ├── AbsenceInfo.vue (欠場情報 — 別仕様)
-├── PromotionCooldownInfo.vue (クールダウン情報、同日免除対応)
+├── PromotionCooldownInfo.vue (クールダウン情報)
 ├── v-alert (離脱終了間近通知)
 ├── v-alert ×3 (一軍制限サマリー: コスト超過/人数不足/外の世界枠超過)
 ├── v-data-table (一軍リスト: v-chip操作列、行背景色)
@@ -560,7 +558,6 @@ export interface RosterPlayer {
   batting_hand: string
   player_types: string[]
   cooldown_until?: string
-  same_day_exempt?: boolean
   is_outside_world?: boolean
   is_absent?: boolean
   absence_info?: AbsenceInfo | null
@@ -571,7 +568,6 @@ export interface RosterPlayer {
 - `squad`: `'first'` または `'second'` のリテラル型
 - `player_types`: 選手タイプの配列（`['先発', 'リリーフ']` など）
 - `cooldown_until`: ISO8601文字列（例: `"2024-05-25"`）、クールダウンなしなら `undefined`
-- `same_day_exempt`: 同日昇格＋降格でクールダウン免除の場合 `true`
 - `is_outside_world`: 外の世界枠選手の場合 `true`
 - `is_absent`: 現在離脱中の場合 `true`
 - `absence_info`: 離脱詳細（種別、理由、終了日、残日数、期間単位）
@@ -663,7 +659,8 @@ t('activeRoster.legend.reconditioning')
 t('activeRoster.cooldownInfo')
 t('activeRoster.noCooldownInfo')
 t('activeRoster.cooldownUntil', { date })
-t('activeRoster.cooldownSameDayExempt', { date })
+t('activeRoster.cooldownConfirm.title')
+t('activeRoster.cooldownConfirm.message', { name, date })
 t('activeRoster.cooldownTooltip', { date })
 t('activeRoster.absenceEndingSoon')
 t('activeRoster.remainingDays', { days })

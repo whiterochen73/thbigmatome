@@ -800,3 +800,305 @@ describe('SeasonRosterTab 1軍の規定判定の記号', () => {
     })
   })
 })
+
+// Test Basis: Operator 2026-12-25「コミッショナーは現状を記録するので、警告と確認はするが制限はしない形にする。」
+describe('SeasonRosterTab 10日の途中の昇格', () => {
+  const confirmOpen = vi.fn()
+
+  const player = (id: number, extra: Partial<RosterPlayer> = {}): RosterPlayer => ({
+    team_membership_id: id,
+    player_id: id,
+    player_name: `選手${id}`,
+    number: `${id}`,
+    squad: 'second',
+    cost: 3,
+    selected_cost_type: 'normal_cost',
+    handedness: null,
+    position: null,
+    player_types: [],
+    is_outside_world: false,
+    cooldown_until: '2026-05-11',
+    ...extra,
+  })
+
+  const serve = (roster: RosterPlayer[]) => {
+    mockGet.mockImplementation((url: string) =>
+      url === '/teams/1/roster'
+        ? Promise.resolve({
+            data: {
+              roster: roster.map((p) => ({ ...p })),
+              season_id: 1,
+              current_date: '2026-05-07',
+              key_player_id: null,
+            },
+          })
+        : Promise.resolve({ data: [] }),
+    )
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    auth.commissioner = true
+    mockPost.mockResolvedValue({ data: {} })
+    serve([player(2), player(3)])
+  })
+
+  async function mountTab() {
+    const wrapper = mount(SeasonRosterTab, {
+      props: { teamId: 1 },
+      global: {
+        plugins: [vuetify, i18n, teamPinia()],
+        stubs: {
+          AbsenceInfo: true,
+          PromotionCooldownInfo: true,
+          PlayerNameLink: { props: ['playerName'], template: '<span>{{ playerName }}</span>' },
+          ConfirmDialog: {
+            methods: { open: (...args: unknown[]) => confirmOpen(...args) },
+            template: '<div />',
+          },
+        },
+      },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  type Wrapper = Awaited<ReturnType<typeof mountTab>>
+
+  const promoteFirst = async (wrapper: Wrapper) => {
+    await wrapper.findAll('[data-testid="promote-cooldown"]')[0]!.trigger('click')
+    await flushPromises()
+  }
+
+  const save = async (wrapper: Wrapper) => {
+    await wrapper.find('[data-testid="save-roster"]').trigger('click')
+    await flushPromises()
+    return mockPost.mock.calls.at(-1)![1] as {
+      roster_updates: { team_membership_id: number; squad: string }[]
+      cooldown_confirmed_ids?: number[]
+    }
+  }
+
+  it('コミッショナーでない人には昇格のボタンを出さない', async () => {
+    auth.commissioner = false
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-testid="promote-cooldown"]').exists()).toBe(false)
+    expect(wrapper.find('.promote-btn').exists()).toBe(false)
+    expect(wrapper.text()).toContain(ja.activeRoster.chip.cooldown)
+  })
+
+  it('確認すると 1軍へ移し、保存でその選手の id を送る', async () => {
+    confirmOpen.mockResolvedValue(true)
+    const wrapper = await mountTab()
+
+    await promoteFirst(wrapper)
+    const body = await save(wrapper)
+
+    expect(confirmOpen).toHaveBeenCalledTimes(1)
+    expect(confirmOpen).toHaveBeenCalledWith(
+      '10日の途中の昇格',
+      '選手2は10日の途中です（5月11日から昇格可）。',
+    )
+    expect(body.roster_updates).toContainEqual({ team_membership_id: 2, squad: 'first' })
+    expect(body.cooldown_confirmed_ids).toEqual([2])
+  })
+
+  it('取り消すと 2軍のままで、確認の id を送らない', async () => {
+    confirmOpen.mockResolvedValue(false)
+    const wrapper = await mountTab()
+
+    await promoteFirst(wrapper)
+    const body = await save(wrapper)
+
+    expect(body.roster_updates).toContainEqual({ team_membership_id: 2, squad: 'second' })
+    expect(body).not.toHaveProperty('cooldown_confirmed_ids')
+  })
+
+  it('保存して読み直した後は、前の確認を持ち越さない', async () => {
+    confirmOpen.mockResolvedValue(true)
+    const wrapper = await mountTab()
+
+    await promoteFirst(wrapper)
+    await save(wrapper)
+    const body = await save(wrapper)
+
+    expect(body).not.toHaveProperty('cooldown_confirmed_ids')
+  })
+
+  it('離脱中でもある選手は、10日の確認の後に離脱の確認も出す', async () => {
+    serve([
+      player(2, {
+        is_absent: true,
+        absence_info: {
+          absence_type: 'injury',
+          reason: null,
+          phase: null,
+          effective_start_date: '2026-05-01',
+          effective_end_date: null,
+          remaining_days: 3,
+          duration_unit: 'days',
+        },
+      }),
+    ])
+    confirmOpen.mockResolvedValue(true)
+    const wrapper = await mountTab()
+
+    await promoteFirst(wrapper)
+
+    expect(confirmOpen).toHaveBeenCalledTimes(1)
+    const vm = wrapper.vm as unknown as { absenceConfirmDialog: boolean }
+    expect(vm.absenceConfirmDialog).toBe(true)
+  })
+
+  // Test Basis: 同上（確認して 1軍へ上げた選手を「昇格不可」の欄に残さない。ダッシュボードの一覧も 2軍だけ）
+  it('昇格クールダウン情報には 2軍の選手だけを出す', async () => {
+    serve([player(2, { squad: 'first' }), player(3)])
+    const wrapper = await mountTab()
+
+    const panel = wrapper.findComponent({ name: 'PromotionCooldownInfo' })
+    const ids = (panel.props('cooldownPlayers') as RosterPlayer[]).map((p) => p.player_id)
+
+    expect(ids).toEqual([3])
+  })
+})
+
+// Test Basis: queue/reviews/subtask_3051b.yaml の high。読み込んだ時点で 1軍の選手を画面で下げるのは未保存の操作で、サーバは 1軍→1軍を記録しない
+describe('SeasonRosterTab 1軍の選手を保存前に下げて戻す', () => {
+  const confirmOpen = vi.fn()
+
+  const player = (id: number, squad: 'first' | 'second'): RosterPlayer => ({
+    team_membership_id: id,
+    player_id: id,
+    player_name: `選手${id}`,
+    number: `${id}`,
+    squad,
+    cost: 3,
+    selected_cost_type: 'normal_cost',
+    handedness: null,
+    position: null,
+    player_types: [],
+    is_outside_world: false,
+    cooldown_until: '2026-05-11',
+  })
+
+  // 保存・日付の変更の後にサーバが返す並びは、ここを差し替える
+  let squad: 'first' | 'second' = 'first'
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    squad = 'first'
+    mockPost.mockResolvedValue({ data: {} })
+    mockGet.mockImplementation((url: string) =>
+      url === '/teams/1/roster'
+        ? Promise.resolve({
+            data: {
+              roster: [player(2, squad)],
+              season_id: 1,
+              current_date: '2026-05-07',
+              key_player_id: null,
+            },
+          })
+        : Promise.resolve({ data: [] }),
+    )
+  })
+
+  async function mountTab() {
+    const wrapper = mount(SeasonRosterTab, {
+      props: { teamId: 1, asOfDate: '2026-05-07' },
+      global: {
+        plugins: [vuetify, i18n, teamPinia()],
+        stubs: {
+          AbsenceInfo: true,
+          PromotionCooldownInfo: true,
+          PlayerNameLink: { props: ['playerName'], template: '<span>{{ playerName }}</span>' },
+          ConfirmDialog: {
+            methods: { open: (...args: unknown[]) => confirmOpen(...args) },
+            template: '<div />',
+          },
+        },
+      },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  type Wrapper = Awaited<ReturnType<typeof mountTab>>
+
+  const click = async (wrapper: Wrapper, selector: string) => {
+    await wrapper.find(selector).trigger('click')
+    await flushPromises()
+  }
+
+  const panelIds = (wrapper: Wrapper) =>
+    (
+      wrapper.findComponent({ name: 'PromotionCooldownInfo' }).props('cooldownPlayers') as
+        | RosterPlayer[]
+        | undefined
+    )?.map((p) => p.player_id)
+
+  const expectBlocked = (wrapper: Wrapper) => {
+    expect(wrapper.find('.promote-btn').exists()).toBe(false)
+    expect(wrapper.find('.absence-row--absence-cooldown').exists()).toBe(true)
+    expect(panelIds(wrapper)).toEqual([2])
+  }
+
+  it('一般ユーザーは下げた選手を保存前に戻せる（「昇格不可」の表示も出ない）', async () => {
+    const wrapper = await mountTab()
+
+    await click(wrapper, '.demote-btn')
+
+    expect(panelIds(wrapper)).toEqual([])
+    expect(wrapper.find('.absence-row--absence-cooldown').exists()).toBe(false)
+    await click(wrapper, '.promote-btn')
+    await click(wrapper, '[data-testid="save-roster"]')
+    expect(mockPost.mock.calls[0]![1].roster_updates).toEqual([
+      { team_membership_id: 2, squad: 'first' },
+    ])
+  })
+
+  it('コミッショナーが下げて戻す時は、確認を出さず id も送らない', async () => {
+    auth.commissioner = true
+    const wrapper = await mountTab()
+
+    await click(wrapper, '.demote-btn')
+    expect(wrapper.find('[data-testid="promote-cooldown"]').exists()).toBe(false)
+    await click(wrapper, '.promote-btn')
+    await click(wrapper, '[data-testid="save-roster"]')
+
+    expect(confirmOpen).not.toHaveBeenCalled()
+    expect(mockPost.mock.calls[0]![1]).not.toHaveProperty('cooldown_confirmed_ids')
+  })
+
+  it('読み込んだ時点で 2軍の 10日の途中の選手には、戻すボタンを出さない', async () => {
+    squad = 'second'
+    const wrapper = await mountTab()
+
+    expectBlocked(wrapper)
+  })
+
+  it('下げて保存した後は、読み直した並びに合わせてボタンを出さない', async () => {
+    const wrapper = await mountTab()
+
+    await click(wrapper, '.demote-btn')
+    squad = 'second'
+    await click(wrapper, '[data-testid="save-roster"]')
+
+    expectBlocked(wrapper)
+  })
+
+  it('日付を変えて 2軍になった選手にはボタンを出さず、1軍に戻る日付ではまた下げて戻せる', async () => {
+    const wrapper = await mountTab()
+
+    squad = 'second'
+    await wrapper.setProps({ asOfDate: '2026-05-08' })
+    await flushPromises()
+    expectBlocked(wrapper)
+
+    squad = 'first'
+    await wrapper.setProps({ asOfDate: '2026-05-09' })
+    await flushPromises()
+    await click(wrapper, '.demote-btn')
+    expect(wrapper.find('.promote-btn').exists()).toBe(true)
+  })
+})

@@ -616,7 +616,8 @@ RSpec.describe "Api::V1::TeamRosters", type: :request do
         expect(result[:membership].reload.squad).to eq("second")
       end
 
-      it "allows promotion with same_day_exempt (promoted and demoted on same day)" do
+      # Test Basis: context/thbig-dugout-same-day-exemption-design.md SDE-01 / 裁定台帳 AMB-65
+      it "rejects promotion on cooldown even when promoted and demoted on the same day" do
         25.times { add_player_to_team(team: team, cost: cost, squad: "first", cost_value: 4) }
         result = add_player_to_team(team: team, cost: cost, squad: "second", cost_value: 3)
 
@@ -639,8 +640,9 @@ RSpec.describe "Api::V1::TeamRosters", type: :request do
           { team_membership_id: result[:membership].id, squad: "first" }
         ])
 
-        expect(response).to have_http_status(:ok)
-        expect(result[:membership].reload.squad).to eq("first")
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body["error"]).to include("cooldown")
+        expect(result[:membership].reload.squad).to eq("second")
       end
 
       it "rejects duplicate team_membership_id entries in one roster update" do
@@ -1048,8 +1050,9 @@ RSpec.describe "Api::V1::TeamRosters", type: :request do
       end
     end
 
-    context "commissioner でも cooldown は維持される" do
-      it "returns 422 when player is on cooldown" do
+    # Test Basis: Operator 2026-12-25「コミッショナーは現状を記録するので、警告と確認はするが制限はしない形にする。」
+    context "commissioner の cooldown 中の昇格は確認が要る" do
+      it "returns 422 without confirmation" do
         25.times { add_player_to_team(team: team, cost: cost, squad: "first", cost_value: 4) }
         result = add_player_to_team(team: team, cost: cost, squad: "second", cost_value: 3)
 

@@ -1,5 +1,5 @@
 class RosterPlayerSerializer < ActiveModel::Serializer
-  attributes :team_membership_id, :player_id, :number, :player_name, :squad, :cooldown_until, :same_day_exempt, :cost, :selected_cost_type, :handedness, :position
+  attributes :team_membership_id, :player_id, :number, :player_name, :squad, :cooldown_until, :cost, :selected_cost_type, :handedness, :position
 
   def number
     object.player.number
@@ -30,10 +30,6 @@ class RosterPlayerSerializer < ActiveModel::Serializer
     cooldown_data[:cooldown_until]
   end
 
-  def same_day_exempt
-    cooldown_data[:same_day_exempt]
-  end
-
   private
 
   def cooldown_data
@@ -46,7 +42,7 @@ class RosterPlayerSerializer < ActiveModel::Serializer
                       .order(registered_on: :desc, created_at: :desc)
                       .first
 
-    return { cooldown_until: nil, same_day_exempt: false } unless last_demotion
+    return { cooldown_until: nil } unless last_demotion
 
     previous_promotion = object.season_rosters
                            .where(squad: "first")
@@ -57,10 +53,9 @@ class RosterPlayerSerializer < ActiveModel::Serializer
                            .order(registered_on: :desc, created_at: :desc)
                            .first
 
-    return { cooldown_until: nil, same_day_exempt: false } unless previous_promotion
+    return { cooldown_until: nil } unless previous_promotion
 
     cooldown_end = (last_demotion.registered_on + 10.days).to_s
-    same_day = previous_promotion.registered_on == last_demotion.registered_on
-    { cooldown_until: cooldown_end, same_day_exempt: same_day }
+    { cooldown_until: cooldown_end }
   end
 end

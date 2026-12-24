@@ -36,8 +36,9 @@ RSpec.describe "昇降格の書き込みの規則（日付・区分・検査し�
     create(:season_roster, season: season, team_membership: membership, squad: squad, registered_on: on, phase: phase)
   end
 
-  def post_roster(updates, date: nil, phase: nil)
+  def post_roster(updates, date: nil, phase: nil, confirmed: nil)
     params = { roster_updates: updates }
+    params[:cooldown_confirmed_ids] = confirmed.map(&:id) if confirmed
     params[:target_date] = date.to_s if date
     params[:phase] = phase if phase
     post "/api/v1/teams/#{team.id}/roster", params: params, as: :json
@@ -153,17 +154,17 @@ RSpec.describe "昇降格の書き込みの規則（日付・区分・検査し�
         expect(response).to have_http_status(:ok)
       end
 
-      # 5/1 に昇格して同日に降格した選手(同日は免除)が 5/10 に再昇格している。過去(4/1)に昇格を差し込むと、5/1 の降格から 9 日後の再昇格になる
-      def same_day_scenario(repromoted_on)
+      # 5/1 に 2軍の記録だけがある（前に昇格が無いので保存前は違反なし）選手が再昇格している。
+      # 過去(4/1)に昇格を差し込むと、5/1 が降格になる
+      def later_promotion_scenario(promoted_on)
         player = add_player
-        record(player, "first", Date.new(2026, 5, 1))
-        record(player, "second", Date.new(2026, 5, 1), phase: "post_game")
-        record(player, "first", repromoted_on)
+        record(player, "second", Date.new(2026, 5, 1))
+        record(player, "first", promoted_on)
         player
       end
 
       it "後の昇格が降格から 9 日後(5/10)になる差し込みは止め、その昇格の日付を返す" do
-        player = same_day_scenario(Date.new(2026, 5, 10))
+        player = later_promotion_scenario(Date.new(2026, 5, 10))
 
         post_roster([ move(player, "first") ], date: Date.new(2026, 4, 1))
 
@@ -173,11 +174,106 @@ RSpec.describe "昇降格の書き込みの規則（日付・区分・検査し�
       end
 
       it "後の昇格が降格から 10 日後(5/11)なら差し込みは通る" do
-        player = same_day_scenario(Date.new(2026, 5, 11))
+        player = later_promotion_scenario(Date.new(2026, 5, 11))
 
         post_roster([ move(player, "first") ], date: Date.new(2026, 4, 1))
 
         expect(response).to have_http_status(:ok)
+      end
+
+      # Test Basis: context/thbig-dugout-same-day-exemption-design.md §4.3 / §5.2
+      it "過去の「同じ日の往復の後の昇格」がある選手がいても、別の選手の保存は止めない" do
+        old = add_player
+        record(old, "first", Date.new(2026, 5, 1))
+        record(old, "second", Date.new(2026, 5, 1))
+        record(old, "first", Date.new(2026, 5, 3))
+        other = add_player
+
+        post_roster([ move(other, "first") ], date: Date.new(2026, 4, 20))
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    # Test Basis: context/thbig-dugout-same-day-exemption-design.md SDE-01 / §5.2 / 裁定台帳 AMB-65
+    describe "同じ日に上げて落とした選手のクールダウン" do
+      let!(:base) { add_firsts(25) }
+      let!(:player) { add_player }
+
+      def up(date, phase = "pre_game")
+        post_roster([ move(player, "first") ], date: date, phase: phase)
+      end
+
+      def down(date, phase)
+        post_roster([ move(player, "second") ], date: date, phase: phase)
+      end
+
+      it "試合後に落とした選手は、9 日目(5/10)は上げられず、10 日目(5/11)は上げられる" do
+        up(Date.new(2026, 5, 1))
+        down(Date.new(2026, 5, 1), "post_game")
+
+        up(Date.new(2026, 5, 10))
+        expect(response).to have_http_status(:unprocessable_content)
+        up(Date.new(2026, 5, 11))
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "試合前に落とした選手は、同じ日の試合後にも上げられない" do
+        up(Date.new(2026, 5, 1))
+        down(Date.new(2026, 5, 1), "pre_game")
+
+        up(Date.new(2026, 5, 1), "post_game")
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      it "降格の記録を消すと 1軍に戻り、クールダウンも消える" do
+        up(Date.new(2026, 5, 1))
+        down(Date.new(2026, 5, 1), "post_game")
+        demotion = SeasonRoster.where(team_membership: player, squad: "second").sole
+
+        delete "/api/v1/teams/#{team.id}/roster_entries/#{demotion.id}"
+
+        expect(response).to have_http_status(:ok)
+        entry = RosterState.at(team, Date.new(2026, 5, 2))[player.id]
+        expect(entry).to have_attributes(squad: "first", cooldown_until: nil)
+      end
+
+      it "間違えた昇格の記録を消すと、前の降格(4/10)から数えるので 5/2 に上げられる" do
+        record(player, "first", Date.new(2026, 4, 1))
+        record(player, "second", Date.new(2026, 4, 10))
+        up(Date.new(2026, 5, 1))
+        down(Date.new(2026, 5, 1), "post_game")
+        mistake = SeasonRoster.find_by!(team_membership: player, squad: "first", registered_on: Date.new(2026, 5, 1))
+
+        delete "/api/v1/teams/#{team.id}/roster_entries/#{mistake.id}"
+        up(Date.new(2026, 5, 2))
+
+        expect(response).to have_http_status(:ok)
+      end
+
+      # Test Basis: queue/reviews/subtask_3051b.yaml の warning。前からの違反と同じ重さなので後の検査は「新しい違反」と数えず、
+      # 止められるのは直接の昇格の拒否だけ
+      it "同じ日の試合前に違反の往復の記録がある選手でも、コミッショナーでない人は確認の id で通らない" do
+        record(player, "first", Date.new(2026, 4, 1))
+        record(player, "second", Date.new(2026, 5, 5))
+        record(player, "first", Date.new(2026, 5, 5))
+        record(player, "second", Date.new(2026, 5, 5))
+
+        expect {
+          post_roster([ move(player, "first") ], date: Date.new(2026, 5, 5), confirmed: [ player ])
+        }.not_to change(SeasonRoster, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body["error"]).to include("cooldown")
+      end
+
+      it "コミッショナーでない人は、確認の id を送っても通らない" do
+        up(Date.new(2026, 5, 1))
+        down(Date.new(2026, 5, 1), "post_game")
+
+        expect {
+          post_roster([ move(player, "first") ], date: Date.new(2026, 5, 5), confirmed: [ player ])
+        }.not_to change(SeasonRoster, :count)
+        expect(response).to have_http_status(:unprocessable_content)
       end
     end
 
@@ -229,7 +325,8 @@ RSpec.describe "昇降格の書き込みの規則（日付・区分・検査し�
         expect(violations.map { |v| v["date"] }).to eq(%w[2026-05-15 2026-05-20])
       end
 
-      it "試合前の昇格と同日の試合後の抹消は、続けて保存でき、同日の昇降格は再昇格のクールダウンを免除する" do
+      # Test Basis: context/thbig-dugout-same-day-exemption-design.md SDE-01 / 裁定台帳 AMB-65
+      it "試合前の昇格と同日の試合後の抹消は続けて保存できるが、2 日後の再昇格はクールダウンで止める" do
         add_firsts(25)
         player = add_player
 
@@ -237,9 +334,9 @@ RSpec.describe "昇降格の書き込みの規則（日付・区分・検査し�
         post_roster([ move(player, "second") ], date: Date.new(2026, 5, 12), phase: "post_game")
         post_roster([ move(player, "first") ], date: Date.new(2026, 5, 14), phase: "pre_game")
 
-        expect(response).to have_http_status(:ok)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(SeasonRoster.where(team_membership: player).pluck(:squad, :phase))
-          .to eq([ %w[first pre_game], %w[second post_game], %w[first pre_game] ])
+          .to eq([ %w[first pre_game], %w[second post_game] ])
       end
 
       it "不正な区分は 422" do
@@ -368,7 +465,7 @@ RSpec.describe "昇降格の書き込みの規則（日付・区分・検査し�
         expect(response.parsed_body["current_date"]).to eq("2026-05-16")
       end
 
-      it "クールダウンは降格から 9 日目(5/10)まで残り、10 日目(5/11)で消える（同日免除の印も返す）" do
+      it "クールダウンは降格から 9 日目(5/10)まで残り、10 日目(5/11)で消える" do
         player = add_player(first_since: start_day)
         record(player, "second", Date.new(2026, 5, 1))
         row = lambda do |date|
@@ -376,8 +473,9 @@ RSpec.describe "昇降格の書き込みの規則（日付・区分・検査し�
           response.parsed_body["roster"].find { |r| r["team_membership_id"] == player.id }
         end
 
-        expect(row.call("2026-05-10")).to include("cooldown_until" => "2026-05-11", "same_day_exempt" => false)
-        expect(row.call("2026-05-11")).to include("cooldown_until" => nil, "same_day_exempt" => false)
+        expect(row.call("2026-05-10")).to include("cooldown_until" => "2026-05-11")
+        expect(row.call("2026-05-11")).to include("cooldown_until" => nil)
+        expect(row.call("2026-05-10")).not_to have_key("same_day_exempt") # AMB-65 / SDE-04
       end
 
       it "不正な区分は 400" do
@@ -412,8 +510,7 @@ RSpec.describe "昇降格の書き込みの規則（日付・区分・検査し�
     it "後の昇格がクールダウンに掛かる差し込みも警告つきで保存する" do
       add_firsts(25)
       player = add_player
-      record(player, "first", Date.new(2026, 5, 1))
-      record(player, "second", Date.new(2026, 5, 1), phase: "post_game")
+      record(player, "second", Date.new(2026, 5, 1))
       record(player, "first", Date.new(2026, 5, 10))
 
       post_roster([ move(player, "first") ], date: Date.new(2026, 4, 1))
@@ -431,16 +528,92 @@ RSpec.describe "昇降格の書き込みの規則（日付・区分・検査し�
       expect(response.parsed_body["warnings"].map { |w| w["message"] }).to include("試合日には1軍に最低25人を登録する必要があります。")
     end
 
-    it "直接の昇格のクールダウンは、コミッショナーでも 9 日目(5/10)は止め、10 日目(5/11)は通す" do
-      add_firsts(25)
-      player = add_player(first_since: start_day)
-      record(player, "second", Date.new(2026, 5, 1))
+    # Test Basis: Operator 2026-12-25「コミッショナーは現状を記録するので、警告と確認はするが制限はしない形にする。」
+    describe "10 日の途中の直接の昇格" do
+      before { add_firsts(25) }
 
-      post_roster([ move(player, "first") ], date: Date.new(2026, 5, 10))
-      expect(response).to have_http_status(:unprocessable_content)
+      def demoted_player
+        player = add_player(first_since: start_day)
+        record(player, "second", Date.new(2026, 5, 1))
+        player
+      end
 
-      post_roster([ move(player, "first") ], date: Date.new(2026, 5, 11))
-      expect(response).to have_http_status(:ok)
+      def reasons
+        response.parsed_body["warnings"].map { |w| [ w["type"], w["kind"], w["date"] ] }
+      end
+
+      it "確認なしでは保存せず、10 日目(5/11)は確認も警告も要らない" do
+        player = demoted_player
+
+        expect { post_roster([ move(player, "first") ], date: Date.new(2026, 5, 10)) }.not_to change(SeasonRoster, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body["error"]).to eq("Player #{player.player.name} is on cooldown until 2026-05-11")
+
+        post_roster([ move(player, "first") ], date: Date.new(2026, 5, 11))
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["warnings"]).to eq([])
+      end
+
+      it "確認すれば保存し、警告を 1 件返す" do
+        player = demoted_player
+
+        expect {
+          post_roster([ move(player, "first") ], date: Date.new(2026, 5, 10), confirmed: [ player ])
+        }.to change(SeasonRoster, :count).by(1)
+
+        expect(response).to have_http_status(:ok)
+        expect(reasons).to eq([ [ "commissioner_override", "cooldown", "2026-05-10" ] ])
+        expect(response.parsed_body["warnings"].first["message"])
+          .to eq("2026-05-10（試合前）: #{player.player.name}は2026-05-01に降格してから10日以内（あと1日）の昇格です。")
+        expect(player.reload.squad).to eq("first")
+      end
+
+      it "確認は選手ごと。1 人でも確認が無ければ、同じ要求の全員を保存しない" do
+        one = demoted_player
+        other = demoted_player
+
+        expect {
+          post_roster([ move(one, "first"), move(other, "first") ], date: Date.new(2026, 5, 10), confirmed: [ one ])
+        }.not_to change(SeasonRoster, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body["error"]).to include(other.player.name)
+      end
+
+      # Test Basis: queue/reviews/subtask_3051b.yaml の info。id でない値は確認として数えない
+      it "確認の欄に id でない値が来ても内部の例外を出さず、確認なしとして止める" do
+        player = demoted_player
+
+        [ { "a" => 1 }, [ { "a" => 1 } ], [ "#{player.id}abc" ] ].each do |value|
+          expect {
+            post "/api/v1/teams/#{team.id}/roster",
+                 params: { roster_updates: [ move(player, "first") ], target_date: "2026-05-10", cooldown_confirmed_ids: value }, as: :json
+          }.not_to change(SeasonRoster, :count)
+          expect(response.parsed_body["error"]).to eq("Player #{player.player.name} is on cooldown until 2026-05-11")
+        end
+      end
+
+      it "確認しても、再調整中の選手は上げられない" do
+        player = demoted_player
+        create(:player_absence, team_membership: player, season: season, absence_type: "reconditioning",
+                                start_date: Date.new(2026, 5, 1), duration: 30, duration_unit: "days")
+
+        expect {
+          post_roster([ move(player, "first") ], date: Date.new(2026, 5, 10), confirmed: [ player ])
+        }.not_to change(SeasonRoster, :count)
+        expect(response.parsed_body["error"]).to include("再調整中")
+      end
+
+      # 5/12 の 2軍の記録は、保存前は 5/1 の降格の続きで数えない。5/10 に昇格を足すと降格になり、5/15 の昇格が新しく違反になる
+      it "確認して上げた後ろに記録がある時は、後の日の新しい違反も警告に足す" do
+        player = demoted_player
+        record(player, "second", Date.new(2026, 5, 12))
+        record(player, "first", Date.new(2026, 5, 15))
+
+        post_roster([ move(player, "first") ], date: Date.new(2026, 5, 10), confirmed: [ player ])
+
+        expect(response).to have_http_status(:ok)
+        expect(reasons).to eq([ [ "commissioner_override", "cooldown", "2026-05-10" ], [ "commissioner_override", "cooldown", "2026-05-15" ] ])
+      end
     end
   end
 end

@@ -174,7 +174,6 @@ const cooldown = (team_id: number, remaining_days: number): CooldownRecord => ({
   demotion_date: '2026-04-01',
   cooldown_until: '2026-04-11',
   remaining_days,
-  same_day_exempt: false,
 })
 
 // Test Basis: Operator 決定 2026-11-02「要確認に合計コスト超過（100% 超）のチームも数える。同じチームは 1 回。重要度は規定違反より低い」

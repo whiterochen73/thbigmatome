@@ -271,7 +271,7 @@ RSpec.describe "Api::V1::Commissioner::Dashboard", type: :request do
         expect(record["team_name"]).to eq(team.name)
         expect(record["player_name"]).to eq(player.name)
         expect(record["remaining_days"]).to eq(5)
-        expect(record["same_day_exempt"]).to eq(false)
+        expect(record).not_to have_key("same_day_exempt") # AMB-65 / SDE-04
         expect(record).to have_key("demotion_date")
         expect(record).to have_key("cooldown_until")
       end

@@ -127,7 +127,11 @@ def game_result(schedule_entry):
 
 → `game_rules.yaml`: `lpena.season.cooldown_days` (value: 10)
 
-**例外**: コミッショナーはクールダウン制限なしでメンバー変更可能。
+**例外**: コミッショナーはクールダウン制限なしでメンバー変更可能。ただし Dugout は、10日の途中の昇格では確認を取り、警告を出す。
+
+> Operator「コミッショナーは現状を記録するので、警告と確認はするが制限はしない形にする。」（2026-12-25。`context/thbig-bench-rule-adjudications.md`（yoshino-harness リポジトリ） AMB-65）
+> - Dugout は確認が無ければ保存しない。確認は選手ごとに取る（本体の読み）
+> - 2軍再調整として離脱に入っている選手は、コミッショナーでも上げられない（Dugout の以前からの扱いで、この裁定は変えていない。本体の読み）
 
 起点は 1軍から 2軍へ落とした日。1軍へ上げてから 10日以内に落とすことは妨げない（§10.2 も同じ。本体の読み）。
 
@@ -165,10 +169,10 @@ def calculate_cooldown(team_membership, current_date):
     if not last_demotion:
         return None  # 降格歴なし → クールダウンなし
     
-    # 降格前の直近の1軍登録（昇格）を確認
+    # 降格前の直近の1軍登録（昇格）を確認（降格と同じ日の昇格も含む）
     previous_promotion = team_membership.season_rosters
         .where(squad="first")
-        .where(registered_on < last_demotion.registered_on)
+        .where(registered_on <= last_demotion.registered_on)  # 同じ日は、降格より先に記録されたもの
         .order_by(registered_on="desc")
         .first()
     
@@ -180,19 +184,20 @@ def calculate_cooldown(team_membership, current_date):
     if current_date >= cooldown_end:
         return None  # クールダウン終了済み
     
-    # 同日昇格→降格は特殊ケース（same_day_exempt）
-    same_day = (previous_promotion.registered_on == last_demotion.registered_on)
-    
     return {
         "cooldown_until": cooldown_end,
-        "same_day_exempt": same_day,
         "demotion_date": last_demotion.registered_on
     }
 ```
 
-### 同日例外
+### 同じ日の昇格と降格
 
-同日中に昇格→降格が行われた場合は `same_day_exempt = true` となる。UI表示で区別する用途。
+同じ日に 1軍へ上げて 2軍へ落とした選手にも、10日のクールダウンが掛かる。同じ日だけの例外は無い。
+
+間違えて入力した時は、打ち消しの記録を重ねず、間違えた記録を消して直す（本体の読み）。登板した日の昇格の記録も消せて、試合日ページに「要確認」が出る。
+
+> Operator「これは取り消しがうまく実装できていない時期の仕様が残っている。なので互換性のために3が残っている。うまく整理したうえで修正するのが良さそう。」（2026-12-24。3 は「同日免除を今のまま残す」という選択肢。`context/thbig-bench-rule-adjudications.md`（yoshino-harness リポジトリ） AMB-65）
+> - 免除を全部外して過去の記録は書き換えないこと、登板した日の昇格の記録を今のまま消せることは、設計の問いへの Operator「質問は、そのとおりとする。」（2026-12-25）。「そのとおり」を案 A と今のままの扱いに当てるのは本体の読み
 
 ---
 

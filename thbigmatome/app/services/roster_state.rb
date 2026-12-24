@@ -46,7 +46,7 @@ class RosterState
   end
 
   Entry = Struct.new(:team_membership_id, :on_team, :squad, :selected_cost_type, :player_card_id, :excluded_from_team_total, :display_name,
-                     :cooldown_until, :same_day_exempt, :demotion_date, :opener_surcharge, keyword_init: true) do
+                     :cooldown_until, :demotion_date, :opener_surcharge, keyword_init: true) do
     def first?
       on_team && squad == "first"
     end
@@ -57,7 +57,7 @@ class RosterState
   # オープナーの +1 を足し始める区分（登板した日の試合中から。Y27-INV09）
   OPENER_SURCHARGE_PHASE = "in_game".freeze
 
-  NO_COOLDOWN = { cooldown_until: nil, same_day_exempt: false, demotion_date: nil }.freeze
+  NO_COOLDOWN = { cooldown_until: nil, demotion_date: nil }.freeze
 
   attr_reader :team, :memberships
 
@@ -217,7 +217,7 @@ class RosterState
   end
 
   # 畳んだ記録の上で、クールダウン（降格から 10 日）に掛かった昇格 { [team_membership_id, 昇格日, 区分] => { days_short:, demotion_date: } }
-  # 降格の前に昇格が無い（最初から 2軍）、降格と昇格が同じ日（同日の昇降格は免除）は数えない。
+  # 降格の前に昇格が無い（最初から 2軍）ものは数えない。
   def cooldown_violations
     result = {}
     @collapsed.each do |tm_id, list|
@@ -225,9 +225,6 @@ class RosterState
         next unless promo.squad == "first" && i >= 2
 
         demotion = list[i - 1]
-        previous_promotion = list[i - 2]
-        next if previous_promotion.registered_on == demotion.registered_on
-
         days_short = (demotion.registered_on + COOLDOWN_DAYS - promo.registered_on).to_i
         next unless days_short.positive?
 
@@ -354,7 +351,7 @@ class RosterState
       excluded_from_team_total: source.excluded_from_team_total, display_name: source.display_name }
   end
 
-  # 降格から 10 日。最後の降格（key 以下の最後の 2軍の記録）の前に昇格があれば対象。降格と同じ日の昇格だったなら same_day_exempt
+  # 降格から 10 日。最後の降格（key 以下の最後の 2軍の記録）の前に昇格があれば対象
   def cooldown_for(list, last_index, key)
     return NO_COOLDOWN unless last_index
 
@@ -362,14 +359,9 @@ class RosterState
     return NO_COOLDOWN if d.nil? || d.zero?
 
     demotion = list[d]
-    previous_promotion = list[d - 1]
     cooldown_end = demotion.registered_on + COOLDOWN_DAYS
     return NO_COOLDOWN unless key[0] < cooldown_end
 
-    {
-      cooldown_until: cooldown_end,
-      same_day_exempt: previous_promotion.registered_on == demotion.registered_on,
-      demotion_date: demotion.registered_on
-    }
+    { cooldown_until: cooldown_end, demotion_date: demotion.registered_on }
   end
 end

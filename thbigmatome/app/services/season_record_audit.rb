@@ -24,7 +24,7 @@ class SeasonRecordAudit
                "試合日（SeasonSchedule::GAME_DATE_TYPES = game_day / interleague_game_day / playoff_day。ノーゲームの日も含む）で、チームの最初の昇降格の記録の日以降かつシーズン初日（日程の最初の日）でなく、" \
                "1軍が最低人数（config/cost_limits.yml）未満（under_min）。コスト・外の世界枠は過去の契約・コスト表が復元できないため数えない（設計書 §8）。" ],
     "S2c" => [ "クールダウン（再登録不可 10 日）違反の昇格",
-               "2軍→1軍の記録で、直前の降格（2軍の記録）の日から 10 日未満。降格の前の昇格が降格と同日なら免除（CooldownCalculable と同じ）。" \
+               "2軍→1軍の記録で、直前の降格（2軍の記録）の日から 10 日未満。降格の前に昇格が無いものは数えない（RosterState と同じ）。" \
                "直前と同じ区分への記録（状態が変わらない重複）は降格・昇格に数えない。" \
                "AMB-24 により試合日の昇降格そのものは違反に数えない。" ],
     "S7" => [ "1軍でない日の登板",
@@ -284,12 +284,10 @@ class SeasonRecordAudit
         next unless promo.squad == "first" && i.positive?
 
         demotion = records[i - 1] # 畳んだので直前は必ず 2軍の記録
-        previous_promotion = records.first(i - 1).reverse.find { |r| r.squad == "first" }
-        next unless previous_promotion
+        next unless records.first(i - 1).any? { |r| r.squad == "first" }
 
         cooldown_until = demotion.registered_on + COOLDOWN_DAYS
         next unless promo.registered_on < cooldown_until
-        next if previous_promotion.registered_on == demotion.registered_on
 
         add("S2c", "cooldown", team_id: m[:team_id], player_id: m[:player_id], date: promo.registered_on, ref: promo.id,
             evidence: "降格 #{demotion.registered_on}（id=#{demotion.id}）→ 昇格 #{promo.registered_on}。再登録不可は #{cooldown_until} の前日まで")

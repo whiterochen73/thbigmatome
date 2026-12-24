@@ -46,6 +46,7 @@ export function roleNoteLabel(note: string): string {
   if (note === 'opener_check_cumulative') return '累積1以上のため負傷チェック'
   if (note === 'previous_day_one_inning_only')
     return '前日の負傷チェックに合格していれば1イニング限定で登板可'
+  if (note === 'previous_day_no_injury_check') return '前日登板・負傷チェックなし'
   return note
 }
 

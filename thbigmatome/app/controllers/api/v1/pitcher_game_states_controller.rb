@@ -94,6 +94,7 @@ module Api
           last_role = nil
           last_result_category = nil
           consecutive_short_rest_count = 0
+          previous_injury_checked = nil
           absences = absence_map[player_id] || []
           membership = membership_map[player_id]
           card = membership&.player_card
@@ -114,6 +115,10 @@ module Api
               if card&.slash_pitcher?
                 relief_cumulative_after_last = compute_cumulative_innings(player_id, last_date + 1, absences)
               end
+              # 累積4以上の前日登板にかかる投手だけ、前の登板の負傷チェックの有無を調べる（AMB-41）
+              if PitcherRestStatus.previous_day_limit?(cumulative_innings, rest_days, raw_rest_days)
+                previous_injury_checked = PitcherRestStatus.injury_checked_appearance?(@team.id, last_app, absences)
+              end
             end
           end
 
@@ -126,7 +131,9 @@ module Api
             consecutive_short_rest_count: consecutive_short_rest_count,
             is_injured: is_injured, slash: card&.slash_pitcher? || false,
             opener_capable: card&.opener_capable?(opener_definitions_present) || false,
-            short_rest_capable: card&.short_rest_capable? || false
+            short_rest_capable: card&.short_rest_capable? || false,
+            card_fatigue_p: card&.starter_stamina,
+            previous_injury_checked: previous_injury_checked
           )
           # 既存の projected_status は「前回と同じ役割で続ける場合」の状態
           projected = last_role.nil? || last_role == "starter" ? states[:as_starter][:status] : states[:as_reliever][:status]
@@ -245,22 +252,9 @@ module Api
         end
       end
 
-      # 画面に返す中日数。実日数差が中10日以上ならリセット成立で、離脱を差し引かない実日数を返す
-      # （控除後の中日数が2日以内でも登板不可にしない。AMB-04 追補2）。リセット不成立なら負傷を差し引いた値。
+      # 画面に返す中日数（中10日リセット・負傷控除込み）
       def effective_rest_days(absences, last_date, target_date)
-        raw_rest_days = PitcherRestStatus.raw_rest_days(last_date, target_date)
-        return raw_rest_days if PitcherRestStatus.rest_reset?(last_date, target_date)
-
-        raw_rest_days - absence_days_in_range(absences, last_date + 1, target_date - 1)
-      end
-
-      def absence_days_in_range(absences, from_date, to_date)
-        PitcherRestStatus.absence_days_in_range(absences, from_date, to_date)
-      end
-
-      # 判定表は PitcherRestStatus に集約（先発の試合前疲労P計算と共有）
-      def calculate_projected_status(*args)
-        PitcherRestStatus.calculate_projected_status(*args)
+        PitcherRestStatus.effective_rest_days(absences, last_date, target_date)
       end
 
       def compute_cumulative_innings(pitcher_id, target_date, absences = [])

@@ -1,0 +1,392 @@
+L 0 -
+L 1 -
+L 2 -
+L 3 -
+L 4 -
+L 5 -
+L 6 -
+L 7 -
+L 8 -
+L 9 -
+L 10 -
+L 11 -
+L 12 -
+L 13 -
+L 14 -
+L 15 -
+L 16 -
+L 17 -
+L 18 -
+L 19 -
+L 20 -
+L 21 -
+L 22 -
+L 23 -
+L 24 -
+L 25 114
+L 26 117
+L 27 119
+L 28 120
+L 29 120
+L 30 120
+L 31 120
+L 32 120
+L 33 120
+L 34 120
+L 35 120
+W normal touhou false
+W normal hachinai true
+W normal tamayomi true
+W normal original true
+W hachinai touhou true
+W hachinai hachinai false
+W hachinai tamayomi false
+W hachinai original true
+C fielder false true
+C pitcher true false
+C relief true false
+C twoWay true true
+B 0 0 0 true
+B 0 0 1 true
+B 0 0 2 true
+B 0 0 3 true
+B 0 0 4 true
+B 0 0 5 false
+B 0 0 6 false
+B 0 1 0 true
+B 0 1 1 true
+B 0 1 2 true
+B 0 1 3 true
+B 0 1 4 false
+B 0 1 5 false
+B 0 2 0 true
+B 0 2 1 true
+B 0 2 2 true
+B 0 2 3 false
+B 0 2 4 false
+B 0 3 0 true
+B 0 3 1 true
+B 0 3 2 false
+B 0 3 3 false
+B 0 4 0 false
+B 0 4 1 false
+B 0 4 2 false
+B 0 5 0 false
+B 0 5 1 false
+B 0 6 0 false
+B 1 0 0 true
+B 1 0 1 true
+B 1 0 2 true
+B 1 0 3 true
+B 1 0 4 false
+B 1 0 5 false
+B 1 1 0 true
+B 1 1 1 true
+B 1 1 2 true
+B 1 1 3 false
+B 1 1 4 false
+B 1 2 0 true
+B 1 2 1 true
+B 1 2 2 false
+B 1 2 3 false
+B 1 3 0 true
+B 1 3 1 false
+B 1 3 2 false
+B 1 4 0 false
+B 1 4 1 false
+B 1 5 0 false
+B 2 0 0 true
+B 2 0 1 true
+B 2 0 2 true
+B 2 0 3 false
+B 2 0 4 false
+B 2 1 0 true
+B 2 1 1 true
+B 2 1 2 false
+B 2 1 3 false
+B 2 2 0 true
+B 2 2 1 false
+B 2 2 2 false
+B 2 3 0 false
+B 2 3 1 false
+B 2 4 0 false
+B 3 0 0 true
+B 3 0 1 true
+B 3 0 2 false
+B 3 0 3 false
+B 3 1 0 true
+B 3 1 1 false
+B 3 1 2 false
+B 3 2 0 false
+B 3 2 1 false
+B 3 3 0 false
+B 4 0 0 false
+B 4 0 1 false
+B 4 0 2 false
+B 4 1 0 false
+B 4 1 1 false
+B 4 2 0 false
+B 5 0 0 false
+B 5 0 1 false
+B 5 1 0 false
+B 6 0 0 false
+K 0 0 false
+K 0 1 false
+K 0 2 false
+K 0 3 false
+K 0 4 false
+K 0 5 false
+K 0 6 false
+K 0 7 false
+K 0 8 false
+K 0 9 false
+K 0 10 true
+K 0 11 true
+K 0 12 true
+K 0 13 true
+K 0 14 true
+K 0 15 true
+K 0 16 true
+K 0 17 true
+K 0 18 true
+K 0 19 true
+K 0 20 true
+K 0 21 true
+K 0 22 true
+K 0 23 true
+K 0 24 true
+K 0 25 true
+K 1 1 false
+K 1 2 false
+K 1 3 false
+K 1 4 false
+K 1 5 false
+K 1 6 false
+K 1 7 false
+K 1 8 false
+K 1 9 false
+K 1 10 false
+K 1 11 true
+K 1 12 true
+K 1 13 true
+K 1 14 true
+K 1 15 true
+K 1 16 true
+K 1 17 true
+K 1 18 true
+K 1 19 true
+K 1 20 true
+K 1 21 true
+K 1 22 true
+K 1 23 true
+K 1 24 true
+K 1 25 true
+K 2 2 false
+K 2 3 false
+K 2 4 false
+K 2 5 false
+K 2 6 false
+K 2 7 false
+K 2 8 false
+K 2 9 false
+K 2 10 false
+K 2 11 false
+K 2 12 true
+K 2 13 true
+K 2 14 true
+K 2 15 true
+K 2 16 true
+K 2 17 true
+K 2 18 true
+K 2 19 true
+K 2 20 true
+K 2 21 true
+K 2 22 true
+K 2 23 true
+K 2 24 true
+K 2 25 true
+K 3 3 false
+K 3 4 false
+K 3 5 false
+K 3 6 false
+K 3 7 false
+K 3 8 false
+K 3 9 false
+K 3 10 false
+K 3 11 false
+K 3 12 false
+K 3 13 true
+K 3 14 true
+K 3 15 true
+K 3 16 true
+K 3 17 true
+K 3 18 true
+K 3 19 true
+K 3 20 true
+K 3 21 true
+K 3 22 true
+K 3 23 true
+K 3 24 true
+K 3 25 true
+K 4 4 false
+K 4 5 false
+K 4 6 false
+K 4 7 false
+K 4 8 false
+K 4 9 false
+K 4 10 false
+K 4 11 false
+K 4 12 false
+K 4 13 false
+K 4 14 true
+K 4 15 true
+K 4 16 true
+K 4 17 true
+K 4 18 true
+K 4 19 true
+K 4 20 true
+K 4 21 true
+K 4 22 true
+K 4 23 true
+K 4 24 true
+K 4 25 true
+K 5 5 false
+K 5 6 false
+K 5 7 false
+K 5 8 false
+K 5 9 false
+K 5 10 false
+K 5 11 false
+K 5 12 false
+K 5 13 false
+K 5 14 false
+K 5 15 true
+K 5 16 true
+K 5 17 true
+K 5 18 true
+K 5 19 true
+K 5 20 true
+K 5 21 true
+K 5 22 true
+K 5 23 true
+K 5 24 true
+K 5 25 true
+K 6 6 false
+K 6 7 false
+K 6 8 false
+K 6 9 false
+K 6 10 false
+K 6 11 false
+K 6 12 false
+K 6 13 false
+K 6 14 false
+K 6 15 false
+K 6 16 true
+K 6 17 true
+K 6 18 true
+K 6 19 true
+K 6 20 true
+K 6 21 true
+K 6 22 true
+K 6 23 true
+K 6 24 true
+K 6 25 true
+K 7 7 false
+K 7 8 false
+K 7 9 false
+K 7 10 false
+K 7 11 false
+K 7 12 false
+K 7 13 false
+K 7 14 false
+K 7 15 false
+K 7 16 false
+K 7 17 true
+K 7 18 true
+K 7 19 true
+K 7 20 true
+K 7 21 true
+K 7 22 true
+K 7 23 true
+K 7 24 true
+K 7 25 true
+K 8 8 false
+K 8 9 false
+K 8 10 false
+K 8 11 false
+K 8 12 false
+K 8 13 false
+K 8 14 false
+K 8 15 false
+K 8 16 false
+K 8 17 false
+K 8 18 true
+K 8 19 true
+K 8 20 true
+K 8 21 true
+K 8 22 true
+K 8 23 true
+K 8 24 true
+K 8 25 true
+K 9 9 false
+K 9 10 false
+K 9 11 false
+K 9 12 false
+K 9 13 false
+K 9 14 false
+K 9 15 false
+K 9 16 false
+K 9 17 false
+K 9 18 false
+K 9 19 true
+K 9 20 true
+K 9 21 true
+K 9 22 true
+K 9 23 true
+K 9 24 true
+K 9 25 true
+K 10 10 false
+K 10 11 false
+K 10 12 false
+K 10 13 false
+K 10 14 false
+K 10 15 false
+K 10 16 false
+K 10 17 false
+K 10 18 false
+K 10 19 false
+K 10 20 true
+K 10 21 true
+K 10 22 true
+K 10 23 true
+K 10 24 true
+K 10 25 true
+K 11 11 false
+K 11 12 false
+K 11 13 false
+K 11 14 false
+K 11 15 false
+K 11 16 false
+K 11 17 false
+K 11 18 false
+K 11 19 false
+K 11 20 false
+K 11 21 true
+K 11 22 true
+K 11 23 true
+K 11 24 true
+K 11 25 true
+K 12 12 false
+K 12 13 false
+K 12 14 false
+K 12 15 false
+K 12 16 false
+K 12 17 false
+K 12 18 false
+K 12 19 false
+K 12 20 false
+K 12 21 false
+K 12 22 true
+K 12 23 true
+K 12 24 true
+K 12 25 true

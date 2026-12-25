@@ -606,6 +606,10 @@ INJURY_CHECK:
   → 怪我チェックの詳細: 10-injuries-and-traits.md
 ```
 
+> **カードの特徴欄は見ない**: この負傷チェックで負傷した時は、カードの＊・日数・（するごと）・「けが」を使わず、STEP 1 で決めたけが特徴で怪我表を振る。＊の残る投手もふつうに負傷し、＊は減らない。
+> 裁定 AMB-73（2026-12-25 Operator「普通に負傷する。酷使防止ルールなので」「酷使の負傷チェックは他に影響しない。」）・AMB-75（同日 Operator「1でルール通りの処理をする」）。
+> 741 パチュリー・ノーレッジ（けが特徴 3）がオープナーで負傷した時も、レベル 2 で振る（AMB-75。番号は card_seq）。
+
 **Dugout実装**: `pitcher_game_state.injury_check` カラム（"safe" / "injured"）
 
 ---
@@ -852,6 +856,8 @@ MENTAL_FATIGUE_RULE:
 
     ※ 例外: 天弓千亦（固有名）もこのルール適用可（コスト制限なし）
 ```
+
+> 15失点の精神崩壊の負傷チェックも、＊では防げず、＊は減らないと読む（本体の読み。AMB-73。酷使の負傷チェックの裁定を当てはめた）。
 
 > 出典: https://thbigbaseball.wiki.fc2.com/wiki/追加ルール
 > 欠落補充: `context/thbig-bench-rule-adjudications.md`（multi-agent-shogun リポジトリ）AMB-05 節・境界-2 節

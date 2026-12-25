@@ -43,7 +43,7 @@
 
 **ファイル**: `app/serializers/at_bat_serializer.rb`
 
-**使用箇所**: `GamesController#show`（GameSerializerのhas_many :at_bats経由）
+**使用箇所**: なし（GameSerializerのhas_many :at_bats経由だけで、GameSerializerを使うコントローラが無い）
 
 **属性**:
 
@@ -149,7 +149,7 @@
 
 **ファイル**: `app/serializers/game_serializer.rb`
 
-**使用箇所**: `GamesController#index`, `#show`
+**使用箇所**: なし（`GamesController` は Clubhouse の廃止で削除した）
 
 **属性**:
 
@@ -678,12 +678,10 @@ ActiveModel::Serializer
 
 | シリアライザ | コントローラ#アクション |
 |-------------|----------------------|
-| AtBatSerializer | GamesController#show, #index（GameSerializer経由） |
 | CardSetSerializer | CardSetsController#index, #show; PlayerCardSummarySerializer経由 |
 | CompetitionSerializer | CompetitionsController#index, #show, #create, #update |
 | CostPlayerSerializer | PlayerSerializer経由（TeamRegistrationPlayersController#index） |
 | CostSerializer | CostsController#index, #create, #update |
-| GameSerializer | GamesController#index, #show |
 | PlayerAbsenceSerializer | PlayerAbsencesController#index, #create, #update |
 | PlayerCardDetailSerializer | PlayerCardsController#show, #update |
 | PlayerCardSerializer | PlayerCardsController#index |
@@ -698,6 +696,7 @@ ActiveModel::Serializer
 
 **注**: 以下のシリアライザは定義はあるがコントローラで直接使用されていない（手動ハッシュ構築に切り替わっている）:
 - RosterPlayerSerializer（TeamRostersControllerは手動ハッシュを返す）
+- GameSerializer・AtBatSerializer（使っていた `GamesController` を Clubhouse の廃止で削除した）
 - ScheduleSerializer（SchedulesControllerは `render json:` をそのまま使用）
 - TeamMembershipSerializer（TeamMembershipsControllerは手動ハッシュを返す）
 - ManagerSerializer（ManagersControllerは `as_json` を使用、showは `include: :teams`）

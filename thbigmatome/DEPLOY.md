@@ -39,20 +39,11 @@ nano .env.production
 | `DB_PASSWORD` | PostgreSQL パスワード（`openssl rand -hex 32` で生成） |
 | `RAILS_MASTER_KEY` | `thbigmatome/config/master.key` の内容 |
 | `INITIAL_PASSWORD` | 初回ログインパスワード |
-| `INTERNAL_API_KEY` | 現在は本番 compose から渡していない（cmd_2025）。未設定の内部 API は全経路が 503 で閉じる。使う先ができた時だけ、下の交換手順に従って compose に 1 行戻す |
 | `APP_HOST` | `dugout.thbig.fun` |
 | `CORS_ALLOWED_ORIGIN` | `https://dugout.thbig.fun` |
 | `VITE_API_BASE_URL` | `https://dugout.thbig.fun/api/v1` |
 
 **注意**: `.env.production` は絶対に git にコミットしないこと。
-
-内部APIキー交換手順（内部 API を再び開く時のみ。先に `docker-compose.prod.yml` の rails の environment へ `INTERNAL_API_KEY: ${INTERNAL_API_KEY}` を戻す）:
-
-1. `openssl rand -hex 32` で新しい `INTERNAL_API_KEY` を生成する。
-2. Dugout本番の `.env.production` に同じ値を設定する。
-3. Clubhouse等の同期元サービスにも同じ値を設定する。
-4. `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build rails` でRailsを再作成する。
-5. 同期元から `/api/v1/internal/players?page=1&per_page=1` を呼び、200応答と `meta.total_count` を確認する。
 
 ---
 

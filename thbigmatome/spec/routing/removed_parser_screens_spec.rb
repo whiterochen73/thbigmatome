@@ -1,9 +1,12 @@
 require "rails_helper"
+require "rake"
 
 # Test Basis: cmd_1795（Operator 決定 2026-11-01）。パーサー経由の画面（レビュー・試合記録・試合詳細・オーダー確認・
 #   成績集計・旧ホーム）と、それだけが使う API・集計クラスを削除した。復活させる変更が入ったらここが落ちる。
-#   DB の表（game_records・at_bat_records など）と、Clubhouse が読む GET /games・/games/:id・internal export は残す。
-RSpec.describe "削除したパーサー経由の画面の API とクラス" do
+#   DB の表（game_records・at_bat_records など）は残す。
+# Test Basis: Operator 決定 2026-12-26（Clubhouse の廃止）。Clubhouse だけが読む GET /games・/games/:id・
+#   /internal/* と、選手マスタの CSV 書き出しも削除した。試合日ページが使う /game/:id は別物で、残す。
+RSpec.describe "削除したパーサー経由の画面と Clubhouse 連携の API とクラス" do
   def recognizes?(path, method)
     Rails.application.routes.recognize_path(path, method: method)
     true
@@ -26,7 +29,17 @@ RSpec.describe "削除したパーサー経由の画面の API とクラス" do
       [ :post, "/api/v1/games/1/confirm" ],
       [ :get, "/api/v1/games/1/lineup" ],
       [ :post, "/api/v1/games/1/lineup" ],
-      [ :patch, "/api/v1/games/1/lineup" ]
+      [ :patch, "/api/v1/games/1/lineup" ],
+      [ :get, "/api/v1/games" ],
+      [ :get, "/api/v1/games/1" ],
+      [ :get, "/api/v1/internal/players" ],
+      [ :get, "/api/v1/internal/teams" ],
+      [ :get, "/api/v1/internal/stadiums" ],
+      [ :get, "/api/v1/internal/card_sets" ],
+      [ :get, "/api/v1/internal/player_cards" ],
+      [ :get, "/api/v1/internal/seasons" ],
+      [ :get, "/api/v1/internal/games" ],
+      [ :get, "/api/v1/internal/games/1" ]
     ].each do |method, path|
       it "#{method.to_s.upcase} #{path} は存在しない" do
         expect(recognizes?(path, method)).to be(false)
@@ -34,26 +47,22 @@ RSpec.describe "削除したパーサー経由の画面の API とクラス" do
     end
 
     # 遷移先のコントローラが無くても recognize_path は失敗するので、route 表そのものも見る
-    it "route 表に home・stats・game_records・at_bat_records・オーダーのコントローラを向く行が無い" do
+    it "route 表に home・stats・game_records・at_bat_records・オーダー・games・internal のコントローラを向く行が無い" do
       controllers = Rails.application.routes.routes.filter_map { |r| r.defaults[:controller] }.uniq
-      removed = %w[api/v1/home api/v1/stats api/v1/game_records api/v1/at_bat_records api/v1/game_lineup_entries]
+      removed = %w[
+        api/v1/home api/v1/stats api/v1/game_records api/v1/at_bat_records api/v1/game_lineup_entries
+        api/v1/games api/v1/internal/exports
+      ]
       expect(controllers & removed).to eq([])
-    end
-
-    it "games の route は index と show だけ" do
-      actions = Rails.application.routes.routes
-                     .select { |r| r.defaults[:controller] == "api/v1/games" }
-                     .map { |r| r.defaults[:action] }
-      expect(actions).to contain_exactly("index", "show")
     end
 
     # 全部が false になる壊れ方（prefix の取り違えなど）を見逃さないための対照
     [
-      [ :get, "/api/v1/games" ],
-      [ :get, "/api/v1/games/1" ],
-      [ :get, "/api/v1/internal/games" ]
+      [ :get, "/api/v1/game/1" ],
+      [ :patch, "/api/v1/game/1" ],
+      [ :get, "/api/v1/players" ]
     ].each do |method, path|
-      it "#{method.to_s.upcase} #{path} は残っている（Clubhouse が読む）" do
+      it "#{method.to_s.upcase} #{path} は残っている" do
         expect(recognizes?(path, method)).to be(true)
       end
     end
@@ -70,9 +79,30 @@ RSpec.describe "削除したパーサー経由の画面の API とクラス" do
       PitchingStatsCalculator
       TeamStatsCalculator
       GameLineupEntrySerializer
+      Api::V1::GamesController
+      Api::V1::InternalBaseController
+      Api::V1::Internal::ExportsController
+      SharedPlayersExporter
     ].each do |name|
       it "#{name} は存在しない" do
         expect { name.constantize }.to raise_error(NameError)
+      end
+    end
+  end
+
+  describe "rake タスク" do
+    before(:all) do
+      Rails.application.load_tasks unless Rake::Task.task_defined?("db:migrate")
+    end
+
+    # 読み込みに失敗して全部が無い状態を見逃さないための対照
+    it "アプリの rake タスクは読み込めている" do
+      expect(Rake::Task.task_defined?("db:migrate")).to be(true)
+    end
+
+    %w[export_for_clubhouse export_for_clubhouse:players thbigmatome:export_players].each do |name|
+      it "#{name} は存在しない" do
+        expect(Rake::Task.task_defined?(name)).to be(false)
       end
     end
   end

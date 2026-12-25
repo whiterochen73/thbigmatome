@@ -4,6 +4,7 @@ require "rails_helper"
 # §3 の区分表をここに持ち、ルート表と突き合わせる。ルートを足したら下の表に区分を 1 行足すこと（足さないと落ちる）。
 RSpec.describe "権限の区分表とルート表", type: :request do
   # PERM の番号・コントローラー#アクション（api/v1/ は省く）・区分。
+  # PERM-043・044（games）と 126〜133（internal/exports）も欠番。Clubhouse の廃止で削除した（Operator 決定 2026-12-26）。
   # PERM-010・011（managers#new・edit）は欠番。api_only なのでルートが生成されない（/managers/new は managers#show に当たる）
   PERMISSION_TABLE = <<~TABLE.lines.map(&:split).freeze
     001 rails/health#show 公開
@@ -46,8 +47,6 @@ RSpec.describe "権限の区分表とルート表", type: :request do
     040 pitcher_game_states#fatigue_summary ログイン
     041 game#show ログイン
     042 game#update ログイン
-    043 games#index ログイン
-    044 games#show ログイン
     045 players#index ログイン
     046 players#show ログイン
     047 players#create 運営
@@ -129,14 +128,6 @@ RSpec.describe "権限の区分表とルート表", type: :request do
     123 users#create 運営
     124 users#reset_password 運営
     125 users#update_role 運営
-    126 internal/exports#players 鍵
-    127 internal/exports#teams 鍵
-    128 internal/exports#stadiums 鍵
-    129 internal/exports#card_sets 鍵
-    130 internal/exports#player_cards 鍵
-    131 internal/exports#seasons 鍵
-    132 internal/exports#games 鍵
-    133 internal/exports#game_show 鍵
   TABLE
 
   # Rails 本体・gem が足すルート（この API の権限の対象外）
@@ -169,7 +160,7 @@ RSpec.describe "権限の区分表とルート表", type: :request do
   it "PERM-INV-08: 区分表に余分が無く、各アクションは 1 回だけ" do
     expect(table_keys - route_keys).to eq([])
     expect(table_keys.tally.select { |_, n| n > 1 }).to eq({})
-    expect(PERMISSION_TABLE.map(&:first)).to eq(((1..133).to_a - [ 10, 11 ]).map { |n| format("%03d", n) })
+    expect(PERMISSION_TABLE.map(&:first)).to eq(((1..125).to_a - [ 10, 11, 43, 44 ]).map { |n| format("%03d", n) })
   end
 
   # 1 つのアクションの全ルート（PUT と PATCH、roster_status の .csv）を叩く
@@ -203,15 +194,6 @@ RSpec.describe "権限の区分表とルート表", type: :request do
     expect(results.map(&:last)).to eq([ 200, 401, 200 ]) # up・資格情報の無い login・logout
     post "/api/v1/auth/login", params: {}, as: :json
     expect(response.parsed_body["error"]).to eq("ログインIDまたはパスワードが間違っています")
-  end
-
-  it "鍵の 8 本は、鍵が未設定なら 503、鍵が違えば 401" do
-    original = ENV.delete("INTERNAL_API_KEY")
-    expect(statuses_of("鍵").map(&:last)).to eq([ 503 ] * 8)
-    ENV["INTERNAL_API_KEY"] = "spec-key"
-    expect(statuses_of("鍵").map(&:last)).to eq([ 401 ] * 8)
-  ensure
-    original ? ENV["INTERNAL_API_KEY"] = original : ENV.delete("INTERNAL_API_KEY")
   end
 
   it "なしの 1 本は 404（ルートだけあってアクションが無い）" do

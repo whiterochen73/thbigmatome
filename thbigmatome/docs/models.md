@@ -805,7 +805,7 @@ class SharedSyncLog < ApplicationRecord
   VALID_STATUSES = %w[success failed dry_run].freeze
 ```
 
-内部同期・共有データ連携の実行ログ。
+内部同期・共有データ連携の実行ログ。書き込んでいた CSV 書き出しは Clubhouse の廃止で削除したので、今は書き込む処理が無い。
 
 **バリデーション**:
 - `resource_type`: presence

@@ -36,7 +36,6 @@ services:
       RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
       CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN}
       INITIAL_PASSWORD: ${INITIAL_PASSWORD}
-      # INTERNAL_API_KEY は渡さない: 内部 API（/api/v1/internal）は鍵が未設定だと全経路が 503 で閉じる。戻す時はこの位置に 1 行足す
       APP_HOST: ${APP_HOST}
       # HTTPS 前提（ドメイン運用のみ。IP 直アクセスは使わない）。nginx が X-Forwarded-Proto を渡す
       RAILS_FORCE_SSL: "true"

@@ -240,7 +240,7 @@ table:
   - code_range: ["1820", "1820"]
     dice_coordinates: [{ first_d20: [18, 18], second_d20: [20, 20] }]
     category: dropped_third_strike
-    outcome: "ワイルドピッチ（走者1進塁）と振り逃げ（打者1進塁）。ただし2死以外で1塁走者ありなら打者は三振、走者は1進塁"
+    outcome: "ワイルドピッチ（走者1進塁）と振り逃げ（打者1進塁）。ただし2死以外で1塁走者ありなら打者は三振、走者は1進塁。投手が「WPしない」なら走者は進まず、ただの三振（AMB-72。走者なしでも三振＝本体の読み）"
     code_count: 1
     code_space_share: "1/400 = 0.25%"
     plate_appearance_share: "0.0125%"
@@ -271,7 +271,7 @@ table:
   - code_range: ["1915", "1915"]
     dice_coordinates: [{ first_d20: [19, 19], second_d20: [15, 15] }]
     category: wild_pitch_dropped_third_strike
-    outcome: "ワイルドピッチ（走者2進塁）と振り逃げ（打者1進塁）。ただし2死以外で1塁走者ありなら打者は三振、走者は2進塁"
+    outcome: "ワイルドピッチ（走者2進塁）と振り逃げ（打者1進塁）。ただし2死以外で1塁走者ありなら打者は三振、走者は2進塁。投手が「WPしない」なら走者は進まず、ただの三振（AMB-72）"
     code_count: 1
     code_space_share: "1/400 = 0.25%"
     plate_appearance_share: "0.0125%"

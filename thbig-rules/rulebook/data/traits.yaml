@@ -72,7 +72,7 @@ pitcher_passive:
 
   - type: no_wp
     name_ja: "WPしない"
-    effect: "あらゆる暴投を防ぐ。UP表の暴投は投球から振り直し。パスボールは防げない"
+    effect: "あらゆる暴投を防ぐ。UP表の暴投は投球から振り直し（1820・1915はただの三振、AMB-72）。パスボールは防げない"
     parameters: {}
 
   - type: no_balk
@@ -169,7 +169,7 @@ batter_trigger:
 
   - type: strikeout_protest_ejection
     name_ja: "三振抗議退場"
-    effect: "三振。次の回の守備には就けず、交代が必要"
+    effect: "三振。その場で退場し、次の出番までに交代する（AMB-70）"
     parameters: {}
 
 # ─────────────────────────────────────────────────────────────

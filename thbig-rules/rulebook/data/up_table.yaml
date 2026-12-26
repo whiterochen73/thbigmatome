@@ -416,7 +416,7 @@ table:
     outcome: "追加d20をロールする"
     extra_d20_outcomes:
       - { dice_range: [1, 10], outcome: "三振（打者は抗議して退場）", conditional_share_of_code: "10/20 = 50%", plate_appearance_share: "0.00625%" }
-      - { dice_range: [11, 20], outcome: "頭部をかすめる死球。打者は乱闘を起こし退場、投手は怪我レベル6で怪我チェック、打者は怪我レベル5で怪我チェックを受けて出た日数（「20」は5日）の謹慎。投手はさらに1d20で11〜20なら危険球退場", conditional_share_of_code: "10/20 = 50%", plate_appearance_share: "0.00625%" }
+      - { dice_range: [11, 20], outcome: "頭部をかすめる死球。打者は乱闘を起こし退場、投手は怪我レベル6で怪我チェック、打者は怪我レベル5で怪我チェックを受けて出た日数（「20」は5日）の謹慎。投手はさらに1d20で11〜20なら危険球退場。投手の怪我チェックは＊が残れば1つ使って防ぎ、打者の謹慎では＊を使わない（AMB-82）", conditional_share_of_code: "10/20 = 50%", plate_appearance_share: "0.00625%" }
     code_count: 1
     code_space_share: "1/400 = 0.25%"
     plate_appearance_share: "0.0125%"

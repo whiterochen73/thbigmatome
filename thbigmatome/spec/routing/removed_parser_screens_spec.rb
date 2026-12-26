@@ -6,6 +6,7 @@ require "rake"
 #   DB の表（game_records・at_bat_records など）は残す。
 # Test Basis: Operator 決定 2026-12-26（Clubhouse の廃止）。Clubhouse だけが読む GET /games・/games/:id・
 #   /internal/* と、選手マスタの CSV 書き出しも削除した。試合日ページが使う /game/:id は別物で、残す。
+#   使う所が無くなった shared_sync_logs の表・モデルと GameSerializer・AtBatSerializer も削除した。
 RSpec.describe "削除したパーサー経由の画面と Clubhouse 連携の API とクラス" do
   def recognizes?(path, method)
     Rails.application.routes.recognize_path(path, method: method)
@@ -83,10 +84,21 @@ RSpec.describe "削除したパーサー経由の画面と Clubhouse 連携の A
       Api::V1::InternalBaseController
       Api::V1::Internal::ExportsController
       SharedPlayersExporter
+      SharedSyncLog
+      GameSerializer
+      AtBatSerializer
     ].each do |name|
       it "#{name} は存在しない" do
         expect { name.constantize }.to raise_error(NameError)
       end
+    end
+  end
+
+  describe "表" do
+    it "shared_sync_logs は無く、残すと決めた games・at_bats・game_records・at_bat_records はある" do
+      tables = ActiveRecord::Base.connection.tables
+      expect(tables).not_to include("shared_sync_logs")
+      expect(tables).to include("games", "at_bats", "game_records", "at_bat_records")
     end
   end
 

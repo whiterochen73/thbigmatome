@@ -4,12 +4,10 @@
 
 ## 参照ソースファイル
 
-- `app/serializers/at_bat_serializer.rb`
 - `app/serializers/card_set_serializer.rb`
 - `app/serializers/competition_serializer.rb`
 - `app/serializers/cost_player_serializer.rb`
 - `app/serializers/cost_serializer.rb`
-- `app/serializers/game_serializer.rb`
 - `app/serializers/manager_serializer.rb`
 - `app/serializers/player_absence_serializer.rb`
 - `app/serializers/player_card_detail_serializer.rb`
@@ -38,34 +36,6 @@
 ---
 
 ## シリアライザ一覧・詳細
-
-### AtBatSerializer
-
-**ファイル**: `app/serializers/at_bat_serializer.rb`
-
-**使用箇所**: なし（GameSerializerのhas_many :at_bats経由だけで、GameSerializerを使うコントローラが無い）
-
-**属性**:
-
-| 属性 | 説明 |
-|------|------|
-| `id` | 打席ID |
-| `game_id` | 試合ID |
-| `inning` | イニング |
-| `half` | 表/裏 |
-| `seq` | 打席順序 |
-| `batter_id` | 打者Player ID |
-| `pitcher_id` | 投手Player ID |
-| `result_code` | 結果コード (例: H, K, BB, HR) |
-| `play_type` | プレイ種別 |
-| `rolls` | ダイス結果 (JSONB配列) |
-| `rbi` | 打点 |
-| `runners` | 走者情報 |
-| `runners_after` | 打席後走者情報 |
-| `outs_after` | 打席後アウト数 |
-| `scored` | 得点したか |
-
----
 
 ### CardSetSerializer
 
@@ -142,33 +112,6 @@
 | `name` | コストリスト名 |
 | `start_date` | 開始日 |
 | `end_date` | 終了日 |
-
----
-
-### GameSerializer
-
-**ファイル**: `app/serializers/game_serializer.rb`
-
-**使用箇所**: なし（`GamesController` は Clubhouse の廃止で削除した）
-
-**属性**:
-
-| 属性 | 説明 |
-|------|------|
-| `id` | 試合ID |
-| `competition_id` | 大会ID |
-| `home_team_id` | ホームチームID |
-| `visitor_team_id` | ビジターチームID |
-| `real_date` | 試合実施日 |
-| `status` | ステータス (draft/confirmed) |
-| `source` | ソース種別 |
-| `game_record_id` | 試合記録ID（computed） |
-
-**ネスト関係**:
-- `has_many :at_bats, serializer: AtBatSerializer` — 打席データ一覧
-
-**computed属性の計算ロジック**:
-- `game_record_id`: `object.game_record&.id` — 紐づくGameRecordのIDを返す（存在しない場合はnil）
 
 ---
 
@@ -637,13 +580,10 @@
 
 ```
 ActiveModel::Serializer
-├── AtBatSerializer
 ├── CardSetSerializer
 ├── CompetitionSerializer
 ├── CostPlayerSerializer
 ├── CostSerializer
-├── GameSerializer
-│   └── has_many :at_bats → AtBatSerializer
 ├── ManagerSerializer
 │   └── has_many :teams
 ├── PlayerAbsenceSerializer
@@ -696,7 +636,6 @@ ActiveModel::Serializer
 
 **注**: 以下のシリアライザは定義はあるがコントローラで直接使用されていない（手動ハッシュ構築に切り替わっている）:
 - RosterPlayerSerializer（TeamRostersControllerは手動ハッシュを返す）
-- GameSerializer・AtBatSerializer（使っていた `GamesController` を Clubhouse の廃止で削除した）
 - ScheduleSerializer（SchedulesControllerは `render json:` をそのまま使用）
 - TeamMembershipSerializer（TeamMembershipsControllerは手動ハッシュを返す）
 - ManagerSerializer（ManagersControllerは `as_json` を使用、showは `include: :teams`）

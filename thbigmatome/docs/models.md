@@ -51,7 +51,6 @@
 | Season | seasons | チームシーズン管理 |
 | SeasonRoster | season_rosters | シーズンロスター（公示履歴） |
 | SeasonSchedule | season_schedules | シーズン試合スケジュール |
-| SharedSyncLog | shared_sync_logs | 内部同期・共有データ連携の実行ログ |
 | SquadTextSetting | squad_text_settings | スカッドテキスト生成設定 |
 | Stadium | stadiums | 球場マスタ |
 | Team | teams | チームマスタ |
@@ -795,28 +794,6 @@ class SeasonSchedule < ApplicationRecord
 - `game_result_hash` — 試合結果を `{ opponent_short_name:, score:, result: }` で返す。`no_game` が立っていれば得点に依らず `{ score: nil, result: "no_game" }`（勝ち・負け・引き分けの印を出さない。台帳 D-11 再確認）
 
 **コールバック**: 得点（`score` / `opponent_score`）または `no_game` が変わった保存の後に、その日の自チーム先発の投手に絞って、その試合日以降の先発の保存値（`result_category`・`fatigue_p_used`・`consecutive_short_rest_count`）を作り直す（`PitcherHistoryRebuild.guarded`。保存値の作り直しの 1 入口で、中身は `PitcherResultCategoryRebuilder`）。得点が未入力の先発は、その日の分だけ「負けではない」として作り直し、それ以降の未入力の先発の保存値は動かさない。失敗しても保存は取り消さず `pitcher_rebuild_error` に持つ
-
----
-
-### SharedSyncLog
-
-```ruby
-class SharedSyncLog < ApplicationRecord
-  VALID_STATUSES = %w[success failed dry_run].freeze
-```
-
-内部同期・共有データ連携の実行ログ。書き込んでいた CSV 書き出しは Clubhouse の廃止で削除したので、今は書き込む処理が無い。
-
-**バリデーション**:
-- `resource_type`: presence
-- `status`: inclusion in %w[success failed dry_run]
-- `synced_at`: presence
-
-**スコープ**:
-- `recent` — `synced_at DESC`
-
-**クラスメソッド**:
-- `last_sync_for(resource_type)` — 指定リソースの直近成功ログを返す
 
 ---
 

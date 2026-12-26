@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -615,17 +615,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_100000) do
     t.datetime "updated_at", null: false
     t.index [ "key_player_id" ], name: "index_seasons_on_key_player_id"
     t.index [ "team_id" ], name: "index_seasons_on_team_id"
-  end
-
-  create_table "shared_sync_logs", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.text "notes"
-    t.string "resource_type", null: false
-    t.string "status", default: "success", null: false
-    t.datetime "synced_at", null: false
-    t.integer "synced_count", default: 0
-    t.datetime "updated_at", null: false
-    t.index [ "resource_type", "synced_at" ], name: "index_shared_sync_logs_on_resource_type_and_synced_at"
   end
 
   create_table "squad_text_settings", force: :cascade do |t|

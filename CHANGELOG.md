@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - 運営向け: Clubhouse の廃止にともない、Clubhouse へ選手・カードセット・選手カードを渡す書き出しと、Clubhouse だけが読んでいた API を削除した。画面の動きは変わらない
+- 運営向け: 上の書き出しの実行記録の表（`shared_sync_logs`）を削除した。更新すると、これまでの実行記録も消える
 
 ## [1.0.0] - 2026-11-02
 

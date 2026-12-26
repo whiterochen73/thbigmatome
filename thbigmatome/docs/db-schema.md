@@ -52,7 +52,6 @@
 | season_rosters | シーズンロスター（公示履歴） |
 | season_schedules | チームシーズンの試合スケジュール（結果含む） |
 | seasons | チームのシーズン管理 |
-| shared_sync_logs | 内部同期・共有データ連携の実行ログ |
 | squad_text_settings | チームのスカッドテキスト生成設定 |
 | stadiums | 球場マスタ |
 | team_managers | チームと監督・コーチの紐付け |
@@ -1090,25 +1089,6 @@
 ### season_schedules.starting_lineup / scoreboard
 
 ラインナップ・スコアボードのJSONデータ（構造はアプリ実装依存）。
-
----
-
-### shared_sync_logs
-
-内部同期・共有データ連携の実行ログ。`SharedSyncLog` モデルで利用する。書き込んでいた CSV 書き出しは Clubhouse の廃止で削除したので、今は書き込む処理が無い。
-
-| カラム名 | 型 | NULL | デフォルト | 説明 |
-|---------|-----|------|-----------|------|
-| id | bigint | NO | (auto) | 主キー |
-| resource_type | string | NO | — | 同期対象リソース種別 |
-| status | string | NO | success | 実行結果 (`success` / `failed` / `dry_run`) |
-| synced_at | datetime | NO | — | 同期実行日時 |
-| synced_count | integer | YES | 0 | 同期件数 |
-| notes | text | YES | — | 補足・エラー詳細 |
-| created_at | datetime | NO | — | 作成日時 |
-| updated_at | datetime | NO | — | 更新日時 |
-
-**インデックス**: `resource_type, synced_at`
 
 ---
 

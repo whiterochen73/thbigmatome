@@ -496,6 +496,7 @@ IF accumulated_innings >= 4 AND days_since_last_pitch == 0:  # 前日登板
 - 「オープナー可」アビリティ保有選手のみ
 - 予告先発で「オープナー起用」を明言必須
 - 同時に第二先発候補を宣言（ゼロや複数も可）。指定された投手は2番手での登板時、先発投手として扱う。
+- コスト +1（4.03）で 1軍の上限を超える場合は起用できない（第2章「オープナーのコスト +1」、AMB-80）
 
 ### 8.4.2 役割分担と休養計算
 
@@ -877,3 +878,4 @@ MENTAL_FATIGUE_RULE:
 | `game_rules.yaml` | `thbig_baseball.game.ko_innings_threshold.value = 5` |
 | `sources/pitcher-rest-rules-analysis.md` | 投手休養ルール調査メモ（正本参照元） |
 | `09-injuries.md §9.6` | 警告試合ルール |
+| `09-injuries.md §9.5` | 投げられる投手がいない時の野手の登板（AMB-79） |

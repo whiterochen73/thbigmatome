@@ -24,6 +24,8 @@ RSpec.describe "db/import の特徴「代打」" do
   }.freeze
   # 特徴欄が「代打」だけのカード（椎名 ゆかり 3 版と 芹澤 結）
   SOLE_CARDS = [ 213, 268, 325, 527 ].freeze
+  # 野手の特徴欄が「代打」で、投手の特徴欄に「対右」があるカード（新田 美奈子 2 版。context/thbig-card-traits-gap-check.md §2、cmd_3056。根拠は印字の特徴欄の構造化 JSON で、カード画像は開いていない）
+  TWO_ROLE_CARDS = [ 402, 564 ].freeze
 
   PAIR_CARDS.each do |seq, other|
     it "card_seq=#{seq}: 代打と#{other}の 2 行で、どちらも条件なし" do
@@ -37,9 +39,15 @@ RSpec.describe "db/import の特徴「代打」" do
     end
   end
 
-  it "特徴「代打」を持つのは上の 17 枚だけで、対右・対左・1C5 に条件「代打」の行は無い" do
+  TWO_ROLE_CARDS.each do |seq|
+    it "card_seq=#{seq}: 投手側の対右と野手側の代打の 2 行で、どちらも条件なし" do
+      expect(traits_of(seq)).to eq([ [ "対右", nil, "pitcher" ], [ "代打", nil, "batter" ] ])
+    end
+  end
+
+  it "特徴「代打」を持つのは上の 19 枚だけで、対右・対左・1C5 に条件「代打」の行は無い" do
     all = rows("player_card_traits.csv")
-    expect(all.select { |r| r["trait_definition_name"] == "代打" }.map { |r| r["card_seq"].to_i }.sort).to eq((PAIR_CARDS.keys + SOLE_CARDS).sort)
+    expect(all.select { |r| r["trait_definition_name"] == "代打" }.map { |r| r["card_seq"].to_i }.sort).to eq((PAIR_CARDS.keys + SOLE_CARDS + TWO_ROLE_CARDS).sort)
     expect(all.select { |r| %w[対右 対左 1C5].include?(r["trait_definition_name"]) && r["condition_name"] == "代打" }).to eq([])
   end
 

@@ -28,7 +28,9 @@ RSpec.describe "CardImporter: 特徴「代打」の古い行の直し" do
   def make_old_shape
     pinch = TraitDefinition.find_by!(name: "代打")
     condition = TraitCondition.find_by!(name: "代打")
-    PlayerCardTrait.where(trait_definition: pinch).find_each do |row|
+    # 402・564 の「代打」は cmd_3056 で足した野手側の行で、cmd_3048 の直しの対象（17 枚）ではない（投手側の「対右」に条件は付いていなかった）
+    later = PlayerCard.where(card_seq: [ 402, 564 ]).select(:id)
+    PlayerCardTrait.where(trait_definition: pinch).where.not(player_card_id: later).find_each do |row|
       card_id = row.player_card_id
       row.destroy!
       PlayerCardTrait.where(player_card_id: card_id).update_all(condition_id: condition.id, sort_order: 0)
@@ -52,7 +54,9 @@ RSpec.describe "CardImporter: 特徴「代打」の古い行の直し" do
 
   it "特徴の定義「代打」を入れる前に取り込むと、古い行が消えずに残る（seed が先）" do
     make_old_shape
-    TraitDefinition.find_by!(name: "代打").destroy!
+    definition = TraitDefinition.find_by!(name: "代打")
+    PlayerCardTrait.where(trait_definition: definition).destroy_all # 定義が無ければ行も無い（make_old_shape が残す 402・564 の分）
+    definition.destroy!
 
     import
     expect(shape(268)).to eq([])

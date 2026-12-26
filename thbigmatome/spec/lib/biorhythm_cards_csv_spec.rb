@@ -54,6 +54,6 @@ RSpec.describe "db/import の バイオリズムの列" do
       expect(rows.map { |r| [ r["trait_definition_name"], r["sort_order"] ] }).to eq([ [ "対左", "0" ] ]), "card_seq #{s}"
     end
     expect(traits.count { |r| r["trait_definition_name"] == "ホームラン" }).to eq(53)
-    expect(traits.size).to eq(881) # 868 行 - 4 + 特徴「代打」の 17 行（cmd_3048・AMB-61）
+    expect(traits.size).to eq(885) # 868 行 - 4 + 特徴「代打」の 17 行（cmd_3048・AMB-61）+ 写し漏れの 4 行（cmd_3056）
   end
 end

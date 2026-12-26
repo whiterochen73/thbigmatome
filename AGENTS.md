@@ -37,10 +37,8 @@ dev server を無制限に立てたまま残さない。
 - 報告先は戻り値で親だけとする。Operator へ直接通知しない（F010）。変更ファイル、実行した
   コマンドと結果、SKIP 数、未実施事項を明記し、「実装した」と「検証した」を混同しない。
 - push は、承認記録のある次の宛先に限る。親自身（`thbigmatome`）の `origin` と
-  `thbig-irc` 自身の `origin` は `safety.md` の Authorized External Projects 表に記載があり、
-  `thbig-clubhouse` 自身の `origin` は Operator 個別確定 2026-05-21（origin は
-  `github.com/whiterochen73/thbig-clubhouse.git`、QC PASS 後に commit + push をセットで行う運用）に
-  基づく。それ以外（`thbig-irc-parser` を含む、ここに名前の無い全て）は commit までに留め、
+  `thbig-irc` 自身の `origin` は `safety.md` の Authorized External Projects 表に記載がある。
+  それ以外（`thbig-irc-parser` を含む、ここに名前の無い全て）は commit までに留め、
   push の前に親へ確認する。`git add -A` は禁止し、stage が必要なら対象ファイルを明示する。
   `git push --force`、`git push -f`、`git push --force-with-lease` は禁止する。
 - `git push upstream` を禁じる D009 は multi-agent-shogun 固有であり、このモノレポには適用しない。
@@ -129,20 +127,9 @@ Flask API や Docker Compose を起動して統合検証する場合は、上限
 
 ## thbig-clubhouse (`/home/morinaga/projects/thbig-clubhouse`)
 
-独立 Git リポジトリの Rails 8.1.3 / PostgreSQL バックエンドと Vue 3 / TypeScript / Vite
-フロントエンドである。共有マスタの正本は Dugout であり、Clubhouse は read-only import として
-扱う。`Makefile` の `db-reset` は DB を全削除するため、自発的に実行しない。
-
-フロントエンド `frontend/package.json` で確認できる品質コマンドは次のとおり。
-
-```bash
-cd /home/morinaga/projects/thbig-clubhouse/frontend && yarn test
-cd /home/morinaga/projects/thbig-clubhouse/frontend && yarn build
-```
-
-この package.json に frontend の lint script はない。backend には `test/` ディレクトリがあるが、
-Gemfile / Makefile / README には実行すべき backend test・lint・build コマンドを確認できない。
-推測でコマンドを採用せず、対象変更に応じた検証方法を先に親と確認する。
+廃止済み（Operator 決定 2026-12-26）。GitHub の `whiterochen73/thbig-clubhouse` はアーカイブ済みで、
+push できない。ローカルのフォルダは残っているが、変更・検証の対象にしない。フォルダには
+GitHub に無い stash があるため、確認なしに削除しない。
 
 ## thbig-irc (`/home/morinaga/projects/thbig-irc`)
 

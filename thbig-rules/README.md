@@ -9,7 +9,7 @@
 このリポジトリは THBIG野球（東方BIG野球）のゲームルールを一元管理する **Single Source of Truth（正本）** です。
 
 - **対象読者**: AIエージェント（足軽・マキノ等）、エミュレーター実装者、実装担当者
-- **目的**: 各アプリ（Dugout / Clubhouse / Parser）が参照するルールを統一し、実装間の整合性を維持する
+- **目的**: 各アプリ（Dugout / Parser）が参照するルールを統一し、実装間の整合性を維持する
 - **方針**: ルールはここだけで更新する。各アプリは `sync-rules` でコピーを取り込む
 
 ---
@@ -85,10 +85,6 @@ lpena:             # Lペナ（IRCリーグ）運営ルール
 make sync-rules        # game_rules.yaml を config/game_rules.yaml に同期
 bundle exec rake rules:check  # バージョン照合
 ```
-
-### Clubhouse（予定）
-
-`Makefile` に `sync-rules` ターゲットを追加予定。
 
 ---
 

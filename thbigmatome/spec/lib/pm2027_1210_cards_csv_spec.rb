@@ -101,14 +101,15 @@ RSpec.describe "PM2027 の 12/10 版への追従（CSV）" do
   #   player_cards の biorhythm_effect 列は指紋の外
   # cmd_3048: 特徴「代打」の読みの直し（AMB-61。440 に 1 行足して条件を外し、527 に 1 行足した）の分だけ指紋と行数を取り直した（traits 164 → 165・440 等の子の行 7 → 8）。
   #   直す前の CSV は旧い指紋 08a79d01…・0d262f8c… になる
-  EXISTING_DIGEST = "40d3d77a230a46e9c8ed7a0d55311914f17442dc116c6b1ec226d386afcf941c".freeze
+  # cmd_3056: 写し漏れの特徴 2 行（519 の対左・564 の代打。traits 165 → 167 行）の分だけ EXISTING_DIGEST を取り直した。直す前の CSV は旧い指紋 40d3d77a… になる
+  EXISTING_DIGEST = "c27b4bdcce1e1622c7745261d8078f6df9892c9f13971643529153fcef59641c".freeze
   PATCHED_ROWS_DIGEST = "cdb88502e2d86866f1c472ea304bc3cca42f06b8fefd4d76e1fa23f1b89232f8".freeze # 440・501・558 の行から、パッチで変えた 6 列（印・背番号・IRC マクロ名・名前・variant・元の名前）を除いたもの
   PATCHED_CHILDREN_DIGEST = "4988f26c22bf0447a5a10341d5a347893b3ea6b298e0b8f6c0d41cdd12d064b1".freeze
 
   it "433〜576 のうち 440・501・558 以外の行と子表の行は、追従の前と 1 文字も変わっていない" do
     seqs = (433..576).to_a - PATCHED_SEQS
     parts = %w[player_cards] .concat(child_tables).map { |f| table(f).select { |r| seqs.include?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.except("biorhythm_effect").to_a) } }
-    expect(parts.map(&:size)).to eq([ 141, 260, 165, 11, 7 ])
+    expect(parts.map(&:size)).to eq([ 141, 260, 167, 11, 7 ])
     expect(Digest::SHA256.hexdigest(parts.flatten.join("\n"))).to eq(EXISTING_DIGEST)
   end
 

@@ -12,7 +12,7 @@ require "csv"
 # 既存の表現で表せず直せなかったものは、このファイルでは「現状のまま」を固定していない。
 RSpec.describe "import:card_data（固有特徴の取り込み・実データ）" do
   let(:data_dir) { Rails.root.join("db/import").to_s }
-  let(:set_names) { { "2025THBIG" => "2025THBIG", "hachinai6.1" => "ハチナイ6.1", "PM2026" => "PM2026", "tamayomi2" => "球詠2" } }
+  let(:set_names) { { "2025THBIG" => "2025THBIG", "hachinai6.1" => "ハチナイ6.1", "PM2026" => "PM2026", "PM2027" => "PM2027", "tamayomi2" => "球詠2" } }
 
   # 実データの import は 1 回で数秒かかるため、ブロック全体で 1 回だけ流す（トランザクション外）。
   # 後始末は after(:all) で全表を空にする（suite は before(:suite) で truncation 済みの前提）。
@@ -84,8 +84,11 @@ RSpec.describe "import:card_data（固有特徴の取り込み・実データ）
       end
     end
 
-    it "375 千亦: 投手側のホームランが role=pitcher で入る（野手側の暴言退場・対左は保留）" do
-      expect(traits_of(375)).to eq([ [ "ホームラン", nil, "pitcher" ] ])
+    # Test Basis: context/thbig-card-traits-gap-check.md §2（ハーネス側。cmd_3056）。カードの野手の特徴欄は「暴言退場」「対左」。暴言退場は特徴の定義に無いので行にしない
+    [ 375, 519 ].each do |seq|
+      it "card_seq=#{seq} 千亦: 投手側のホームランと野手側の対左が role つきで入る（暴言退場は行にしない）" do
+        expect(traits_of(seq)).to eq([ [ "ホームラン", nil, "pitcher" ], [ "対左", nil, "batter" ] ])
+      end
     end
   end
 
@@ -102,7 +105,7 @@ RSpec.describe "import:card_data（固有特徴の取り込み・実データ）
       expect(traits_of(362)).to eq([ [ "ホームラン", "代打", nil ], [ "三振", nil, nil ] ])
     end
 
-    it "359 早苗: 満塁=ホームラン（それ以外の「代打」は unique_traits の生テキストのまま。特徴の定義「代打」は cmd_3048 で足したが、359 の行への変換はしていない）" do
+    it "359 早苗: 満塁=ホームラン（それ以外の「代打」は、行にすると「(それ以外)」の限定が落ちるので unique_traits の生テキストのまま）" do
       expect(traits_of(359)).to eq([ [ "ホームラン", "満塁", nil ] ])
     end
   end

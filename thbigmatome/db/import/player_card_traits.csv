@@ -420,6 +420,7 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 372,WP,,,0
 374,1P5,,,0
 375,ホームラン,,pitcher,0
+375,対左,,batter,1
 376,対左,,,0
 377,内野安打,,,0
 378,対右,,,0
@@ -455,6 +456,7 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 400,チャンス,,,0
 401,チャンス,,,0
 402,対右,,pitcher,0
+402,代打,,batter,1
 403,内野安打,,batter,0
 403,対右,,pitcher,1
 404,内野安打,,,0
@@ -590,6 +592,7 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 516,WP,,,0
 518,1P5,,,0
 519,ホームラン,,pitcher,0
+519,対左,,batter,1
 520,対左,無走者,,0
 520,WP,有走者,,1
 521,対右,,,0
@@ -646,6 +649,7 @@ card_seq,trait_definition_name,condition_name,role,sort_order
 562,チャンス,,,0
 563,チャンス,,,0
 564,対右,,pitcher,0
+564,代打,,batter,1
 565,内野安打,,batter,0
 565,対右,,pitcher,1
 566,内野安打,,,0

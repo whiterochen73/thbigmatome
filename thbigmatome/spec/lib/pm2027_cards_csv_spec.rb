@@ -19,7 +19,8 @@ RSpec.describe "PM2027 の CSV 行" do
   # cmd_2020: 隠岐奈（336）の「ホームラン」の特徴の行（バイオリズムの結果だったもの。traits 149 → 148 行）を消した分だけ指紋を取り直した。
   #   旧い手順で出した指紋 a0d4f8eb… は、旧い CSV から隠岐奈の行を除いても今の指紋になる（それ以外の行は 1 文字も変わっていない）。player_cards の biorhythm_effect 列は指紋の外
   # cmd_3048: 特徴「代打」の読みの直し（AMB-61。287 に 1 行足して条件を外し、325 に 1 行足した。traits 148 → 150 行）の分だけ取り直した。直す前の CSV は旧い指紋 376cf344… になる
-  PM2026_DIGEST = "ca83f7b309845b010f8a4a2cf800fe718ed73575e6ef62eaecf9346a059208a1".freeze
+  # cmd_3056: 写し漏れの特徴 2 行（375 の対左・402 の代打。traits 150 → 152 行）の分だけ取り直した。直す前の CSV は旧い指紋 ca83f7b3… になる
+  PM2026_DIGEST = "fd69132da0eda6cf92df7a5ea792abe369d59f35bc3e1811717e7d5082a13bf2".freeze
 
   def table(name) = CSV.read(PM27_IMPORT_DIR.join("#{name}.csv"), headers: true, encoding: "UTF-8")
   def pm2027_json(name) = JSON.parse(File.read(PM27_IMPORT_DIR.join("pm2027/#{name}")))
@@ -53,7 +54,7 @@ RSpec.describe "PM2027 の CSV 行" do
   it "PM2026 の 135 行と子表の行は、cmd_1898 の 2 行（365・368 の持ち主と variant）以外変わっていない" do
     files = %w[player_cards player_card_defenses player_card_traits player_card_abilities player_card_exclusive_catchers]
     parts = files.map { |f| table(f).select { |r| PM2026_SEQS.cover?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.except("team_label", "biorhythm_effect").to_a) } }
-    expect(parts.map(&:size)).to eq([ 135, 265, 150, 7, 3 ])
+    expect(parts.map(&:size)).to eq([ 135, 265, 152, 7, 3 ])
     expect(Digest::SHA256.hexdigest(parts.flatten.join("\n"))).to eq(PM2026_DIGEST)
   end
 

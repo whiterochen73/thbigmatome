@@ -41,8 +41,6 @@ Rails.application.routes.draw do
       end
 
       resources :game, only: [ :show, :update ]
-      # 試合（Clubhouse の games:pull が読む。作成・確定・オーダーの API は無い）
-      resources :games, only: [ :index, :show ]
 
       # 選手一覧
       resources :players, only: [ :index, :show, :create, :update, :destroy ]
@@ -119,18 +117,6 @@ Rails.application.routes.draw do
           patch :reset_password
           patch :update_role
         end
-      end
-
-      # 内部サービス間API（APIキー認証、Clubhouse等から使用）
-      namespace :internal do
-        get "players",      to: "exports#players"
-        get "teams",        to: "exports#teams"
-        get "stadiums",     to: "exports#stadiums"
-        get "card_sets",    to: "exports#card_sets"
-        get "player_cards", to: "exports#player_cards"
-        get "seasons",      to: "exports#seasons"
-        get "games",        to: "exports#games"
-        get "games/:id",    to: "exports#game_show"
       end
     end
   end

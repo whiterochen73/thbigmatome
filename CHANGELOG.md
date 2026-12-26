@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 野手カード 17 枚の特徴「代打」を、カードの記載どおりに直した。「対右」「対左」「1C5」が代打の時だけになっていた 13 枚は、ふだんから使える特徴と「代打」の 2 つに分けた。「代打」が抜けていた 4 枚には足した
 
 
+### Removed
+- 運営向け: Clubhouse の廃止にともない、Clubhouse へ選手・カードセット・選手カードを渡す書き出しと、Clubhouse だけが読んでいた API を削除した。画面の動きは変わらない
+
 ## [1.0.0] - 2026-11-02
 
 ### Added

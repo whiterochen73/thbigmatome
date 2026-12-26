@@ -20,7 +20,6 @@
 - `app/controllers/api/v1/squad_text_settings_controller.rb`
 - `app/controllers/api/v1/roster_changes_controller.rb`
 - `app/controllers/api/v1/game_controller.rb`
-- `app/controllers/api/v1/games_controller.rb`
 - `app/controllers/api/v1/players_controller.rb`
 - `app/controllers/api/v1/player_cards_controller.rb`
 - `app/controllers/api/v1/team_registration_players_controller.rb`
@@ -56,7 +55,7 @@
 ## 権限の区分
 
 API の権限はこの表を参照先にする。`spec/requests/api/v1/permission_route_table_spec.rb` が同じ区分を持ち、ルート表と突き合わせる（ルートを足したら両方に行を足す）。
-パスは `/up` を除き `/api/v1` を省いた。`PUT` は `PATCH` と同じ。PERM-010・011（`managers#new`・`edit`）は欠番で、ルートは無い。
+パスは `/up` を除き `/api/v1` を省いた。`PUT` は `PATCH` と同じ。PERM-010・011（`managers#new`・`edit`）は欠番で、ルートは無い。PERM-043・044 と 126〜133 も欠番（Clubhouse の廃止で削除した API の番号）。
 
 | 区分 | 通る人 |
 |------|------|
@@ -66,7 +65,6 @@ API の権限はこの表を参照先にする。`spec/requests/api/v1/permissio
 | 本人 | 監督にひも付いた本人が、自分を監督として追加する場合と、運営 |
 | 運営 | コミッショナー |
 | 封鎖 | 誰でも 403（設定ファイルで管理するマスタ） |
-| 鍵 | 内部 API の鍵 |
 | なし | アクションが無く 404 |
 
 | ID | 操作 | コントローラー#アクション | 区分 |
@@ -111,8 +109,6 @@ API の権限はこの表を参照先にする。`spec/requests/api/v1/permissio
 | PERM-040 | `GET /teams/:team_id/pitcher_game_states/fatigue_summary` | `pitcher_game_states#fatigue_summary` | ログイン |
 | PERM-041 | `GET /game/:id` | `game#show` | ログイン |
 | PERM-042 | `PATCH /game/:id` | `game#update` | ログイン |
-| PERM-043 | `GET /games` | `games#index` | ログイン |
-| PERM-044 | `GET /games/:id` | `games#show` | ログイン |
 | PERM-045 | `GET /players` | `players#index` | ログイン |
 | PERM-046 | `GET /players/:id` | `players#show` | ログイン |
 | PERM-047 | `POST /players` | `players#create` | 運営 |
@@ -194,14 +190,6 @@ API の権限はこの表を参照先にする。`spec/requests/api/v1/permissio
 | PERM-123 | `POST /users` | `users#create` | 運営 |
 | PERM-124 | `PATCH /users/:id/reset_password` | `users#reset_password` | 運営 |
 | PERM-125 | `PATCH /users/:id/update_role` | `users#update_role` | 運営 |
-| PERM-126 | `GET /internal/players` | `internal/exports#players` | 鍵 |
-| PERM-127 | `GET /internal/teams` | `internal/exports#teams` | 鍵 |
-| PERM-128 | `GET /internal/stadiums` | `internal/exports#stadiums` | 鍵 |
-| PERM-129 | `GET /internal/card_sets` | `internal/exports#card_sets` | 鍵 |
-| PERM-130 | `GET /internal/player_cards` | `internal/exports#player_cards` | 鍵 |
-| PERM-131 | `GET /internal/seasons` | `internal/exports#seasons` | 鍵 |
-| PERM-132 | `GET /internal/games` | `internal/exports#games` | 鍵 |
-| PERM-133 | `GET /internal/games/:id` | `internal/exports#game_show` | 鍵 |
 
 一般ユーザーの登録・抹消・契約とその取り消しは、他チームの分でも自チームと同じ検査（違反は 422）。緩和は運営かどうかだけで決まる。
 
@@ -548,18 +536,7 @@ API の権限はこの表を参照先にする。`spec/requests/api/v1/permissio
 
 ## 試合 (Games)
 
-### GET /api/v1/games
-
-- **Controller**: `Api::V1::GamesController#index`
-- **Query Params**: `competition_id` (integer, optional), `from` (date), `to` (date)
-- **Response**: `[...GameSerializer]` (ordered by id desc)
-
-### GET /api/v1/games/:id
-
-- **Controller**: `Api::V1::GamesController#show`
-- **Response**: `GameSerializer` (includes at_bats)
-
-廃止（cmd_1795）: `POST /api/v1/games`・`POST /api/v1/games/:id/confirm`・`/api/v1/games/:game_id/lineup`（GET/POST/PUT）・`/api/v1/game_records`（一覧・詳細・確定）・`PATCH /api/v1/at_bat_records/:id` は、パーサー経由の画面（試合記録・試合詳細・オーダー確認・パーサーレビュー）と一緒に削除した。`GET /api/v1/games` と `GET /api/v1/games/:id` は Clubhouse の `games:pull` が読むので残している。
+廃止（cmd_1795）: `POST /api/v1/games`・`POST /api/v1/games/:id/confirm`・`/api/v1/games/:game_id/lineup`（GET/POST/PUT）・`/api/v1/game_records`（一覧・詳細・確定）・`PATCH /api/v1/at_bat_records/:id` は、パーサー経由の画面（試合記録・試合詳細・オーダー確認・パーサーレビュー）と一緒に削除した。Clubhouse だけが読んでいた `GET /api/v1/games`・`GET /api/v1/games/:id`・`/api/v1/internal/*` も、Clubhouse の廃止（2026-12-26）で削除した。試合日ページの `/api/v1/game/:id` は別物で、残っている。
 
 ---
 
@@ -1057,59 +1034,6 @@ API の権限はこの表を参照先にする。`spec/requests/api/v1/permissio
   - 省略の理由: `as_starter_omitted_reason` は `relief_only_card`（カードがリリーフ専門）/ `relief_only_contract`（救援専任契約 = `team_memberships.selected_cost_type = relief_only_cost`。先発もできる契約に変えると出る）、`as_reliever_omitted_reason` は `no_relief_stamina`（リリーフ向けの疲労Pをカードに持たない先発）、`as_opener_omitted_reason` は `no_opener_ability`（「オープナー可」アビリティを持たない）
   - `starter_stamina` / `relief_stamina` / `is_relief_only`: カードに記載の疲労P（`player_cards` の値そのまま。`is_relief_only` は NULL を `false` で返す）。画面の「カード疲労P」列が「6/1」「1R」「6」の表記に組み立てる（thbig-rules `sources/card-structure.md` §3）。試合前補正を掛けた計算値ではない
   - ルール: rulebook 08 §8.3.1〜§8.3.4・§8.4.3・§8.7.2、台帳 AMB-18 追補 / AMB-19 追補 / AMB-21 / AMB-22 / AMB-40 / AMB-41
-
----
-
-## 内部サービス間API (Internal Exports)
-
-`Api::V1::InternalBaseController` で `X-Internal-Api-Key` ヘッダーまたは `internal_api_key` query param を検証する。`INTERNAL_API_KEY` 未設定時は 503、本番で開発用デフォルト値 `thbig-internal-sync-key` を使っている場合も 503。
-
-### GET /api/v1/internal/players
-
-- **Controller**: `Api::V1::Internal::ExportsController#players`
-- **Query Params**: `page`, `per_page`
-- **Response**: 未指定時は配列。`page` / `per_page` 指定時は `{ players: [...], meta: { current_page, per_page, total_count, total_pages } }`
-
-### GET /api/v1/internal/teams
-
-- **Controller**: `Api::V1::Internal::ExportsController#teams`
-- **Query Params**: `page`, `per_page`
-- **Response**: 未指定時は配列。ページング時は `teams` + `meta`
-
-### GET /api/v1/internal/stadiums
-
-- **Controller**: `Api::V1::Internal::ExportsController#stadiums`
-- **Query Params**: `page`, `per_page`
-- **Response**: 未指定時は配列。ページング時は `stadiums` + `meta`
-
-### GET /api/v1/internal/card_sets
-
-- **Controller**: `Api::V1::Internal::ExportsController#card_sets`
-- **Query Params**: `page`, `per_page`
-- **Response**: 未指定時は配列。ページング時は `card_sets` + `meta`
-
-### GET /api/v1/internal/player_cards
-
-- **Controller**: `Api::V1::Internal::ExportsController#player_cards`
-- **Query Params**: `page`, `per_page`
-- **Response**: 未指定時は配列。ページング時は `player_cards` + `meta`
-
-### GET /api/v1/internal/seasons
-
-- **Controller**: `Api::V1::Internal::ExportsController#seasons`
-- **Query Params**: `page`, `per_page`
-- **Response**: 未指定時は配列。ページング時は `seasons` + `meta`
-
-### GET /api/v1/internal/games
-
-- **Controller**: `Api::V1::Internal::ExportsController#games`
-- **Query Params**: `from` (date), `to` (date), `page`, `per_page`
-- **Response**: 未指定時は配列。ページング時は `games` + `meta`
-
-### GET /api/v1/internal/games/:id
-
-- **Controller**: `Api::V1::Internal::ExportsController#game_show`
-- **Response**: 単一 game の内部同期用 JSON
 
 ---
 

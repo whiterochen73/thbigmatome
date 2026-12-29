@@ -13,6 +13,17 @@ class CostRulesYearStamp
 
   REVERT_HEADERS = %w[cost_id name from to].freeze
 
+  # コスト表の版が、ルールが始まった日（DEFAULT_FROM）以後に始まる版か。コスト検索ツールの書き出しが前の年の版を断るために使う。
+  # costs.start_date と日付を比べる場所を増やさないため、ここに置く（CV-INV03）
+  def self.started_from_default?(cost)
+    cost&.start_date.present? && cost.start_date >= DEFAULT_FROM
+  end
+
+  # 断る理由に出す、版の名前と開始日
+  def self.describe_version(cost)
+    "#{cost.name}・開始日 #{cost.start_date || 'なし'}"
+  end
+
   def initialize(year: nil, from: nil, cost_id: nil)
     @year = Integer(year || RuleSet.latest.year)
     raise ArgumentError, "unknown rules year: #{@year}" unless RuleSet.years.include?(@year)

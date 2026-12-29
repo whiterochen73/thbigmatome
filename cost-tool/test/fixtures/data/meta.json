@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "exportedAt": "2026-12-29T15:00:00+09:00",
+  "dugoutVersion": "v1.2.5",
+  "counts": {
+    "entries": 14,
+    "cards": 18,
+    "images": 18,
+    "noCost": 1
+  },
+  "limits": {
+    "totalCap": 200,
+    "firstCaps": [
+      [
+        28,
+        120
+      ],
+      [
+        27,
+        119
+      ],
+      [
+        26,
+        117
+      ],
+      [
+        25,
+        114
+      ]
+    ],
+    "firstMin": 25,
+    "firstMax": 29,
+    "outsideMax": 4,
+    "fieldCap": 70
+  },
+  "sha256": {
+    "cards.json": "b781a6ab290dad815126a3bccebf40ec03353d7be1c3a4776744bddfb8066507",
+    "costs/pennant.json": "aeda5c56ca171b5cd2863c897c0b70b1aa677bcd88089b430e45a0cc55253086"
+  }
+}

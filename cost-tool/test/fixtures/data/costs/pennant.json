@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "competition": "pennant",
+  "costName": "2026年12月コスト改定",
+  "rulesYear": 2027,
+  "entries": {
+    "164": {
+      "contracts": {
+        "two": 14,
+        "pit": 7,
+        "fld": 7,
+        "rel": 4
+      },
+      "fieldCost": 7
+    },
+    "166": {
+      "contracts": {
+        "two": 14,
+        "pit": 7,
+        "fld": 7,
+        "rel": 4
+      },
+      "fieldCost": 7
+    },
+    "178": {
+      "contracts": {
+        "two": 10,
+        "pit": 5,
+        "fld": 6,
+        "rel": 3
+      },
+      "fieldCost": 6
+    },
+    "240": {
+      "contracts": {
+        "two": 12
+      },
+      "fieldCost": 12
+    },
+    "427": {
+      "contracts": {
+        "pit": 3,
+        "rel": 2
+      },
+      "fieldCost": 1
+    },
+    "433": {
+      "contracts": {
+        "fld": 10
+      },
+      "fieldCost": 10
+    },
+    "489": {
+      "contracts": {
+        "pit": 2
+      },
+      "fieldCost": 1
+    },
+    "490": {
+      "contracts": {
+        "fld": 6
+      },
+      "fieldCost": 6
+    },
+    "497": {
+      "contracts": {
+        "fld": 10
+      },
+      "fieldCost": 10
+    },
+    "519": {
+      "contracts": {
+        "fld": 15
+      },
+      "fieldCost": 15
+    },
+    "544": {
+      "contracts": {
+        "pit": 7
+      },
+      "fieldCost": 1
+    },
+    "580": {
+      "contracts": {},
+      "fieldCost": null
+    },
+    "741": {
+      "contracts": {
+        "pit": 2,
+        "opn": 2
+      },
+      "fieldCost": 1
+    },
+    "759": {
+      "contracts": {
+        "two": 7
+      },
+      "fieldCost": 7
+    }
+  }
+}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>コスト検索・チーム編成</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./app.css">
+<script type="module" src="./js/main.js"></script>
+</head>
+<body>
+<div id="status" role="alert" hidden><p>データを読み込めません</p><button id="retry" type="button">再読み込み</button></div>
+<div id="app" hidden>
+<header id="top">
+  <div id="title"><span>コスト検索・編成</span><span id="compname"></span></div>
+  <div id="sum"></div>
+</header>
+<div id="shared" hidden></div>
+<main>
+<section id="find" aria-label="探す">
+  <div id="filters">
+    <div class="row">
+      <span class="seg" data-k="role" role="group" aria-label="投手・野手"><button data-v="">全</button><button data-v="p">投手</button><button data-v="f">野手</button></span>
+      <span class="row cost">コスト <input class="n" id="min" inputmode="numeric" aria-label="コスト下限">〜<input class="n" id="max" inputmode="numeric" aria-label="コスト上限"></span>
+    </div>
+    <div id="pos" role="group" aria-label="守備位置"></div>
+    <div id="pools" role="group" aria-label="プール"></div>
+    <div class="row"><input id="q" type="search" placeholder="名前・背番号" aria-label="名前・背番号"><select id="sort" aria-label="並び順"></select></div>
+    <details id="more"><summary>ほかの条件</summary>
+      <div class="grid">
+        <label>守備力<select data-f="range"><option value="">-</option><option value="1">1以上</option><option value="2">2以上</option><option value="3">3以上</option><option value="4">4以上</option><option value="5">5</option></select></label>
+        <label>失策<select data-f="err"><option value="">-</option><option value="A">A</option><option value="B">B以上</option><option value="C">C以上</option><option value="D">D以上</option></select></label>
+        <label>投<select data-f="throws"><option value="">-</option><option>右</option><option>左</option></select></label>
+        <label>打<select data-f="bats"><option value="">-</option><option>右</option><option>左</option><option>両</option></select></label>
+        <label>走力<select data-f="speed"><option value="">-</option><option value="2">2以上</option><option value="3">3以上</option><option value="4">4以上</option><option value="5">5</option></select></label>
+        <label data-rule="outside">外の世界<select data-f="outside"><option value="">-</option><option value="only">外の世界</option><option value="none">外の世界を除く</option></select></label>
+        <label data-rule="outside">チーム種別<select class="ttype"></select></label>
+        <label data-rule="same">同キャラ<select data-f="same"><option value="">-</option><option value="x">編成中の同キャラを除く</option></select></label>
+      </div>
+    </details>
+  </div>
+  <div id="scroll">
+    <div id="chips"></div>
+    <div id="count"></div>
+    <ul id="list"></ul>
+    <footer class="foot"></footer>
+  </div>
+</section>
+<section id="team" aria-label="組む">
+  <div class="bar"><select class="ttype" data-rule="outside" aria-label="チーム種別"></select><button id="share">共有URL</button><button id="clear">全て外す</button></div>
+  <div id="urlbox" class="bar" hidden><input id="url" readonly aria-label="共有URL"></div>
+  <div id="warn"></div>
+  <h2>守備位置（1軍）</h2>
+  <div id="board"></div>
+  <div id="members"></div>
+  <details id="field"><summary>フィールドコスト（参考）</summary><div id="fhead"></div><div id="fboard"></div></details>
+  <footer class="foot"></footer>
+</section>
+</main>
+<div id="tray" hidden></div>
+<nav id="tabs"><button data-tab="f" aria-pressed="true">探す</button><button data-tab="t" aria-pressed="false">組む</button></nav>
+<dialog id="detail" aria-label="選手の詳細"></dialog>
+<dialog id="compare" aria-label="見比べ"></dialog>
+<dialog id="zoom" aria-label="拡大"></dialog>
+</div>
+</body>
+</html>

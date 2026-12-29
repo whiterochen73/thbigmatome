@@ -1,0 +1,95 @@
+{
+  "format": 1,
+  "id": "pennant",
+  "name": "ペナント",
+  "costs": "costs/pennant.json",
+  "cardSets": [
+    "THBIG2026",
+    "hachinai6.1",
+    "PM2027",
+    "tamayomi2"
+  ],
+  "pools": [
+    [
+      "touhou",
+      "東方"
+    ],
+    [
+      "hachinai",
+      "ハチナイ"
+    ],
+    [
+      "tamayomi",
+      "球詠"
+    ],
+    [
+      "pm",
+      "PM"
+    ],
+    [
+      "ap",
+      "AP"
+    ],
+    [
+      "kanso",
+      "完走カード"
+    ]
+  ],
+  "totalCap": 200,
+  "roster": {
+    "min": 25,
+    "max": 50
+  },
+  "firstSquad": {
+    "min": 25,
+    "max": 29,
+    "caps": [
+      [
+        28,
+        120
+      ],
+      [
+        27,
+        119
+      ],
+      [
+        26,
+        117
+      ],
+      [
+        25,
+        114
+      ]
+    ]
+  },
+  "outside": {
+    "max": 4,
+    "perRole": 3
+  },
+  "teamTypes": [
+    {
+      "id": "normal",
+      "name": "通常",
+      "native": [
+        "touhou"
+      ]
+    },
+    {
+      "id": "hachinai",
+      "name": "ハチナイ",
+      "native": [
+        "hachinai",
+        "tamayomi"
+      ]
+    }
+  ],
+  "contracts": [
+    "two",
+    "pit",
+    "fld",
+    "rel",
+    "opn"
+  ],
+  "fieldCapReference": 70,
+  "uniqueCharacter": true
+}

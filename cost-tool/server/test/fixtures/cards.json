@@ -1,0 +1,1020 @@
+{
+  "format": 1,
+  "sets": [
+    {
+      "key": "THBIG2026",
+      "name": "THBIG2026",
+      "series": "touhou"
+    },
+    {
+      "key": "hachinai6.1",
+      "name": "ハチナイ6.1",
+      "series": "hachinai"
+    },
+    {
+      "key": "PM2027",
+      "name": "PM2027",
+      "series": "original"
+    },
+    {
+      "key": "tamayomi2",
+      "name": "球詠2",
+      "series": "tamayomi"
+    }
+  ],
+  "entries": [
+    {
+      "id": "164",
+      "name": "有原 翼",
+      "variant": null,
+      "set": "hachinai6.1",
+      "pool": "hachinai",
+      "character": "有原翼",
+      "cards": [
+        {
+          "seq": 164,
+          "kind": "pitcher",
+          "number": "1",
+          "throws": "right",
+          "bats": "right",
+          "speed": 1,
+          "bunt": 1,
+          "steal": [
+            1,
+            1
+          ],
+          "injury": 5,
+          "starterStamina": 6,
+          "reliefStamina": 1,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "P",
+              "range": 4,
+              "error": "C",
+              "throwing": null,
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "対右",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "164-60797aef6c89.webp"
+        },
+        {
+          "seq": 163,
+          "kind": "fielder",
+          "number": "1",
+          "throws": "right",
+          "bats": "right",
+          "speed": 4,
+          "bunt": 3,
+          "steal": [
+            9,
+            16
+          ],
+          "injury": 6,
+          "starterStamina": null,
+          "reliefStamina": null,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "1B",
+              "range": 2,
+              "error": "A",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "2B",
+              "range": 3,
+              "error": "B",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "3B",
+              "range": 3,
+              "error": "C",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "SS",
+              "range": 4,
+              "error": "B",
+              "throwing": null,
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "チャンス",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "163-4fd1776f9860.webp"
+        }
+      ]
+    },
+    {
+      "id": "166",
+      "name": "野崎 夕姫",
+      "variant": null,
+      "set": "hachinai6.1",
+      "pool": "hachinai",
+      "character": "野崎夕姫",
+      "cards": [
+        {
+          "seq": 166,
+          "kind": "pitcher",
+          "number": "2",
+          "throws": "left",
+          "bats": "left",
+          "speed": 1,
+          "bunt": 1,
+          "steal": [
+            1,
+            1
+          ],
+          "injury": 6,
+          "starterStamina": 7,
+          "reliefStamina": 1,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "P",
+              "range": 2,
+              "error": "A",
+              "throwing": null,
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "対左",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "166-764d8857863c.webp"
+        },
+        {
+          "seq": 165,
+          "kind": "fielder",
+          "number": "2",
+          "throws": "left",
+          "bats": "left",
+          "speed": 1,
+          "bunt": 1,
+          "steal": [
+            1,
+            1
+          ],
+          "injury": 5,
+          "starterStamina": null,
+          "reliefStamina": null,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "1B",
+              "range": 3,
+              "error": "C",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "3B",
+              "range": 1,
+              "error": "C",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "LR",
+              "range": 2,
+              "error": "D",
+              "throwing": "B",
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "チャンス",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "165-efeed0d410c1.webp"
+        }
+      ]
+    },
+    {
+      "id": "178",
+      "name": "本庄 千景",
+      "variant": null,
+      "set": "hachinai6.1",
+      "pool": "hachinai",
+      "character": "本庄千景",
+      "cards": [
+        {
+          "seq": 178,
+          "kind": "pitcher",
+          "number": "8",
+          "throws": "right",
+          "bats": "right",
+          "speed": 1,
+          "bunt": 1,
+          "steal": [
+            1,
+            1
+          ],
+          "injury": 5,
+          "starterStamina": 6,
+          "reliefStamina": 1,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "P",
+              "range": 2,
+              "error": "D",
+              "throwing": null,
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "DB",
+              "condition": "無走者",
+              "role": null
+            },
+            {
+              "name": "WP",
+              "condition": "有走者",
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": "DB/WP",
+          "injuryTraits": [],
+          "image": "178-82496f0985fe.webp"
+        },
+        {
+          "seq": 177,
+          "kind": "fielder",
+          "number": "8",
+          "throws": "right",
+          "bats": "right",
+          "speed": 3,
+          "bunt": 1,
+          "steal": [
+            5,
+            13
+          ],
+          "injury": 5,
+          "starterStamina": null,
+          "reliefStamina": null,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "SS",
+              "range": 1,
+              "error": "E",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "LF",
+              "range": 2,
+              "error": "B",
+              "throwing": "A",
+              "condition": null
+            },
+            {
+              "position": "CF",
+              "range": 1,
+              "error": "E",
+              "throwing": "A",
+              "condition": null
+            },
+            {
+              "position": "RF",
+              "range": 1,
+              "error": "A",
+              "throwing": "A",
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "対左",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "177-ea0fe2ed0ccc.webp"
+        }
+      ]
+    },
+    {
+      "id": "240",
+      "name": "涼宮 ハルヒ",
+      "variant": null,
+      "set": "hachinai6.1",
+      "pool": "hachinai",
+      "character": "涼宮ハルヒ",
+      "cards": [
+        {
+          "seq": 240,
+          "kind": "pitcher",
+          "number": "46",
+          "throws": "right",
+          "bats": "right",
+          "speed": 4,
+          "bunt": 1,
+          "steal": [
+            5,
+            16
+          ],
+          "injury": 6,
+          "starterStamina": 6,
+          "reliefStamina": null,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "P",
+              "range": 3,
+              "error": "C",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "2B",
+              "range": 3,
+              "error": "B",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "SS",
+              "range": 3,
+              "error": "C",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "CF",
+              "range": 3,
+              "error": "C",
+              "throwing": "A",
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "対左",
+              "condition": null,
+              "role": "batter"
+            },
+            {
+              "name": "DB",
+              "condition": null,
+              "role": "pitcher"
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "240-f37f9fbcb7c8.webp"
+        }
+      ]
+    },
+    {
+      "id": "427",
+      "name": "斉藤 小町",
+      "variant": null,
+      "set": "tamayomi2",
+      "pool": "tamayomi",
+      "character": "斉藤小町",
+      "cards": [
+        {
+          "seq": 427,
+          "kind": "pitcher",
+          "number": "13",
+          "throws": "right",
+          "bats": "right",
+          "speed": 1,
+          "bunt": 1,
+          "steal": [
+            1,
+            1
+          ],
+          "injury": 3,
+          "starterStamina": 6,
+          "reliefStamina": 1,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "P",
+              "range": 3,
+              "error": "B",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "3B",
+              "range": 2,
+              "error": "C",
+              "throwing": null,
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "ホームラン",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "427-2639b338dff6.webp"
+        }
+      ]
+    },
+    {
+      "id": "433",
+      "name": "紫安",
+      "variant": null,
+      "set": "PM2027",
+      "pool": "pm",
+      "character": "紫安",
+      "cards": [
+        {
+          "seq": 433,
+          "kind": "fielder",
+          "number": "001",
+          "throws": "right",
+          "bats": "left",
+          "speed": 4,
+          "bunt": 1,
+          "steal": [
+            4,
+            12
+          ],
+          "injury": 7,
+          "starterStamina": null,
+          "reliefStamina": null,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "OF",
+              "range": 5,
+              "error": "C",
+              "throwing": "A",
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "DB",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "433-6180a4ac5a38.webp"
+        }
+      ]
+    },
+    {
+      "id": "489",
+      "name": "鈴仙・優曇華院・イナバ",
+      "variant": "エイプリル",
+      "set": "PM2027",
+      "pool": "ap",
+      "character": "鈴仙・優曇華院・イナバ",
+      "cards": [
+        {
+          "seq": 489,
+          "kind": "pitcher",
+          "number": "33",
+          "throws": "right",
+          "bats": "right",
+          "speed": 1,
+          "bunt": 1,
+          "steal": [
+            1,
+            1
+          ],
+          "injury": 0,
+          "starterStamina": null,
+          "reliefStamina": 1,
+          "reliefOnly": true,
+          "defenses": [
+            {
+              "position": "P",
+              "range": 4,
+              "error": "B",
+              "throwing": null,
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "対右",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": "右肩故障***\n(今季絶望)\n対右\n(※精神疲労)\n※失点すると\n疲労状態",
+          "injuryTraits": [
+            {
+              "type": "standard",
+              "days": null,
+              "exemptions": 3,
+              "repeating": false
+            }
+          ],
+          "image": "489-35dd542aaa46.webp"
+        }
+      ]
+    },
+    {
+      "id": "490",
+      "name": "チルノ",
+      "variant": "エイプリル",
+      "set": "PM2027",
+      "pool": "ap",
+      "character": "チルノ",
+      "cards": [
+        {
+          "seq": 490,
+          "kind": "fielder",
+          "number": "9",
+          "throws": "right",
+          "bats": "right",
+          "speed": 3,
+          "bunt": 1,
+          "steal": [
+            2,
+            10
+          ],
+          "injury": 6,
+          "starterStamina": null,
+          "reliefStamina": null,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "RF",
+              "range": 3,
+              "error": "B",
+              "throwing": "S",
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "チャンス",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": "ホームラン(HR9)",
+          "injuryTraits": [],
+          "image": "490-9bd25a48fcd4.webp"
+        }
+      ]
+    },
+    {
+      "id": "497",
+      "name": "洩矢 諏訪子",
+      "variant": "天地人",
+      "set": "PM2027",
+      "pool": "kanso",
+      "character": "洩矢諏訪子",
+      "cards": [
+        {
+          "seq": 497,
+          "kind": "fielder",
+          "number": "48",
+          "throws": "right",
+          "bats": "right",
+          "speed": 1,
+          "bunt": 1,
+          "steal": [
+            1,
+            1
+          ],
+          "injury": 4,
+          "starterStamina": null,
+          "reliefStamina": null,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "C",
+              "range": 5,
+              "error": "B",
+              "throwing": "+3",
+              "condition": "専属投手登板時"
+            },
+            {
+              "position": "OF",
+              "range": 2,
+              "error": "E",
+              "throwing": "B",
+              "condition": "専属投手降板後"
+            }
+          ],
+          "traits": [
+            {
+              "name": "ホームラン",
+              "condition": "代打",
+              "role": null
+            },
+            {
+              "name": "三振",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": "代打専門\n【早苗登板時】\nC: 5B\nT: +3\n【早苗降板後】\nOF: 2E\nT: B\n(代打時)\n代打本塁打\n(それ以外)\n三振",
+          "injuryTraits": [],
+          "image": "497-422d39fb7147.webp"
+        }
+      ]
+    },
+    {
+      "id": "519",
+      "name": "天弓 千亦",
+      "variant": "草津",
+      "set": "PM2027",
+      "pool": "kanso",
+      "character": "天弓千亦",
+      "cards": [
+        {
+          "seq": 519,
+          "kind": "fielder",
+          "number": "129",
+          "throws": "right",
+          "bats": "right",
+          "speed": 2,
+          "bunt": 1,
+          "steal": [
+            1,
+            1
+          ],
+          "injury": 5,
+          "starterStamina": null,
+          "reliefStamina": 1,
+          "reliefOnly": true,
+          "defenses": [
+            {
+              "position": "P",
+              "range": 1,
+              "error": "E",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "3B",
+              "range": 4,
+              "error": "A",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "SS",
+              "range": 4,
+              "error": "B",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "OF",
+              "range": 1,
+              "error": "E",
+              "throwing": "C",
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "ホームラン",
+              "condition": null,
+              "role": "pitcher"
+            },
+            {
+              "name": "対左",
+              "condition": null,
+              "role": "batter"
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": "野:暴言退場\n対左\n投:ホームラン",
+          "injuryTraits": [],
+          "image": "519-171347013501.webp"
+        }
+      ]
+    },
+    {
+      "id": "544",
+      "name": "アリス・M",
+      "variant": "横須賀",
+      "set": "PM2027",
+      "pool": "kanso",
+      "character": "アリス・マーガトロイド",
+      "cards": [
+        {
+          "seq": 544,
+          "kind": "pitcher",
+          "number": "7",
+          "throws": "right",
+          "bats": "right",
+          "speed": 1,
+          "bunt": 1,
+          "steal": [
+            1,
+            1
+          ],
+          "injury": 5,
+          "starterStamina": null,
+          "reliefStamina": 2,
+          "reliefOnly": true,
+          "defenses": [
+            {
+              "position": "P",
+              "range": 0,
+              "error": "C",
+              "throwing": null,
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "対右",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "544-2be697942968.webp"
+        }
+      ]
+    },
+    {
+      "id": "580",
+      "name": "メア",
+      "variant": null,
+      "set": "PM2027",
+      "pool": "pm",
+      "character": "メア",
+      "cards": [
+        {
+          "seq": 580,
+          "kind": "fielder",
+          "number": "059",
+          "throws": "right",
+          "bats": "left",
+          "speed": 4,
+          "bunt": 3,
+          "steal": [
+            6,
+            15
+          ],
+          "injury": 4,
+          "starterStamina": null,
+          "reliefStamina": null,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "OF",
+              "range": 4,
+              "error": "B",
+              "throwing": "B",
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "1C5",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "580-1d250ed07f25.webp"
+        }
+      ]
+    },
+    {
+      "id": "741",
+      "name": "パチュリー・ノーレッジ",
+      "variant": null,
+      "set": "THBIG2026",
+      "pool": "touhou",
+      "character": "パチュリー・ノーレッジ",
+      "cards": [
+        {
+          "seq": 741,
+          "kind": "pitcher",
+          "number": "69",
+          "throws": "right",
+          "bats": "right",
+          "speed": 1,
+          "bunt": 1,
+          "steal": [
+            1,
+            1
+          ],
+          "injury": 3,
+          "starterStamina": null,
+          "reliefStamina": 1,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "P",
+              "range": 2,
+              "error": "A",
+              "throwing": null,
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "対右",
+              "condition": "特例起用",
+              "role": null
+            }
+          ],
+          "abilities": [
+            {
+              "name": "オープナー可",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "uniqueTraits": "(するごと)\n【特例起用】",
+          "injuryTraits": [
+            {
+              "type": "standard",
+              "days": null,
+              "exemptions": 0,
+              "repeating": true
+            }
+          ],
+          "image": "741-aa05e34a5f42.webp"
+        }
+      ]
+    },
+    {
+      "id": "759",
+      "name": "天弓 千亦",
+      "variant": null,
+      "set": "THBIG2026",
+      "pool": "touhou",
+      "character": "天弓千亦",
+      "cards": [
+        {
+          "seq": 759,
+          "kind": "pitcher",
+          "number": "129",
+          "throws": "right",
+          "bats": "right",
+          "speed": 1,
+          "bunt": 1,
+          "steal": [
+            1,
+            1
+          ],
+          "injury": 5,
+          "starterStamina": null,
+          "reliefStamina": 1,
+          "reliefOnly": true,
+          "defenses": [
+            {
+              "position": "P",
+              "range": 1,
+              "error": "E",
+              "throwing": null,
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "ホームラン",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "759-67014e2dea75.webp"
+        },
+        {
+          "seq": 615,
+          "kind": "fielder",
+          "number": "129",
+          "throws": "right",
+          "bats": "right",
+          "speed": 2,
+          "bunt": 1,
+          "steal": [
+            3,
+            10
+          ],
+          "injury": 5,
+          "starterStamina": null,
+          "reliefStamina": null,
+          "reliefOnly": false,
+          "defenses": [
+            {
+              "position": "C",
+              "range": 2,
+              "error": "B",
+              "throwing": "+1",
+              "condition": null
+            },
+            {
+              "position": "1B",
+              "range": 2,
+              "error": "D",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "2B",
+              "range": 2,
+              "error": "C",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "3B",
+              "range": 4,
+              "error": "A",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "SS",
+              "range": 4,
+              "error": "B",
+              "throwing": null,
+              "condition": null
+            },
+            {
+              "position": "OF",
+              "range": 3,
+              "error": "C",
+              "throwing": "A",
+              "condition": null
+            }
+          ],
+          "traits": [
+            {
+              "name": "対左",
+              "condition": null,
+              "role": null
+            }
+          ],
+          "abilities": [],
+          "uniqueTraits": null,
+          "injuryTraits": [],
+          "image": "615-dac7ead02ff5.webp"
+        }
+      ]
+    }
+  ]
+}

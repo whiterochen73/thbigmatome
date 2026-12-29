@@ -54,12 +54,14 @@ RSpec.describe "cost_tool:export", :cost_tool do
   it "取り込んだままのデータで書き出せれば終了コード 0 と EXPORT OK" do
     cost_tool_setup
     # rake は db/import/player_cards.csv を読むので、CSV にある card_seq のカードを 1 枚置く
-    cost_tool_card(create(:player), :annual, seq: 1)
+    player = create(:player)
+    cost_tool_card(player, :annual, seq: 1)
+    cost_row(player, normal_cost: 5)
     Dir.mktmpdir do |dir|
       ENV["COST_TOOL_OUT"] = dir
       ENV["DUGOUT_VERSION"] = "v-test"
       status, out = run_task
-      expect([ status, out.lines.last.chomp ]).to eq([ 0, "EXPORT OK entries=1 cards=1 new_images=1 no_cost=1" ])
+      expect([ status, out.lines.last.chomp ]).to eq([ 0, "EXPORT OK entries=1 cards=1 new_images=1 no_cost=0" ])
     end
   end
 end

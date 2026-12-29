@@ -122,4 +122,16 @@ RSpec.describe CostRulesYearStamp do
       expect(results.map { |r| r[:status] }).to eq([ "skip" ])
     end
   end
+
+  # CV-INV03: 前の年の版を断るための比較もここに置く（コスト検索ツールの書き出しが使う。cmd_3107）
+  describe ".started_from_default?" do
+    it "開始日が 2026-12-19 以後の版だけを true にする" do
+      started = ->(date) { described_class.started_from_default?(build(:cost, start_date: date)) }
+      expect(started.call(Date.new(2026, 12, 18))).to be(false)
+      expect(started.call(Date.new(2026, 12, 19))).to be(true)
+      expect(started.call(Date.new(2027, 3, 1))).to be(true)
+      expect(started.call(nil)).to be(false)
+      expect(described_class.started_from_default?(nil)).to be(false)
+    end
+  end
 end

@@ -325,6 +325,19 @@ RSpec.describe CostTool::Exporter, :cost_tool do
       expect_version("途中の改定", 4)
     end
 
+    # 全員コスト無しのデータを公開しない
+    it "選んだ版にコストの行が 1 つも無ければ失敗にする" do
+      CostPlayer.delete_all
+      expect_ng("コストが 1 人分も無い")
+      expect(Dir.children(out_dir)).to be_empty
+    end
+
+    it "行があっても値が全部空なら失敗にする" do
+      CostPlayer.update_all(normal_cost: nil, relief_only_cost: nil, pitcher_only_cost: nil, fielder_only_cost: nil, two_way_cost: nil)
+      expect_ng("コストが 1 人分も無い")
+      expect(Dir.children(out_dir)).to be_empty
+    end
+
     {
       "前の版しか無い" => -> { @cost.destroy!; version("2025年12月コスト改定", "2025-12-28") },
       "選ばれる版の開始日が 1 日前" => -> { @cost.update!(rules_year: nil, start_date: Date.new(2026, 12, 18)) },

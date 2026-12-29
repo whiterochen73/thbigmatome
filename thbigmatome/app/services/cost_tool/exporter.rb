@@ -7,8 +7,6 @@ module CostTool
   class Exporter
     FORMAT = 1
     RULES_YEAR = 2027
-    # 2027 のルールが始まった日。これより前に始まるコスト表は前の年の版なので使わない
-    COST_START_FROM = CostRulesYearStamp::DEFAULT_FROM
     COMPETITION = "pennant".freeze
     SERIES_ORDER = %w[touhou hachinai original tamayomi].freeze
     CONTRACT_KEYS = { two_way: "two", pitcher: "pit", fielder: "fld", relief: "rel" }.freeze
@@ -112,6 +110,8 @@ module CostTool
         costs[entry[:id]] = build_cost(members) if @cost
       end
       entries.sort_by! { |e| e[:id].to_i }
+      # 全員コスト無しのデータを公開しない（版に行が無い・値が空）
+      @errors << "コスト表 #{@cost.name} から引けるコストが 1 人分も無い" if @cost && costs.any? && costs.values.all? { |c| c[:contracts].empty? }
 
       { entries: entries, costs: entries.to_h { |e| [ e[:id], costs[e[:id]] ] }, sets: build_sets(cards), card_count: cards.size }
     end
@@ -120,10 +120,10 @@ module CostTool
     # 使えなければ理由を足して nil
     def select_cost
       cost = CostVersionResolver.new.for_rules_year(RULES_YEAR)
-      return cost if cost&.start_date && cost.start_date >= COST_START_FROM
+      return cost if CostRulesYearStamp.started_from_default?(cost)
 
-      chosen = cost ? "（選んだ版 #{cost.name}・開始日 #{cost.start_date || 'なし'}）" : ""
-      @errors << "#{RULES_YEAR} のコスト表（開始日が #{COST_START_FROM} 以後の版）が無い#{chosen}"
+      chosen = cost ? "（選んだ版 #{CostRulesYearStamp.describe_version(cost)}）" : ""
+      @errors << "#{RULES_YEAR} のコスト表（開始日が #{CostRulesYearStamp::DEFAULT_FROM} 以後の版）が無い#{chosen}"
       nil
     end
 

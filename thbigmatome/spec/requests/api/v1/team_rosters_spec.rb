@@ -120,7 +120,7 @@ RSpec.describe "Api::V1::TeamRosters", type: :request do
           selected_cost_type: "fielder_only_cost",
         )
         create(:cost_player, cost: cost, player: player, player_card_id: nil, fielder_only_cost: 4, pitcher_only_cost: 1, two_way_cost: 5)
-        create(:cost_player, cost: cost, player: player, player_card_id: variant_card.id)
+        create(:cost_player, cost: cost, player: player, player_card_id: variant_card.id, normal_cost: nil)
 
         get "/api/v1/teams/#{team.id}/roster", as: :json
 
@@ -338,6 +338,17 @@ RSpec.describe "Api::V1::TeamRosters", type: :request do
         create(:cost_player, cost: cost, player: player, player_card_id: pc.id, fielder_only_cost: 5)
 
         expect(field_entry(player)["field_cost"]).to eq(5)
+      end
+
+      it "カード別の行が normal だけなら、選手の行の fielder_only_cost を使わずカード別の normal_cost（cmd_3103）" do
+        player = create(:player, :fielder)
+        pc = card_at(player, "CF")
+        add_first(player, card: pc)
+        create(:cost_player, cost: cost, player: player, player_card_id: nil, normal_cost: nil, fielder_only_cost: 7)
+        create(:cost_player, cost: cost, player: player, player_card_id: pc.id, normal_cost: 6)
+
+        entry = field_entry(player)
+        expect([ entry["field_role"], entry["field_cost"], entry["cost"] ]).to eq([ "fielder", 6, 6 ])
       end
 
       it "契約（selected_cost_type）を変えても field_role・field_cost は変わらず、cost だけが変わる" do

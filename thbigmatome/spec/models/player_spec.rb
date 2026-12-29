@@ -230,7 +230,7 @@ RSpec.describe Player, type: :model do
     end
   end
 
-  # cmd_2039: カード別の行は「そのカードのコスト」。カード別の行の中で種類の順に探し切ってから、選手の基本の行へ落ちる（2 段）。
+  # cmd_2039: カード別の行は「そのカードのコスト」。値を持つカード別の行があればその行の中だけで種類の順に探し、無ければ選手の基本の行（cmd_3103）。
   # 2026年12月版は基本の行が pitcher_only_cost などの種類別の値を持つので、1 種類ずつ「カード別→基本」と見ると基本の行の値を先に拾ってしまう。
   describe '#cost_value_for_card（カード別の行と基本の行の優先）' do
     let(:cost) { create(:cost, start_date: Date.new(2026, 12, 1), end_date: nil) }
@@ -264,11 +264,12 @@ RSpec.describe Player, type: :model do
       expect(value(other_pitcher_card)).to eq(2)
     end
 
-    it 'cost_value_or_nil は 1 種類だけ引く（カード別になければ基本の行）' do
+    it 'cost_value_or_nil は 1 種類だけ引く（カード別の行があれば基本の行を混ぜない。cmd_3103）' do
       create(:cost_player, cost: cost, player: player, player_card: pitcher_card, normal_cost: 10)
       pl = Player.find(player.id)
-      expect(pl.cost_value_or_nil("pitcher_only_cost", cost, exact_player_card_id: pitcher_card.id)).to eq(2)
+      expect(pl.cost_value_or_nil("pitcher_only_cost", cost, exact_player_card_id: pitcher_card.id)).to be_nil
       expect(pl.cost_value_or_nil("normal_cost", cost, exact_player_card_id: pitcher_card.id)).to eq(10)
+      expect(pl.cost_value_or_nil("pitcher_only_cost", cost, exact_player_card_id: other_pitcher_card.id)).to eq(2)
     end
   end
 end

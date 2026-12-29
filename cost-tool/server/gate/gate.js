@@ -25,6 +25,7 @@ function setUpGate() {
     message.textContent = ''
     let text = 'つながりません'
     try {
+      // http で開いた時は crypto.subtle が無く、ここで失敗して「つながりません」になる（本番は https だけ）
       const res = await fetch('./enter', { headers: { 'X-Word': await sha256Hex(word) }, cache: 'no-store' })
       if (res.status === 200) {
         // 同じ URL を読み直すので、# より後ろ（共有の内容）は残る
@@ -38,6 +39,9 @@ function setUpGate() {
     }
     message.textContent = text
     button.disabled = false
+    // 打ち直せるように、入力を全部選ぶ
+    input.focus()
+    input.select()
   })
 }
 

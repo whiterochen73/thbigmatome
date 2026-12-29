@@ -125,9 +125,15 @@ begin
     end
 
     if mode == "check" || mode == "publish"
+      before_count = nil
+      newly = []
       if File.exist?(File.join(root, "old/cards.json"))
         old_cards = read.("old/cards.json")
         old_costs = read.("old/costs/pennant.json")
+        before_count = old_costs["entries"].values.count { |v| v["contracts"].empty? }
+        newly = costs["entries"].keys.select do |id|
+          costs["entries"][id]["contracts"].empty? && old_costs.dig("entries", id, "contracts") != {}
+        end
         by_seq = ->(list) { list.flat_map { |e| e["cards"].map { |c| [ c["seq"], [ e["name"], c ] ] } }.to_h }
         before = by_seq.(old_cards["entries"])
         after = by_seq.(entries)
@@ -155,7 +161,13 @@ begin
       else
         puts "公開中のデータは無い（全部が新しい）"
       end
-      puts "選手 #{entries.size} 人・カード #{count['cards']} 枚・コスト無し #{no_cost} 人"
+      before = before_count ? "（前回 #{before_count} 人）" : ""
+      puts "選手 #{entries.size} 人・カード #{count['cards']} 枚・コスト無し #{no_cost} 人#{before}"
+      unless newly.empty?
+        names = entries.to_h { |e| [ e["id"], e["name"] ] }
+        list = newly.first(10).map { |id| "#{id} #{names[id]}" }.join("、")
+        puts "!!! 注意: コスト無しになった選手 #{newly.size} 人: #{list}#{newly.size > 10 ? ' ほか' : ''}"
+      end
       puts "新しく変換が要る画像 #{missing.size} 枚" if mode == "check"
     end
   end
@@ -189,12 +201,17 @@ verify() {
     'd=$(mktemp -d) || exit 1; trap '\''rm -rf "$d"'\'' EXIT; tar -xf - -C "$d" && ruby "$d/verify.rb" "$d" "$0"' "$1"
 }
 
+# verify の出力をそのまま見せて、控える（注意の行は作業の終わりにもう一度出す）
+verify_shown() { verify "$@" | tee "$TMP/verify.out"; }
+repeat_notices() { grep '^!!! 注意' "$TMP/verify.out" || true; }
+
 # $1 = 画像の扱い (new|none), $2 = 受け取るフォルダー
 export_data() {
   local free version
   free=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo)
   [ "${free:-0}" -ge "$MIN_FREE_MB" ] || die "使えるメモリ ${free:-?}MB が ${MIN_FREE_MB}MB 未満。何も変えていない"
-  version="${DUGOUT_VERSION:-$(git -C "$R" describe --tags --always 2> /dev/null)}"
+  # 同じ repo にツールのタグ（cost-tool-v*）があるので、Dugout の版のタグだけを見る
+  version="${DUGOUT_VERSION:-$(git -C "$R" describe --tags --match 'v[0-9]*' --always 2> /dev/null)}"
   [ -n "$version" ] || die "Dugout の版が分からない（DUGOUT_VERSION を指定する）"
   need_rails
   find "$DIR/data/img" -maxdepth 1 -type f -size +0 -printf '%f\n' > "$TMP/published-images" || die "公開中の画像の一覧が作れない"
@@ -205,7 +222,10 @@ export_data() {
     cat > "$d/have" && mkdir "$d/out" || exit 1
     rc=0
     COST_TOOL_OUT="$d/out" COST_TOOL_HAVE="$d/have" bundle exec rake cost_tool:export > "$d/log" || rc=$?
-    cat "$d/log" >&2
+    # rails は画像を 1 枚読むたびに記録を出すので省く。失敗の理由など、ほかの行はすべて出す
+    grep -v "Downloaded file from key" "$d/log" >&2
+    n=$(grep -c "Downloaded file from key" "$d/log")
+    [ "$n" = 0 ] || echo "（画像の読み出しの記録 $n 行は省いた）" >&2
     [ $rc = 0 ] || exit 1
     tail -n 1 "$d/log" | grep -q "^EXPORT OK " || { echo "EXPORT NG: 最後の行が EXPORT OK でない" >&2; exit 1; }
     [ -f "$d/out/meta.json" ] || { echo "EXPORT NG: meta.json が無い" >&2; exit 1; }
@@ -220,8 +240,9 @@ do_check() {
   [ -f "$DIR/app/current/version.json" ] || die "画面がまだ無い。先に publish-app を打つ"
   export_data none "$TMP/out"
   echo "== 点検と、公開中との差"
-  verify check "$TMP/out" "$DIR/app/current" || die "点検に通らない。公開中のものは変えていない"
+  verify_shown check "$TMP/out" "$DIR/app/current" || die "点検に通らない。公開中のものは変えていない"
   echo "check: 公開中のものは変えていない"
+  repeat_notices
 }
 
 do_publish() {
@@ -230,7 +251,7 @@ do_publish() {
   [ -f "$DIR/app/current/version.json" ] || die "画面がまだ無い。先に publish-app を打つ"
   export_data new "$TMP/out"
   echo "== 点検と、公開中との差"
-  verify publish "$TMP/out" "$DIR/app/current" "$TMP/out/img" || die "点検に通らない。公開中のものは変えていない"
+  verify_shown publish "$TMP/out" "$DIR/app/current" "$TMP/out/img" || die "点検に通らない。公開中のものは変えていない"
 
   name=$(date +%Y%m%d-%H%M%S)
   while [ -e "$DIR/data/releases/$name" ]; do n=$((n + 1)); name="$(date +%Y%m%d-%H%M%S)-$n"; done
@@ -248,6 +269,7 @@ do_publish() {
   done
   record_history "$DIR/data" "$name" && switch_to "$DIR/data" "$name" || die "差し替えに失敗。公開中のものは変えていない"
   echo "publish: データを $name に差し替えた"
+  repeat_notices
 }
 
 check_tag_name() {
@@ -313,25 +335,40 @@ nginx_test() {
     --entrypoint nginx nginx:alpine -t -c "$NGINX_CONF" 2>&1 | redact
 }
 
+# setup で退避した定義を戻す。$1 = 退避先。戻せなければ退避先を残して止まる
+restore_definitions() {
+  local n
+  for n in compose.yml nginx gate; do
+    [ -e "$1/$n" ] || continue
+    rm -rf -- "${DIR:?}/$n" && mv "$1/$n" "$DIR/$n" || die "前の定義に戻せない。退避した定義は $1 に残っている"
+  done
+  rmdir "$1"
+}
+
 do_setup() {
-  local tag="$1" src n had=0
+  local tag="$1" src old n had=0
   extract_tag "$tag" ":/cost-tool/server/compose.yml" ":/cost-tool/server/nginx" ":/cost-tool/server/gate"
   src="$TMP/src/cost-tool/server"
   mkdir -p "$DIR/app/releases" "$DIR/data/releases" "$DIR/data/img" || die "置き場が作れない"
   mkdir -p "$DIR/secret" && chmod 700 "$DIR/secret" || die "secret/ が作れない"
   nginx_test "$src/nginx" || die "nginx の設定の点検に落ちた。何も変えていない"
 
-  mkdir "$TMP/old" || die "作業の場所が作れない"
+  # 退避先は作業の場所（終わると消える）の外に作る。戻せなかった時に残すため
+  old=$(mktemp -d "$DIR/setup-backup.XXXXXX") || die "退避先が作れない。何も変えていない"
   for n in compose.yml nginx gate; do
-    if [ -e "$DIR/$n" ]; then had=1; mv "$DIR/$n" "$TMP/old/$n" || die "$n を退避できない"; fi
-    mv "$src/$n" "$DIR/$n" || die "$n を置けない（前のものは $TMP/old）"
+    if [ -e "$DIR/$n" ]; then
+      had=1
+      mv "$DIR/$n" "$old/$n" || { restore_definitions "$old"; die "$n を退避できない。前の定義のまま"; }
+    fi
+    mv "$src/$n" "$DIR/$n" || { restore_definitions "$old"; die "$n を置けない。前の定義に戻した"; }
   done
   if ! cdc up -d --force-recreate --wait cost-tool; then
-    [ $had = 1 ] || die "cost-tool が起きない"
-    for n in compose.yml nginx gate; do rm -rf -- "${DIR:?}/$n" && mv "$TMP/old/$n" "$DIR/$n"; done
+    [ $had = 1 ] || { rmdir "$old"; die "cost-tool が起きない"; }
+    restore_definitions "$old"
     cdc up -d --force-recreate --wait cost-tool || die "前の定義に戻したが起きない"
     die "cost-tool が起きない。前の定義に戻した"
   fi
+  rm -rf -- "$old"
   echo "setup: $tag の定義で cost-tool を起こした"
 }
 

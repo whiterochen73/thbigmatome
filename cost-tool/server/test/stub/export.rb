@@ -14,7 +14,11 @@ version = ENV["DUGOUT_VERSION"] or ng("DUGOUT_VERSION が無い")
 images = ENV.fetch("COST_TOOL_IMAGES", "new")
 ng("書き出し先が空でない") unless Dir.empty?(out)
 mode = File.exist?("/stubctl/mode") ? File.read("/stubctl/mode").strip : "ok"
-ng("区分の欠け（代役）") if mode == "fail"
+log_download = ->(n) { puts "  Disk Storage (0.1ms) Downloaded file from key: #{n}" }
+if mode == "fail"
+  log_download.("before-failure")
+  ng("区分の欠け（代役）")
+end
 
 cards = JSON.parse(File.read("/stubctl/src/cards.json"))
 costs = JSON.parse(File.read("/stubctl/src/costs/pennant.json"))
@@ -27,7 +31,10 @@ File.write("#{out}/cards.json", JSON.generate(cards))
 File.write("#{out}/costs/pennant.json", JSON.generate(costs))
 made = images == "new" ? names - have : []
 made = made.drop(1) if mode == "noimage"
-made.each { |n| File.write("#{out}/img/#{n}", "dummy #{n}") }
+made.each do |n|
+  log_download.(n)
+  File.write("#{out}/img/#{n}", "dummy #{n}")
+end
 
 sha = %w[cards.json costs/pennant.json].to_h { |f| [f, Digest::SHA256.file("#{out}/#{f}").hexdigest] }
 sha["cards.json"] = "0" * 64 if mode == "sha"
@@ -41,4 +48,4 @@ meta = {
   limits: limits, sha256: sha
 }
 File.write("#{out}/meta.json", JSON.generate(meta))
-puts "EXPORT OK entries=#{cards['entries'].size} cards=#{names.size} new_images=#{made.size}"
+puts "EXPORT OK entries=#{cards['entries'].size} cards=#{names.size} new_images=#{made.size} no_cost=#{meta[:counts][:noCost]}"

@@ -242,34 +242,11 @@ jobs:
         run: bash cost-tool/server/test/run.sh
 
   # ============================================================
-  # コスト検索・チーム編成ツール: 画面 (cost-tool の server の外)
-  # 画面のファイルがまだ無い間は、次の job を「Skipped」にして警告を出す。
-  # 一部でもあれば全部の試験を走らせ、足りなければ失敗にする
+  # コスト検索・チーム編成ツール: 画面 (cost-tool の server の外) と合言葉の画面のブラウザの試験
+  # 画面のファイルが無ければ失敗にする
   # ============================================================
-  cost-tool-detect:
-    name: Cost tool app (detect)
-    runs-on: ubuntu-latest
-    outputs:
-      present: ${{ steps.detect.outputs.present }}
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Look for the app files
-        id: detect
-        run: |
-          if [ -e cost-tool/app ] || [ -e cost-tool/test ] || [ -e cost-tool/package.json ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::cost-tool の画面のファイルが無いので、画面の試験は実行していない"
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
-
   cost-tool-app:
     name: Cost tool app
-    needs: cost-tool-detect
-    if: ${{ needs.cost-tool-detect.outputs.present == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -307,6 +284,10 @@ jobs:
 
       - name: Run Playwright
         run: yarn playwright test
+
+      # 合言葉の画面（配る側）。nginx のコンテナを使う。部品とブラウザは上で入れたものを使う
+      - name: Run gate browser test
+        run: python3 server/test/run_browser.py
 
 # このワークフローは GitHub Secrets を使わない。Secrets が要るテストを足すと、
 # Dependabot の PR で落ちるようになる。

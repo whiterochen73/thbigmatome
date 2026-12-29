@@ -7,7 +7,7 @@
 | `compose.yml`・`nginx/`・`gate/` | サーバーの `~/cost-tool/` に入る。nginx が合言葉を確かめてファイルを返す |
 | `bin/set-word.sh` | 合言葉を変える（手元で打つ） |
 | `bin/publish.sh` | 公開（サーバーで打つ） |
-| `test/` | `bash cost-tool/server/test/run.sh` |
+| `test/` | `bash cost-tool/server/test/run.sh`。合言葉の画面のブラウザの試験は、画面側のファイルと `cost-tool` の `yarn install` の後に `python3 cost-tool/server/test/run_browser.py` |
 
 Dugout 側の変更は `thbigmatome-front/nginx.prod.conf`・`Dockerfile.prod`・`docker-compose.prod.yml`。置く場所の名前は `Dockerfile.prod` の `ARG COST_TOOL_PATH` だけに書く。
 
@@ -26,6 +26,10 @@ run rollback data                 # データを 1 つ前に戻す
 run rollback app                  # 画面を 1 つ前に戻す
 ```
 
+`check` と `publish` はコスト無しの人数を前回と並べて出す。コスト無しになった選手がいる時は、最後に `!!! 注意:` の行でもう一度出す（止めはしない）。
+
+`setup` が定義を戻せずに止まった時は、前の `compose.yml`・`nginx/`・`gate/` がメッセージに出る `~/cost-tool/setup-backup.*` に残る。
+
 `publish` を打つのは、コストの改定、カードの追加、カードの能力や契約の裁定、コストに関わる Dugout の反映の時。
 
 データの形の番号（`format`）を上げる時は、画面を先に差し替える。`publish` までの間、画面はデータを読めない。
@@ -42,6 +46,8 @@ bash cost-tool/server/bin/set-word.sh
 ```
 
 画面に出ない形で 2 回入力する。サーバーへ送るのは SHA-256 だけ。全員が入れ直しになる。入れるまでは誰も入れない。関係の無い単語を 2 つ以上つなげる。
+
+合言葉の画面の色・ボタン・フォーカスの枠は `cost-tool/app/app.css` と同じ値を `gate/gate.css` に持つ。画面側の色を変える時は両方を直す。
 
 ## やめる時
 

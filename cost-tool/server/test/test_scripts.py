@@ -1,5 +1,6 @@
 """set-word.sh と publish.sh。Test Basis の節番号は context/thbig-team-builder-design.md のもの。"""
 import hashlib
+import itertools
 import json
 import os
 import pty
@@ -59,6 +60,8 @@ def snapshot(root):
 
 
 class ScriptsTest(unittest.TestCase):
+    image_names = itertools.count(1)
+
     @classmethod
     def setUpClass(cls):
         cls.s = h.new_stack()
@@ -105,6 +108,10 @@ class ScriptsTest(unittest.TestCase):
             cls.git("commit", "-qm", name)
             cls.git("tag", "-a", name, "-m", name)
 
+        # Dugout の版のタグ。この後に cost-tool のタグが並ぶ
+        cls.git("add", "cost-tool")
+        cls.git("commit", "-qm", "dugout")
+        cls.git("tag", "-a", "v1.2.4", "-m", "v1.2.4")
         tag("cost-tool-v1.0.0", "1.0.0")
         tag("cost-tool-v1.0.1", "1.0.1")
         tag("cost-tool-v2.0.0", "2.0.0", data_format=2)
@@ -154,7 +161,7 @@ class ScriptsTest(unittest.TestCase):
         gone = cards["entries"].pop()
         del costs["entries"][gone["id"]]
         first = cards["entries"][0]
-        first["cards"][0]["image"] = f"{first['cards'][0]['seq']}-0123456789ab.webp"
+        first["cards"][0]["image"] = f"{first['cards'][0]['seq']}-{next(self.image_names):012x}.webp"
         costs["entries"][first["id"]]["contracts"]["two"] = 99
         (self.s.ctl / "src/cards.json").write_text(json.dumps(cards, ensure_ascii=False))
         (self.s.ctl / "src/costs/pennant.json").write_text(json.dumps(costs, ensure_ascii=False))
@@ -343,6 +350,77 @@ class ScriptsTest(unittest.TestCase):
             (self.s.ctl / "mode").write_text("ok")
             self.ok(self.publish("publish-app", "cost-tool-v1.0.0", env={"ALLOW_MISMATCH": "1"}))
             self.ok(self.publish("publish"))
+
+    def test_dugout_version_skips_tool_tags(self):
+        """§3.4 dugoutVersion: DUGOUT_VERSION を指定しない時は Dugout のタグだけを見る"""
+        self.ok(self.publish("publish", env={"DUGOUT_VERSION": ""}))
+        self.assertRegex(json.loads(self.served())["dugoutVersion"], r"^v1\.2\.4-\d+-g[0-9a-f]+$")
+
+    def test_image_read_lines_are_hidden(self):
+        """§4.1: 画像の読み出しの記録は省き、失敗の理由は出す"""
+        self.ok(self.publish("publish"))
+        self.change_source()
+        out = self.ok(self.publish("publish"))
+        self.assertNotIn("Downloaded file", out)
+        self.assertIn("EXPORT OK", out)
+        self.assertIn("画像の読み出しの記録 1 行は省いた", out)
+        (self.s.ctl / "mode").write_text("fail")
+        p = self.publish("publish")
+        self.ng(p, "EXPORT NG: 区分の欠け")
+        self.assertNotIn("Downloaded file", p.stdout + p.stderr)
+
+    def test_no_cost_increase_is_noticed(self):
+        """§4.6 check: コスト無しの人数。前回から増えた時は終わりにもう一度出す"""
+        self.ok(self.publish("publish"))
+        out = self.ok(self.publish("check"))
+        self.assertIn("コスト無し 1 人（前回 1 人）", out)
+        self.assertNotIn("!!! 注意", out)
+        costs = json.loads((self.s.ctl / "src/costs/pennant.json").read_text())
+        costs["entries"]["164"] = {"contracts": {}, "fieldCost": None}
+        (self.s.ctl / "src/costs/pennant.json").write_text(json.dumps(costs, ensure_ascii=False))
+        for cmd in ("check", "publish"):
+            p = self.publish(cmd)
+            self.ok(p)
+            self.assertIn("コスト無し 2 人（前回 1 人）", p.stdout)
+            last = p.stdout.strip().splitlines()[-1]
+            self.assertRegex(last, r"^!!! 注意: コスト無しになった選手 1 人: 164 有原 翼", cmd)
+        self.assertNotIn("!!! 注意", self.ok(self.publish("check")))
+
+    def definitions(self):
+        return {k: v for k, v in snapshot(self.s.tool_dir).items() if k.startswith(("nginx/", "gate/"))}
+
+    def mv_stub(self, *fail_patterns):
+        """mv を、引数が型に合う時だけ失敗させる。"""
+        stub = self.s.root / "mv-stub"
+        stub.mkdir(exist_ok=True)
+        cases = "".join(f'case "$*" in {p}) exit 1 ;; esac\n' for p in fail_patterns)
+        (stub / "mv").write_text(f'#!/bin/sh\n{cases}exec /bin/mv "$@"\n')
+        (stub / "mv").chmod(0o755)
+        return {"PATH": f"{stub}:{os.environ['PATH']}"}
+
+    def test_setup_failure_restores_definitions(self):
+        """setup の途中の失敗では、前の定義に戻す。戻せない時は退避先を残して場所を出す"""
+        before = self.definitions()
+        compose = (self.s.tool_dir / "compose.yml").read_bytes()
+        p = self.publish("setup", "cost-tool-v1.0.0", env=self.mv_stub('*"src/cost-tool/server/gate "*'))
+        self.ng(p, "停止")
+        self.assertEqual(self.definitions(), before)
+        self.assertEqual((self.s.tool_dir / "compose.yml").read_bytes(), compose)
+        self.assertEqual(list(self.s.tool_dir.glob("setup-backup*")), [])
+
+        env = self.mv_stub('*"src/cost-tool/server/gate "*', '*"setup-backup."*"/nginx "*"/nginx"')
+        p = self.publish("setup", "cost-tool-v1.0.0", env=env)
+        kept = list(self.s.tool_dir.glob("setup-backup*"))
+        try:
+            self.ng(p, "setup-backup")
+            self.assertEqual(len(kept), 1)
+            self.assertTrue((kept[0] / "nginx/nginx.conf").is_file(), "退避した定義が残る")
+        finally:
+            for d in kept:
+                shutil.rmtree(self.s.tool_dir / "nginx", ignore_errors=True)
+                shutil.move(d / "nginx", self.s.tool_dir / "nginx")
+                shutil.rmtree(d)
+        self.ok(self.publish("setup", "cost-tool-v1.0.0"))
 
     def test_wrong_usage(self):
         before = snapshot(self.s.tool_dir)

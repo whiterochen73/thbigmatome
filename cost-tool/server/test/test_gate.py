@@ -4,6 +4,7 @@ import json
 import os
 import pathlib
 import re
+import time
 import unittest
 
 import harness as h
@@ -52,6 +53,17 @@ class GateTest(unittest.TestCase):
         if word is not None:
             headers["X-Word"] = word
         return self.get("/cost/enter", headers=headers, **kw)
+
+    def wait_for_reload(self, old, new, in_a_row=5, timeout=15):
+        """reload は非同期で、古い worker がしばらく受けることがある。
+        古い値が 403・新しい値が 200 の組が続けて返るまで、要求を送り直す（期限つき）。"""
+        deadline = time.monotonic() + timeout
+        seen, got = 0, None
+        while seen < in_a_row and time.monotonic() < deadline:
+            got = (self.get("/cost/data/cards.json", token=old).status,
+                   self.get("/cost/data/cards.json", token=new).status)
+            seen = seen + 1 if got == (403, 200) else 0
+        self.assertEqual((seen, got), (in_a_row, (403, 200)))
 
     def assert_no_content(self, r, msg):
         text = r.body.decode("utf-8", "replace")
@@ -118,11 +130,12 @@ class GateTest(unittest.TestCase):
 
     def test_gate_parts_are_available(self):
         """§8.3 の 2: 合言葉の画面の部品"""
-        for f, mime in (("gate.js", "javascript"), ("gate.css", "text/css")):
+        self.assertIn(b'<link rel="icon" href="./gate.svg" type="image/svg+xml">', self.get("/cost/").body)
+        for f, mime in (("gate.js", "javascript"), ("gate.css", "text/css"), ("gate.svg", "image/svg+xml")):
             r = self.get("/cost/" + f)
             self.assertEqual(r.status, 200, f)
             self.assertIn(mime, r.header("Content-Type"))
-        for f in ("gate.html", "enter-ok/1", "word.conf", "secret/word.conf", "compose.yml"):
+        for f in ("gate.html", "enter-ok/1", "favicon.svg", "word.conf", "secret/word.conf", "compose.yml"):
             self.assertIn(self.get("/cost/" + f).status, (403, 404), f)
 
     def test_path_tricks(self):
@@ -217,9 +230,7 @@ class GateTest(unittest.TestCase):
         try:
             self.write_word(OTHER_HASH, TOKEN2)
             self.s.tool("exec", "-T", "cost-tool", "nginx", "-c", "/etc/nginx/cost/nginx.conf", "-s", "reload")
-            self.s.tool("exec", "-T", "cost-tool", "true")
-            self.assertEqual(self.get("/cost/data/cards.json", token=TOKEN).status, 403)
-            self.assertEqual(self.get("/cost/data/cards.json", token=TOKEN2).status, 200)
+            self.wait_for_reload(TOKEN, TOKEN2)
         finally:
             self.write_word(WORD_HASH, TOKEN)
             self.s.restart_tool()

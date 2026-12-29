@@ -1,0 +1,4 @@
+#!/bin/sh
+# rails のコンテナの「bundle exec rake cost_tool:export」の代役
+[ "$*" = "exec rake cost_tool:export" ] || { echo "stub: unknown: $*" >&2; exit 2; }
+exec ruby /stub/export.rb

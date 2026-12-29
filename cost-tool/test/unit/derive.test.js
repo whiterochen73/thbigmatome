@@ -21,6 +21,12 @@ test('§3.5 投手・野手: その種類のカードがあるか、two があ�
   assert.deepEqual([m.byId.get('1').pit, m.byId.get('1').fld, m.byId.get('2').pit, m.byId.get('2').fld], [true, true, true, false])
 })
 
+test('§3.5 投手・野手: 投手カードだけでも契約が野手なら野手に該当し、最初の契約は野手（cmd_3109）', () => {
+  const m = build([{ id: 1, contracts: { fld: 3 }, kinds: ['pitcher'] }])
+  const e = m.byId.get('1')
+  assert.deepEqual([e.pit, e.fld, e.def, e.fc], [true, true, 'fld', 3])
+})
+
 test('§3.5 守備: OF・LR・CR・LC を広げ、同じ位置は範囲の狭い行を使う。条件付きは別に出す', () => {
   const d = (position, range, condition = null) => ({ position, range, error: 'B', throwing: null, condition })
   const m = build([

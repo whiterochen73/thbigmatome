@@ -410,7 +410,7 @@ import ViolationList from '@/components/season/ViolationList.vue'
 import type { RosterViolation } from '@/types/rosterViolation'
 import { useColumnMinWidth } from '@/composables/useColumnMinWidth'
 import { cardVersionText } from '@/lib/cardVersion'
-import { contractLabel } from '@/lib/contractLabel'
+import { baseRowKinds, contractLabel, normalKindsLabel } from '@/lib/contractLabel'
 
 type CostType =
   | 'normal_cost'
@@ -715,6 +715,20 @@ const filteredAvailablePlayers = computed(() => {
   return availablePlayers.value
 })
 
+// 選手一覧の基本の値の呼び名。通常契約を選べない時点は契約の呼び名にし、その値で保存できない時は null（出さない）
+const normalCostLabel = (player: Player, costId: number): string | null => {
+  const normal = t('teamMembers.costDisplayLabels.normal_cost')
+  if (normalContract.value) return normal
+  const kinds = baseRowKinds(
+    player.normal_contract_kinds,
+    player.normal_contract_unselectable_card_ids,
+    player.cost_players,
+    costId,
+  )
+  if (kinds === null) return null
+  return normalKindsLabel(t, kinds) ?? normal
+}
+
 const getPlayerCostLabel = (player: Player): string => {
   if (!selectedCostListId.value) return ''
   if (!player?.cost_players) return ''
@@ -723,8 +737,9 @@ const getPlayerCostLabel = (player: Player): string => {
   if (!costPlayer) return t('teamMembers.costDisplayLabels.noData')
 
   const parts: string[] = []
-  if (costPlayer.normal_cost !== null)
-    parts.push(`${t('teamMembers.costDisplayLabels.normal_cost')}: ${costPlayer.normal_cost}`)
+  const normalLabel = normalCostLabel(player, costPlayer.cost_id)
+  if (normalLabel && costPlayer.normal_cost !== null)
+    parts.push(`${normalLabel}: ${costPlayer.normal_cost}`)
   if (costPlayer.relief_only_cost !== null)
     parts.push(
       `${t('teamMembers.costDisplayLabels.relief_only_cost')}: ${costPlayer.relief_only_cost}`,
@@ -1023,7 +1038,19 @@ const newPlayerContractFields = (player: Player, cardId: number | null): Partial
 
   const twoWayOnlyCards = player.two_way_only_card_ids ?? []
   const twoWayOnly = cardId === null ? twoWayOnlyCards.length > 0 : twoWayOnlyCards.includes(cardId)
-  return twoWayOnly ? { available_cost_types: ['two_way_cost'], contract_named_2027: true } : {}
+  if (twoWayOnly) return { available_cost_types: ['two_way_cost'], contract_named_2027: true }
+
+  // 通常の値で保存できないカード（投手と野手の 2 枚持ち）は、通常を出さない
+  if (cardId !== null && player.normal_contract_unselectable_card_ids?.includes(cardId)) {
+    return {
+      available_cost_types: player.available_cost_types?.filter((type) => type !== 'normal_cost'),
+      contract_named_2027: true,
+    }
+  }
+
+  // 通常契約を選べない時点の呼び名は、保存後の行と同じ投手契約・野手契約にする
+  const kind = cardId === null ? undefined : player.normal_contract_kinds?.[cardId]
+  return kind ? { contract_named_2027: true, normal_contract_kind: kind } : {}
 }
 
 const doAddPlayer = () => {
@@ -1065,7 +1092,13 @@ const doAddPlayer = () => {
       player_card_id: resolvedCardId,
     } as TeamPlayer)
     if (availableOptions.length > 0) {
-      initialCostType = availableOptions[0].value
+      // 通常の値で保存できないカードは、選ばなければ二刀流（20.01）
+      const twoWayDefault =
+        !normalContract.value &&
+        resolvedCardId !== null &&
+        selectedPlayer.value.normal_contract_unselectable_card_ids?.includes(resolvedCardId) &&
+        availableOptions.some((option) => option.value === 'two_way_cost')
+      initialCostType = twoWayDefault ? 'two_way_cost' : availableOptions[0].value
       initialCost =
         (costPlayerForSelectedList as Record<CostType, number | null>)[initialCostType] ?? 0
     }

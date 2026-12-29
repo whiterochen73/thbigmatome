@@ -10,6 +10,47 @@ export type ContractCostType =
   | 'relief_only_cost'
   | 'two_way_cost'
 
+// コスト欄の「通常」の代わりに出す呼び名。種類（pitcher / fielder）が無ければ null
+export function normalKindsLabel(t: Translate, kinds: string[] | undefined): string | null {
+  if (!kinds?.length) return null
+  return [...new Set(kinds)].map((kind) => t('teamMembers.contractNames2027.' + kind)).join('・')
+}
+
+// 選手一覧の基本の値（カード専用でない行）の呼び名。値を使うのは、その版に専用の値を持たないカードだけ。
+// 返り値: 呼び名の種類 / null（通常の値で保存できないので出さない）/ undefined（呼び名の材料が無いので通常のまま）
+export function baseRowKinds(
+  kinds: Record<string, string> | undefined,
+  unselectableIds: number[] | undefined,
+  rows: ReadonlyArray<{
+    cost_id: number
+    player_card_id?: number | null
+    normal_cost: number | null
+    relief_only_cost: number | null
+    pitcher_only_cost: number | null
+    fielder_only_cost: number | null
+    two_way_cost: number | null
+  }>,
+  costId: number,
+): string[] | null | undefined {
+  const ids = [...Object.keys(kinds ?? {}).map(Number), ...(unselectableIds ?? [])]
+  if (!ids.length) return undefined
+  const hasOwnValue = (cardId: number) =>
+    rows.some(
+      (r) =>
+        r.cost_id === costId &&
+        r.player_card_id === cardId &&
+        [
+          r.normal_cost,
+          r.relief_only_cost,
+          r.pitcher_only_cost,
+          r.fielder_only_cost,
+          r.two_way_cost,
+        ].some((value) => value !== null && value !== undefined),
+    )
+  const names = ids.filter((id) => !hasOwnValue(id)).flatMap((id) => kinds?.[String(id)] ?? [])
+  return names.length ? [...new Set(names)] : null
+}
+
 export function contractLabel(
   t: Translate,
   named2027: boolean | undefined,

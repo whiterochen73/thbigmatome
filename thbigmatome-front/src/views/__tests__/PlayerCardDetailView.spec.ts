@@ -354,3 +354,45 @@ describe('PlayerCardDetailView', () => {
     expect(wrapper.text()).not.toContain('打撃結果表')
   })
 })
+
+// Test Basis: cmd_3109（通常契約はなくなった）。今のコストの版が 2027 の版の時は、コスト欄の「通常」の列名を契約の呼び名にする
+describe('PlayerCardDetailView コスト欄の列名', () => {
+  const headers = async (kinds: string[] | undefined, hidden = false) => {
+    vi.mocked(axios.get).mockResolvedValue({
+      data: {
+        ...mockCard,
+        costs: [{ cost_name: 'テストの版', is_current: true, normal_cost: 5 }],
+        normal_cost_contract_kinds: kinds,
+        normal_cost_column_hidden: hidden,
+      },
+    })
+    const router = createTestRouter('1')
+    await router.isReady()
+    const wrapper = mount(PlayerCardDetailView, {
+      global: {
+        plugins: [vuetify, createI18n({ legacy: false, locale: 'ja', messages: { ja } }), router],
+      },
+    })
+    await flushPromises()
+    return wrapper.findAll('th').map((th) => th.text())
+  }
+
+  it('呼び名があれば通常の代わりに出す', async () => {
+    const result = await headers(['fielder'])
+
+    expect(result).toContain('野手契約')
+    expect(result).not.toContain('通常')
+  })
+
+  it('出す値が 1 つも無いとサーバーが言う時は、通常の列を出さない', async () => {
+    const result = await headers([], true)
+
+    expect(result).not.toContain('通常')
+    expect(result).toContain('改定')
+  })
+
+  it('呼び名が無ければ通常のまま（前の年の版・ハチナイの二刀流の選手）', async () => {
+    expect(await headers([])).toContain('通常')
+    expect(await headers(undefined)).toContain('通常')
+  })
+})

@@ -13,7 +13,7 @@ module Api
       def index
         team = Team.find(params[:team_id])
         scope = TeamMembershipChange.joins(:team_membership).where(team_memberships: { team_id: team.id })
-                                    .includes(team_membership: { player: { player_cards: :card_set } }, player_card: :card_set)
+                                    .includes(team_membership: { player: { player_cards: :card_set } }, player_card: [ :card_set, :player_card_defenses ])
         if params[:date].present?
           scope = scope.where(effective_on: Date.parse(params[:date]))
         else

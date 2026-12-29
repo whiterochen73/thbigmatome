@@ -19,8 +19,38 @@ RSpec.describe TeamMembership, "契約の呼び名" do
       pitcher = create(:player)
       fielder = create(:player)
 
-      expect(membership(pitcher, pitcher_card(pitcher), "normal_cost").contract_kind(rules27)).to eq(:pitcher)
+      starter = pitcher_card(pitcher)
+      starter.player_card_defenses.create!(position: "P", range_value: 2, error_rank: "B")
+      expect(membership(pitcher, starter.reload, "normal_cost").contract_kind(rules27)).to eq(:pitcher)
       expect(membership(fielder, fielder_card(fielder), "normal_cost").contract_kind(rules27)).to eq(:fielder)
+    end
+
+    # Test Basis: cmd_3109（Operator「通常契約はなくなった」。balance_roles と同じ主な位置で決める）
+    def with_position(card, position)
+      card.player_card_defenses.create!(position: position, range_value: 2, error_rank: "B")
+      card.reload
+    end
+
+    it "2027 の時点の通常契約は、投手カードでも主な位置が投手でなければ野手契約" do
+      player = create(:player)
+      card = with_position(with_position(pitcher_card(player), "OF"), "P")
+
+      expect(membership(player, card, "normal_cost").contract_kind(rules27)).to eq(:fielder)
+    end
+
+    it "二刀流だけにする選手に残る通常契約の呼び名は、カードの種類のまま（二刀流の契約の選手は変えない）" do
+      player = create(:player, name: "涼宮 ハルヒ")
+      card = with_position(pitcher_card(player), "2B")
+
+      expect(membership(player, card, "normal_cost").contract_kind(rules27)).to eq(:pitcher)
+    end
+
+    it "ハチナイ二刀流の選手の呼び名は、カードの種類のまま" do
+      player = create(:player)
+      card = with_position(pitcher_card(player), "SS")
+      allow(player).to receive(:hachinai_two_way?).and_return(true)
+
+      expect(membership(player, card, "normal_cost").contract_kind(rules27)).to eq(:pitcher)
     end
 
     it "2027 の時点でカードの無い通常契約は normal" do

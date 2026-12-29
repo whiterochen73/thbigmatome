@@ -61,7 +61,7 @@ function derive(entry, cost, set, competition) {
   return {
     id: entry.id, name: entry.name, variant: entry.variant ?? '', set: entry.set, setName: set.name, series: set.series,
     pool: entry.pool, nos: [...new Set(cards.map((c) => c.number))].sort(), char: entry.character,
-    pit: has('pitcher') || 'two' in con, fld: has('fielder') || 'two' in con,
+    pit: has('pitcher') || 'two' in con, fld: has('fielder') || 'two' in con || 'fld' in con,
     con, def, fc: cost.fieldCost, ...defenses(cards),
     throws: HAND[last.throws] ?? '', bats: HAND[last.bats] ?? '', speed: last.speed,
     start: pitcher ? (pitcher.reliefOnly ? 'R' : str(pitcher.starterStamina)) : '',

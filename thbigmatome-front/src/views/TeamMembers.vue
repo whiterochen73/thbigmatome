@@ -486,6 +486,8 @@ const allPlayers = ref<Player[]>([])
 const teamPlayers = ref<TeamPlayer[]>([])
 const selectedCost = ref<CostList | null>(null)
 const selectedCostListId = computed(() => (selectedCost.value ? selectedCost.value.id : null))
+// 今の時点で通常契約を選べるか（cost_list と一緒にサーバーから読む）
+const normalContract = ref(true)
 const selectedPlayer = ref<Player | null>(null)
 const playerTypes = ref<PlayerType[]>([])
 const availablePlayerCards = ref<PlayerCardInfo[]>([])
@@ -1011,6 +1013,19 @@ const addPlayer = () => {
   doAddPlayer()
 }
 
+const newPlayerContractFields = (player: Player, cardId: number | null): Partial<TeamPlayer> => {
+  if (normalContract.value) {
+    const hidden: string[] = player.normal_contract_hidden_cost_types ?? []
+    return {
+      available_cost_types: player.available_cost_types?.filter((type) => !hidden.includes(type)),
+    }
+  }
+
+  const twoWayOnlyCards = player.two_way_only_card_ids ?? []
+  const twoWayOnly = cardId === null ? twoWayOnlyCards.length > 0 : twoWayOnlyCards.includes(cardId)
+  return twoWayOnly ? { available_cost_types: ['two_way_cost'], contract_named_2027: true } : {}
+}
+
 const doAddPlayer = () => {
   if (!selectedPlayer.value) return
 
@@ -1031,6 +1046,9 @@ const doAddPlayer = () => {
     resolvedCardInfo = availablePlayerCards.value[0]
   }
 
+  // 足す行の選べる契約は、今の時点のルールに合わせる（サーバーから読んだ材料を当てるだけで、選手は画面で見分けない）
+  const ruleFields = newPlayerContractFields(selectedPlayer.value, resolvedCardId)
+
   // カードID確定後にコスト検索（バリエーション対応）
   let initialCostType: CostType = 'normal_cost'
   let initialCost = 0
@@ -1043,6 +1061,7 @@ const doAddPlayer = () => {
   if (costPlayerForSelectedList) {
     const availableOptions = getAvailableCostTypes({
       ...selectedPlayer.value,
+      ...ruleFields,
       player_card_id: resolvedCardId,
     } as TeamPlayer)
     if (availableOptions.length > 0) {
@@ -1054,6 +1073,7 @@ const doAddPlayer = () => {
 
   const newPlayer: TeamPlayer = {
     ...selectedPlayer.value,
+    ...ruleFields,
     selected_cost_type: initialCostType,
     current_cost: initialCost,
     excluded_from_team_total: false,
@@ -1163,10 +1183,11 @@ watch(
 
 // サーバーが時点で決めた版を読む（試合日があれば試合日、無ければシーズンの現在日・作成日。実際の今日では選ばない）
 const fetchCostList = async (): Promise<CostList | null> => {
-  const response = await axios.get<{ cost_list: CostList | null }>(
+  const response = await axios.get<{ cost_list: CostList | null; normal_contract?: boolean }>(
     `/teams/${teamId.value}/cost_list`,
     { params: dateParams.value.target_date ? { target_date: dateParams.value.target_date } : {} },
   )
+  normalContract.value = response.data?.normal_contract ?? true
   return response.data?.cost_list ?? null
 }
 

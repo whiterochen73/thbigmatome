@@ -96,8 +96,10 @@ class Player < ApplicationRecord
     types
   end
 
-  # 2027 の時点で自動で二刀流契約にする選手（ルール 6.02。天弓 千亦・涼宮 ハルヒ）。character_key（空白と末尾の括弧を除いた名前）で引く
-  AUTO_TWO_WAY_CHARACTER_KEYS = %w[天弓千亦 涼宮ハルヒ].freeze
+  # 2027 の時点で二刀流契約だけにする選手。character_key（空白と末尾の括弧を除いた名前）で引く
+  #   - 天弓 千亦・涼宮 ハルヒ: ルール 6.02
+  #   - 藤原 理沙・川口 息吹: Operator の決定 2026-12-29（context/thbig-bench-rule-adjudications.md AMB-29 の追記。cmd_3108）
+  AUTO_TWO_WAY_CHARACTER_KEYS = %w[天弓千亦 涼宮ハルヒ 藤原理沙 川口息吹].freeze
 
   # 通常契約を契約として選べない時点（RuleSet#normal_contract が false）の、選べる契約（契約の切り替えの設計 §6.2）。
   # card: 登録しているカード（無ければ nil＝選手の持つカード全体で見る）。時点に依らない選べる契約は available_cost_types のまま
@@ -122,7 +124,7 @@ class Player < ApplicationRecord
     true
   end
 
-  # ルール 6.02: 千亦・ハルヒは二刀流契約のみ。PM のカードで登録している時は対象にしない（千亦は PM2026/2027 に 1 枚で二刀流の別カードがあり、
+  # AUTO_TWO_WAY_CHARACTER_KEYS の選手は二刀流契約のみ。PM のカードで登録している時は対象にしない（千亦は PM2026/2027 に 1 枚で二刀流の別カードがあり、
   # Player だけで決めると PM のカードの登録まで二刀流に固定される。PM のカードは他のカードと組にしない裁定 2026-11-14）
   def auto_two_way_contract?(card = nil)
     AUTO_TWO_WAY_CHARACTER_KEYS.include?(character_key) && !original_series_card_or_nil?(card)

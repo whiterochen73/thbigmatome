@@ -247,7 +247,8 @@ jobs:
   # ============================================================
   cost-tool-app:
     name: Cost tool app
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04) では @playwright/test 1.58.2 が chromium を入れられない。Playwright を上げたら ubuntu-latest に戻す
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     defaults:

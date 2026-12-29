@@ -345,6 +345,19 @@ restore_definitions() {
   rmdir "$1"
 }
 
+# setup の途中の失敗を片づけて、起きたことを伝える。$1 = 退避先, $2 = 前の定義があったか (1|0), $3 = 理由
+undo_setup() {
+  local n
+  if [ "$2" = 1 ]; then
+    restore_definitions "$1"
+    die "$3。前の定義に戻した"
+  fi
+  # 初回。置きかけた物だけがあるので消す
+  for n in compose.yml nginx gate; do rm -rf -- "${DIR:?}/$n" || die "$3。置きかけた $DIR/$n が消せない"; done
+  rmdir "$1"
+  die "$3。初回なので戻す定義は無い。置きかけた定義は消した"
+}
+
 do_setup() {
   local tag="$1" src old n had=0
   extract_tag "$tag" ":/cost-tool/server/compose.yml" ":/cost-tool/server/nginx" ":/cost-tool/server/gate"
@@ -355,12 +368,10 @@ do_setup() {
 
   # 退避先は作業の場所（終わると消える）の外に作る。戻せなかった時に残すため
   old=$(mktemp -d "$DIR/setup-backup.XXXXXX") || die "退避先が作れない。何も変えていない"
+  for n in compose.yml nginx gate; do [ ! -e "$DIR/$n" ] || had=1; done
   for n in compose.yml nginx gate; do
-    if [ -e "$DIR/$n" ]; then
-      had=1
-      mv "$DIR/$n" "$old/$n" || { restore_definitions "$old"; die "$n を退避できない。前の定義のまま"; }
-    fi
-    mv "$src/$n" "$DIR/$n" || { restore_definitions "$old"; die "$n を置けない。前の定義に戻した"; }
+    [ ! -e "$DIR/$n" ] || mv "$DIR/$n" "$old/$n" || undo_setup "$old" "$had" "$n を退避できない"
+    mv "$src/$n" "$DIR/$n" || undo_setup "$old" "$had" "$n を置けない"
   done
   if ! cdc up -d --force-recreate --wait cost-tool; then
     [ $had = 1 ] || { rmdir "$old"; die "cost-tool が起きない"; }

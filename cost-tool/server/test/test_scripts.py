@@ -403,7 +403,7 @@ class ScriptsTest(unittest.TestCase):
         before = self.definitions()
         compose = (self.s.tool_dir / "compose.yml").read_bytes()
         p = self.publish("setup", "cost-tool-v1.0.0", env=self.mv_stub('*"src/cost-tool/server/gate "*'))
-        self.ng(p, "停止")
+        self.ng(p, "gate を置けない。前の定義に戻した")
         self.assertEqual(self.definitions(), before)
         self.assertEqual((self.s.tool_dir / "compose.yml").read_bytes(), compose)
         self.assertEqual(list(self.s.tool_dir.glob("setup-backup*")), [])
@@ -421,6 +421,18 @@ class ScriptsTest(unittest.TestCase):
                 shutil.move(d / "nginx", self.s.tool_dir / "nginx")
                 shutil.rmtree(d)
         self.ok(self.publish("setup", "cost-tool-v1.0.0"))
+
+    def test_first_setup_failure_says_what_happened(self):
+        """初回の setup の途中の失敗: 戻す定義は無いので、置きかけた定義を消してそう伝える"""
+        for n, gate in enumerate(("compose.yml", "nginx", "gate")):
+            d = self.s.root / f"first-{n}"
+            env = {**self.mv_stub(f'*"src/cost-tool/server/{gate} "*'), "COST_TOOL_DIR": str(d)}
+            p = self.publish("setup", "cost-tool-v1.0.0", env=env)
+            self.ng(p, "初回なので戻す定義は無い。置きかけた定義は消した")
+            self.assertNotIn("前の定義", p.stdout + p.stderr, gate)
+            for left in ("compose.yml", "nginx", "gate"):
+                self.assertFalse((d / left).exists(), f"{gate} で失敗した後に {left} が残る")
+            self.assertEqual(list(d.glob("setup-backup*")), [], gate)
 
     def test_wrong_usage(self):
         before = snapshot(self.s.tool_dir)

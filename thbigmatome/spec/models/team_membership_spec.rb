@@ -196,7 +196,7 @@ RSpec.describe TeamMembership, type: :model do
     it 'variant rowのコストが空ならbase rowへフォールバックする' do
       membership = create(:team_membership, player: player, player_card: variant_card, selected_cost_type: 'fielder_only_cost')
       create(:cost_player, cost: cost, player: player, player_card_id: nil, fielder_only_cost: 4, pitcher_only_cost: 1, two_way_cost: 5)
-      create(:cost_player, cost: cost, player: player, player_card_id: variant_card.id)
+      create(:cost_player, cost: cost, player: player, player_card_id: variant_card.id, normal_cost: nil)
 
       expect(membership.selected_cost_value(cost)).to eq(4)
     end
@@ -204,7 +204,7 @@ RSpec.describe TeamMembership, type: :model do
     it 'legacy normal_costでもハチナイ二刀流は有効コスト種別へ救済する' do
       membership = create(:team_membership, player: player, player_card: variant_card, selected_cost_type: 'normal_cost')
       create(:cost_player, cost: cost, player: player, player_card_id: nil, fielder_only_cost: 4, pitcher_only_cost: 1, two_way_cost: 5)
-      create(:cost_player, cost: cost, player: player, player_card_id: variant_card.id)
+      create(:cost_player, cost: cost, player: player, player_card_id: variant_card.id, normal_cost: nil)
 
       expect(membership.selected_cost_value(cost)).to eq(4)
     end

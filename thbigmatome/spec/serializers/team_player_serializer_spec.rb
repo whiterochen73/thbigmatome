@@ -18,7 +18,7 @@ RSpec.describe TeamPlayerSerializer, type: :serializer do
     variant_card.player_card_defenses.create!(position: "1B", range_value: 5, error_rank: "C")
     create(:team_membership, team: team, player: player, player_card: variant_card, selected_cost_type: "fielder_only_cost")
     create(:cost_player, cost: cost, player: player, player_card_id: nil, fielder_only_cost: 4, pitcher_only_cost: 1, two_way_cost: 5)
-    create(:cost_player, cost: cost, player: player, player_card_id: variant_card.id)
+    create(:cost_player, cost: cost, player: player, player_card_id: variant_card.id, normal_cost: nil)
   end
 
   it "variant rowが空でもcurrent_costはbase rowへフォールバックする" do

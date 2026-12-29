@@ -166,21 +166,16 @@ class Player < ApplicationRecord
     types
   end
 
-  # カード別の行（exact_player_card_id）があれば、その行の中で種類の順に探し切ってから、選手の基本の行へ種類の順に落ちる（2 段）。
-  # 1 種類ずつ「カード別→基本」と見ると、カード別の行が normal だけの時に、基本の行にある pitcher_only_cost などを先に拾ってしまう（cmd_2039）
+  # 引く行を 1 つに決めて（cost_row_for_lookup）、その行の中で種類の順に探す。行はカード別と基本を混ぜない（cmd_2039・cmd_3103）
   def cost_value_for_types(cost_types, cost_list, exact_player_card_id: nil)
     cost_list_id = extract_cost_list_id(cost_list)
     return 0 unless cost_list_id
 
-    types = Array(cost_types)
-    if exact_player_card_id
-      types.each do |cost_type|
-        value = lookup_exact_cost_value(cost_type, cost_list_id, exact_player_card_id)
-        return value if value.present?
-      end
-    end
-    types.each do |cost_type|
-      value = lookup_base_cost_value(cost_type, cost_list_id)
+    row = cost_row_for_lookup(cost_list_id, exact_player_card_id)
+    return 0 unless row
+
+    Array(cost_types).each do |cost_type|
+      value = row.public_send(cost_type)
       return value if value.present?
     end
 
@@ -188,12 +183,17 @@ class Player < ApplicationRecord
   end
 
   # 指定した 1 種類のコストの値。見つからなければ nil（cost_value_for_types は見つからない時に 0 を返すので区別できない）。
-  # カード別の行（exact_player_card_id）を先に見て、無ければ選手の基本の行を見る
+  # 引く行は cost_value_for_types と同じ
   def cost_value_or_nil(cost_type, cost_list, exact_player_card_id: nil)
     cost_list_id = extract_cost_list_id(cost_list)
     return nil unless cost_list_id
 
-    lookup_cost_value(cost_type, cost_list_id, exact_player_card_id: exact_player_card_id).presence
+    cost_row_for_lookup(cost_list_id, exact_player_card_id)&.public_send(cost_type)
+  end
+
+  # そのカード専用の値を持つ行があるか（値が全部空の行は、無いのと同じ）
+  def card_cost_row?(cost_list, player_card_id)
+    card_cost_row(extract_cost_list_id(cost_list), player_card_id).present?
   end
 
   def cost_value_for_card(card, cost_list)
@@ -285,28 +285,17 @@ class Player < ApplicationRecord
     card.present? && original_series_card?(card)
   end
 
-  # 1 種類だけ引く: カード別の行 → 無ければ基本の行
-  def lookup_cost_value(cost_type, cost_list_id, exact_player_card_id: nil)
-    exact = lookup_exact_cost_value(cost_type, cost_list_id, exact_player_card_id)
-    return exact if exact.present?
-
-    lookup_base_cost_value(cost_type, cost_list_id)
+  # コストを引く行: 値を持つカード別の行があればそれ、無ければ選手の基本の行
+  def cost_row_for_lookup(cost_list_id, player_card_id)
+    card_cost_row(cost_list_id, player_card_id) ||
+      lookup_cost_players.find { |cp| cp.cost_id == cost_list_id && cp.player_card_id.nil? }
   end
 
-  def lookup_exact_cost_value(cost_type, cost_list_id, exact_player_card_id)
-    return nil if exact_player_card_id.nil?
+  def card_cost_row(cost_list_id, player_card_id)
+    return nil if player_card_id.nil?
 
-    exact = lookup_cost_players.find do |cp|
-      cp.cost_id == cost_list_id && cp.player_card_id == exact_player_card_id
-    end
-    exact&.public_send(cost_type)
-  end
-
-  def lookup_base_cost_value(cost_type, cost_list_id)
-    base = lookup_cost_players.find do |cp|
-      cp.cost_id == cost_list_id && cp.player_card_id.nil?
-    end
-    base&.public_send(cost_type)
+    row = lookup_cost_players.find { |cp| cp.cost_id == cost_list_id && cp.player_card_id == player_card_id }
+    row if row && CostPlayer::VALUE_COLUMNS.any? { |column| row.public_send(column).present? }
   end
 
   def lookup_cost_players

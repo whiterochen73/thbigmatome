@@ -49,23 +49,14 @@ class TeamMembership < ApplicationRecord
     cost_list_id = extract_cost_list_id(cost_list)
     return 0 unless cost_list_id
 
-    preferred_cost_types.each do |cost_type|
-      value = cost_value_for(cost_type, cost_list_id)
-      return value + surcharge_for(cost_type, cost_list_id, value) if value.present?
-    end
+    value = selectable_cost_types(cost_list_id).lazy
+      .filter_map { |type| player.cost_value_or_nil(type, cost_list_id, exact_player_card_id: player_card_id) }
+      .first
+    return 0 unless value
 
-    0
+    # オープナーの +1 は、コスト表から値が引けた時だけ足す（引けない時の 0 は 0 のまま。Y27-INV11）
+    value + cost_surcharge.to_i
   end
-
-  # オープナーの +1。コスト表から値が引けた時だけ足す（引けない時の 0 は 0 のまま。Y27-INV11）
-  def surcharge_for(cost_type, cost_list_id, value)
-    surcharge = cost_surcharge.to_i
-    return 0 if surcharge.zero?
-    return 0 if value.zero? && player.cost_value_or_nil(cost_type, cost_list_id, exact_player_card_id: player_card_id).nil?
-
-    surcharge
-  end
-  private :surcharge_for
 
   # 外の世界枠のバランス（4 人のとき投手・野手が 1 人以上）で、投手に数えるか。AMB-29（2026-11-02 改訂・暫定）:
   #   1. 専任契約が最優先: 投手専任・救援専任＝投手のみ、野手専任＝野手のみ
@@ -206,8 +197,12 @@ class TeamMembership < ApplicationRecord
     nil
   end
 
-  def cost_value_for(cost_type, cost_list_id)
-    player.cost_value_for_types([ cost_type ], cost_list_id, exact_player_card_id: player_card_id).presence
+  # コストを引く種類の順。カード専用の行がある時は、その行の中で契約の順に探し、無ければ通常、それも無ければ行にある値（cmd_3103）。
+  # 専用の行が無い時は、今までどおり契約の順の先頭の 1 種類だけ
+  def selectable_cost_types(cost_list_id)
+    return preferred_cost_types.first(1) unless player.card_cost_row?(cost_list_id, player_card_id)
+
+    preferred_cost_types | [ "normal_cost" ] | CostPlayer::VALUE_COLUMNS.map(&:to_s)
   end
 
   def player_not_in_director_sibling_team

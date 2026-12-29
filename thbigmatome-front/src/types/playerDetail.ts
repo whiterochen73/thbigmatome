@@ -39,4 +39,6 @@ export interface PlayerDetail {
   series?: string | null
   player_cards?: PlayerCardSummary[]
   costs?: CostSummary[]
+  normal_cost_contract_kinds?: string[]
+  normal_cost_column_hidden?: boolean
 }

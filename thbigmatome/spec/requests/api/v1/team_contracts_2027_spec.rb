@@ -11,6 +11,11 @@ RSpec.describe "2027 の契約（チーム編成・1 軍の表の API）", type:
   let(:legacy_day) { (ContractSwitchHelper::BOUNDARY - 1).to_s }
   let(:rules27_day) { ContractSwitchHelper::BOUNDARY.to_s }
 
+  # 通常の値の行の呼び名は主な位置で決まる（cmd_3109）。投手カードには投手の守備位置を持たせる
+  def pitcher_card(...)
+    super.tap { |card| card.player_card_defenses.create!(position: "P", range_value: 2, error_rank: "B") }
+  end
+
   def add(player, card, cost_type: "normal_cost")
     create(:cost_player, cost: cost, player: player, normal_cost: 5, two_way_cost: 8)
     create(:team_membership, team: team, player: player, player_card: card, selected_cost_type: cost_type)

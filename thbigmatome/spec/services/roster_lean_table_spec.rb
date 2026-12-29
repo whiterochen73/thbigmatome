@@ -145,9 +145,9 @@ RSpec.describe "1軍編成のルール: Lean の表と Dugout の突き合わせ
       expect(normal_cost_result("batter", "SS")).to eq([ "fielder", %w[false true], %w[false true] ])
     end
 
-    it "現状（表と食い違う）: normal_cost は呼び名が card_type、数え方が主な位置なので、そろわないカードでは逆になる" do
-      expect(normal_cost_result("pitcher", "3B")).to eq([ "pitcher", %w[true false], %w[false true] ])
-      expect(normal_cost_result("batter", "P")).to eq([ "fielder", %w[false true], %w[true false] ])
+    it "normal_cost: 主な位置と card_type がそろわないカードも、呼び名は主な位置で決まり、数え方と一致する（cmd_3109）" do
+      expect(normal_cost_result("pitcher", "3B")).to eq([ "fielder", %w[false true], %w[false true] ])
+      expect(normal_cost_result("batter", "P")).to eq([ "pitcher", %w[true false], %w[true false] ])
     end
 
     it "現状（表に無い）: normal_cost でカードが無い所属は、投手にも野手にも数えない" do

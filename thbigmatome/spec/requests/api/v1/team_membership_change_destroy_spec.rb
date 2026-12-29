@@ -605,7 +605,12 @@ RSpec.describe "GET /api/v1/teams/:team_id/team_membership_changes の契約の�
   let(:season) { create(:season, team: team) }
   let(:set) { create(:card_set) }
   let(:pitcher) { create(:player, :pitcher) }
-  let(:pitcher_card) { create(:player_card, player: pitcher, card_set: set, card_type: "pitcher", is_pitcher: true) }
+  # 通常の値の行の呼び名は主な位置で決まる（cmd_3109）
+  let(:pitcher_card) do
+    create(:player_card, player: pitcher, card_set: set, card_type: "pitcher", is_pitcher: true).tap do |card|
+      card.player_card_defenses.create!(position: "P", range_value: 2, error_rank: "B")
+    end
+  end
   let(:fielder_card) { create(:player_card, player: pitcher, card_set: set, card_type: "batter") }
   let(:membership) { create(:team_membership, team: team, player: pitcher, player_card: pitcher_card) }
 

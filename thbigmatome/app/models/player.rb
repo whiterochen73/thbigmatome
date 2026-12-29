@@ -67,6 +67,45 @@ class Player < ApplicationRecord
       .map { |_cost_id, rows| rows.find { |row| row[:player_card_id] == card.id } || rows.first }
   end
 
+  # 選手詳細・カード詳細のコスト欄の「通常」の出し方（cmd_3109）。rows は cost_rows の行。開始日が 2027 の版の行は、その行の値を使う
+  # カードに通常の値で保存できるものがある時だけ通常の値を出し、列名（kinds）をそのカードの呼び名にする。前の年の版の行は変えない。
+  # 選手詳細（card が nil）は現行セットの公式戦で使えるカードだけを見る（専用の行があるカードはその行、無いカードは選手の行）。
+  # カード詳細はそのカードを見る。現行外のカードは登録できないので、保存できるかを問わず主な位置で呼ぶ。ハチナイの二刀流の選手は変えない
+  def normal_cost_display(rows, card: nil)
+    unchanged = { rows: rows, kinds: [], column_hidden: false }
+    return unchanged if hachinai_two_way?
+
+    new_ids = Cost.where(id: rows.map { |row| row[:cost_id] }.uniq).select { |c| CostRulesYearStamp.started_from_default?(c) }.map(&:id)
+    current = card ? [] : PlayerCard.registrable.where(player_id: id).includes(:player_card_defenses).to_a
+    return unchanged if card.nil? && current.empty?
+
+    own = cost_players.to_a.select { |cp| cp.player_card_id && CostPlayer::VALUE_COLUMNS.any? { |column| cp.public_send(column).present? } }
+                      .to_set { |cp| [ cp.cost_id, cp.player_card_id ] }
+    rule_set = RuleSet.latest
+    kinds = []
+    masked = false
+    shown = rows.map do |row|
+      next row unless new_ids.include?(row[:cost_id])
+      # 選手詳細の、現行外のカード専用の行は、値を残して列名の材料にしない
+      next row if !card && row[:player_card_id] && current.none? { |c| c.id == row[:player_card_id] }
+
+      names = if card && !card.registrable?
+        [ card.primary_position_pitcher? ? "pitcher" : "fielder" ]
+      else
+        users = if card then [ card ]
+        elsif row[:player_card_id] then current.select { |c| c.id == row[:player_card_id] }
+        else current.reject { |c| own.include?([ row[:cost_id], c.id ]) }
+        end
+        users.select { |c| contract_selectable_at?(rule_set, "normal_cost", c) }.map { |c| TeamMembership.normal_contract_kind(self, c).to_s }
+      end
+      next row.merge(normal_cost: nil).tap { masked ||= row[:normal_cost].present? } if names.empty?
+
+      kinds |= names if row[:normal_cost].present?
+      row
+    end
+    { rows: shown, kinds: kinds, column_hidden: masked && shown.none? { |row| row[:normal_cost].present? } }
+  end
+
   def available_cost_types
     types = []
     two_way = hachinai_two_way?
@@ -96,10 +135,8 @@ class Player < ApplicationRecord
     types
   end
 
-  # 2027 の時点で二刀流契約だけにする選手。character_key（空白と末尾の括弧を除いた名前）で引く
-  #   - 天弓 千亦・涼宮 ハルヒ: ルール 6.02
-  #   - 藤原 理沙・川口 息吹: Operator の決定 2026-12-29（context/thbig-bench-rule-adjudications.md AMB-29 の追記。cmd_3108）
-  AUTO_TWO_WAY_CHARACTER_KEYS = %w[天弓千亦 涼宮ハルヒ 藤原理沙 川口息吹].freeze
+  # 2027 の時点で自動で二刀流契約にする選手（ルール 6.02。天弓 千亦・涼宮 ハルヒ）。character_key（空白と末尾の括弧を除いた名前）で引く
+  AUTO_TWO_WAY_CHARACTER_KEYS = %w[天弓千亦 涼宮ハルヒ].freeze
 
   # 通常契約を契約として選べない時点（RuleSet#normal_contract が false）の、選べる契約（契約の切り替えの設計 §6.2）。
   # card: 登録しているカード（無ければ nil＝選手の持つカード全体で見る）。時点に依らない選べる契約は available_cost_types のまま
@@ -124,7 +161,7 @@ class Player < ApplicationRecord
     true
   end
 
-  # AUTO_TWO_WAY_CHARACTER_KEYS の選手は二刀流契約のみ。PM のカードで登録している時は対象にしない（千亦は PM2026/2027 に 1 枚で二刀流の別カードがあり、
+  # ルール 6.02: 千亦・ハルヒは二刀流契約のみ。PM のカードで登録している時は対象にしない（千亦は PM2026/2027 に 1 枚で二刀流の別カードがあり、
   # Player だけで決めると PM のカードの登録まで二刀流に固定される。PM のカードは他のカードと組にしない裁定 2026-11-14）
   def auto_two_way_contract?(card = nil)
     AUTO_TWO_WAY_CHARACTER_KEYS.include?(character_key) && !original_series_card_or_nil?(card)

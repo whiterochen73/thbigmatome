@@ -1,6 +1,7 @@
 require "rails_helper"
 
-# Test Basis: cmd_3108 の 3（2027 の時点で二刀流しか選べない選手は、追加画面で最初から二刀流が選ばれて保存できる）。
+# Test Basis: cmd_3108 の 3（2027 の時点で二刀流しか選べない選手は、追加画面で最初から二刀流が選ばれて保存できる）と
+# cmd_3109（藤原 理沙・川口 息吹は通常の値の野手扱い。画面の呼び名は野手契約）。
 # 画面に渡す材料（team_registration_players・cost_list）と、保存（team_players）
 RSpec.describe "二刀流だけの選手の登録", type: :request do
   include_context "authenticated user"
@@ -10,7 +11,7 @@ RSpec.describe "二刀流だけの選手の登録", type: :request do
   let!(:cost) { create(:cost, start_date: Date.new(2020, 1, 1), end_date: nil) }
   let(:legacy_day) { (ContractSwitchHelper::BOUNDARY - 1).to_s }
   let(:rules27_day) { ContractSwitchHelper::BOUNDARY.to_s }
-  let(:player) { create(:player, name: "川口 息吹") }
+  let(:player) { create(:player, name: "涼宮 ハルヒ") }
   let!(:card) { pitcher_card(player) }
   let!(:cost_player) { create(:cost_player, cost: cost, player: player, normal_cost: 3, two_way_cost: 3) }
 
@@ -52,6 +53,43 @@ RSpec.describe "二刀流だけの選手の登録", type: :request do
     fielder_card(other)
 
     expect(registration_row(other)).to include("two_way_only_card_ids" => [], "normal_contract_hidden_cost_types" => [])
+  end
+
+  it "選手の一覧は、通常の値の行を 2027 で何と呼ぶかをカードごとに返す。主な位置が投手でなければ野手" do
+    ibuki = create(:player, name: "川口 息吹")
+    ibuki_card = pitcher_card(ibuki)
+    %w[OF P].each { |position| ibuki_card.player_card_defenses.create!(position: position, range_value: 2, error_rank: "B") }
+
+    row = registration_row(ibuki)
+
+    expect(row["two_way_only_card_ids"]).to eq([])
+    expect(row["normal_contract_hidden_cost_types"]).to eq([])
+    expect(row["normal_contract_kinds"]).to eq(ibuki_card.id.to_s => "fielder")
+  end
+
+  it "川口 息吹は 2027 の日に通常の値で追加して保存でき、野手だけに数えて野手契約と出る" do
+    ibuki = create(:player, name: "川口 息吹")
+    ibuki_card = pitcher_card(ibuki)
+    %w[OF P].each { |position| ibuki_card.player_card_defenses.create!(position: position, range_value: 2, error_rank: "B") }
+    create(:cost_player, cost: cost, player: ibuki, normal_cost: 3)
+
+    post "/api/v1/teams/#{team.id}/team_players",
+         params: { cost_list_id: cost.id, target_date: rules27_day,
+                   players: [ { player_id: ibuki.id, selected_cost_type: "normal_cost", excluded_from_team_total: false, player_card_id: ibuki_card.id } ] },
+         as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(team.all_team_memberships.sole.send(:balance_roles)).to eq([ false, true ])
+    get "/api/v1/teams/#{team.id}/team_players", params: { target_date: rules27_day }
+    expect(response.parsed_body.sole).to include("normal_contract_kind" => "fielder", "contract_kind" => "fielder")
+  end
+
+  it "通常の値の行が 2027 に保存できないカード（投手と野手の 2 枚持ちなど）には呼び名を返さない" do
+    both = create(:player)
+    pitcher_card(both)
+    fielder_card(both)
+
+    expect(registration_row(both)["normal_contract_kinds"]).to eq({})
   end
 
   it "cost_list は、その日付の日程の行が通常契約を選べるかを返す" do

@@ -113,7 +113,7 @@
                 <tr>
                   <th>改定</th>
                   <th>カード</th>
-                  <th>通常</th>
+                  <th v-if="showNormalColumn">{{ normalCostHeader }}</th>
                   <th>投手専</th>
                   <th>野手専</th>
                   <th>リリーフ専</th>
@@ -128,7 +128,7 @@
                 >
                   <td>{{ c.cost_name }}</td>
                   <td>{{ costTargetText(c) }}</td>
-                  <td>{{ c.normal_cost ?? '—' }}</td>
+                  <td v-if="showNormalColumn">{{ c.normal_cost ?? '—' }}</td>
                   <td>{{ c.pitcher_only_cost ?? '—' }}</td>
                   <td>{{ c.fielder_only_cost ?? '—' }}</td>
                   <td>{{ c.relief_only_cost ?? '—' }}</td>
@@ -149,7 +149,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from '@/plugins/axios'
 import PlayerDialog from '@/components/players/PlayerDialog.vue'
@@ -158,6 +158,8 @@ import PageLayout from '@/components/shared/PageLayout.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useAppBarTitle } from '@/composables/useAppBarTitle'
 import { cardVersionText } from '@/lib/cardVersion'
+import { useI18n } from 'vue-i18n'
+import { normalKindsLabel } from '@/lib/contractLabel'
 import type { CostSummary, PlayerCardSummary, PlayerDetail } from '@/types/playerDetail'
 
 const SERIES_LABEL_MAP: Record<string, string> = {
@@ -203,6 +205,13 @@ function costTargetText(c: CostSummary): string {
 const route = useRoute()
 const router = useRouter()
 const player = ref<PlayerDetail | null>(null)
+const { t } = useI18n()
+// 今のコストの版が 2027 の版の時は、「通常」の列を契約の呼び名（投手契約・野手契約）で出す
+// 通常の値で保存できる契約が無い選手は、2027 の版の行しか無ければ列ごと出さない（判定はサーバー）
+const showNormalColumn = computed(() => !player.value?.normal_cost_column_hidden)
+const normalCostHeader = computed(
+  () => normalKindsLabel(t, player.value?.normal_cost_contract_kinds) ?? '通常',
+)
 const loading = ref(true)
 const fetchFailed = ref(false)
 const errorMessage = '選手情報の取得に失敗しました'

@@ -70,10 +70,24 @@ class PlayerCardDetailSerializer < ActiveModel::Serializer
 
   # このカードに効く行（改定ごとに、このカードの行があればそれ、無ければ選手の既定）。他のカードの行は出さない
   attribute :costs do
-    object.player.cost_rows_for_card(object).map { |row| row.slice(:cost_name, :is_current, :player_card_id, :normal_cost, :pitcher_only_cost, :fielder_only_cost, :relief_only_cost, :two_way_cost) }
+    normal_cost_display[:rows].map { |row| row.slice(:cost_name, :is_current, :player_card_id, :normal_cost, :pitcher_only_cost, :fielder_only_cost, :relief_only_cost, :two_way_cost) }
+  end
+
+  attribute :normal_cost_contract_kinds do
+    normal_cost_display[:kinds]
+  end
+
+  attribute :normal_cost_column_hidden do
+    normal_cost_display[:column_hidden]
   end
 
   def image_url
     object.card_image_url
+  end
+
+  private
+
+  def normal_cost_display
+    @normal_cost_display ||= object.player.normal_cost_display(object.player.cost_rows_for_card(object), card: object)
   end
 end

@@ -41,6 +41,12 @@ test('§3.7 1軍の人数: 29 人は可、30 人は 1 人超過。人数は 50 �
 const outside = (cons) => build(cons.map((c, i) => ({ id: i + 1, set: 'hachinai6.1', pool: 'hachinai', contracts: { [c]: 1 }, kinds: [c === 'fld' ? 'fielder' : 'pitcher'] })))
 const outProblems = (cons) => { const m = outside(cons); return problems(m, totals(m, teamOf(m, ids(cons.length)))) }
 
+test('§3.7 外の世界枠: 投手カードでも契約が野手なら野手だけに数える（cmd_3109）', () => {
+  const m = build([{ id: 1, set: 'tamayomi2', pool: 'tamayomi', contracts: { fld: 3 }, kinds: ['pitcher'] }])
+  const t = totals(m, teamOf(m, [1]))
+  assert.deepEqual([t.out.length, t.op, t.of, t.pOnly, t.fOnly], [1, 0, 1, 0, 1])
+})
+
 test('§3.7 外の世界枠: 1軍の 4 人は可、5 人は超過', () => {
   assert.deepEqual(outProblems(['fld', 'fld', 'pit', 'pit']), [])
   assert.ok(outProblems(['fld', 'fld', 'fld', 'pit', 'pit']).includes('外の世界枠 1人超過'))

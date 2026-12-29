@@ -218,7 +218,7 @@
                 <thead>
                   <tr>
                     <th style="text-align: left">改定</th>
-                    <th>通常</th>
+                    <th v-if="showNormalColumn">{{ normalCostHeader }}</th>
                     <th>投専</th>
                     <th>野専</th>
                     <th>RL専</th>
@@ -235,7 +235,7 @@
                       {{ c.cost_name }}
                       <span v-if="c.is_current" class="cost-current-badge">現行</span>
                     </td>
-                    <td>{{ c.normal_cost ?? '—' }}</td>
+                    <td v-if="showNormalColumn">{{ c.normal_cost ?? '—' }}</td>
                     <td>{{ c.pitcher_only_cost ?? '—' }}</td>
                     <td>{{ c.fielder_only_cost ?? '—' }}</td>
                     <td>{{ c.relief_only_cost ?? '—' }}</td>
@@ -623,7 +623,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from '@/plugins/axios'
 import BattingTable from '@/components/BattingTable.vue'
@@ -632,6 +632,8 @@ import PageLayout from '@/components/shared/PageLayout.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useAppBarTitle } from '@/composables/useAppBarTitle'
 import { cardVersionText } from '@/lib/cardVersion'
+import { useI18n } from 'vue-i18n'
+import { normalKindsLabel } from '@/lib/contractLabel'
 
 const HANDEDNESS_MAP: Record<string, string> = {
   right_throw: '右投',
@@ -719,11 +721,20 @@ interface PlayerCardDetail {
   pitching_table: string[]
   cost?: number | null
   costs?: CostItem[]
+  normal_cost_contract_kinds?: string[]
+  normal_cost_column_hidden?: boolean
 }
 
 const route = useRoute()
 const { isCommissioner } = useAuth()
 const card = ref<PlayerCardDetail | null>(null)
+const { t } = useI18n()
+// 今のコストの版が 2027 の版の時は、「通常」の列を契約の呼び名（投手契約・野手契約）で出す
+// 通常の値で保存できる契約が無い選手は、2027 の版の行しか無ければ列ごと出さない（判定はサーバー）
+const showNormalColumn = computed(() => !card.value?.normal_cost_column_hidden)
+const normalCostHeader = computed(
+  () => normalKindsLabel(t, card.value?.normal_cost_contract_kinds) ?? '通常',
+)
 const loading = ref(true)
 const fetchFailed = ref(false)
 const errorMessage = '選手カードの取得に失敗しました'

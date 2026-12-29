@@ -57,6 +57,16 @@ services:
       - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
       - rails
+    # cost_tool_edge は frontend と、別の compose の cost-tool だけがつながる
+    networks:
+      - default
+      - cost_tool_edge
+
+networks:
+  # 外へ出られないネットワーク。cost-tool が無くても Dugout は起動する
+  cost_tool_edge:
+    name: cost_tool_edge
+    internal: true
 
 volumes:
   pgdata:

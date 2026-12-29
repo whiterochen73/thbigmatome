@@ -1,0 +1,32 @@
+[
+  {
+    "input": "あいことば",
+    "normalized": "あいことば",
+    "sha256": "9daab422010c526a6ca2caedcf2e0d20e613cc03c6ed642f4044924a976335e6"
+  },
+  {
+    "input": " あいことば　",
+    "normalized": "あいことば",
+    "sha256": "9daab422010c526a6ca2caedcf2e0d20e613cc03c6ed642f4044924a976335e6"
+  },
+  {
+    "input": "あい ことば",
+    "normalized": "あいことば",
+    "sha256": "9daab422010c526a6ca2caedcf2e0d20e613cc03c6ed642f4044924a976335e6"
+  },
+  {
+    "input": "ＡＢＣ　でぃー",
+    "normalized": "abcでぃー",
+    "sha256": "d6b891ad40ce190daad530c6d09556a1012e11b93d9a8ccfa2e987908e6d5e1e"
+  },
+  {
+    "input": "ｱｲｺﾄﾊﾞ",
+    "normalized": "アイコトバ",
+    "sha256": "e1557a1bdb469c9ed4fd416a66aa28476b6c21b384ffe18dffac4287340029de"
+  },
+  {
+    "input": "Ab-12",
+    "normalized": "ab-12",
+    "sha256": "634ccb18c748f1c01c5308f87ee51b563a52a529acca8ad4d28988d5edd2896d"
+  }
+]

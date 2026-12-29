@@ -219,5 +219,76 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: yarn lint:check
 
+  # ============================================================
+  # コスト検索・チーム編成ツール: 配る側 (cost-tool/server と Dugout の nginx・compose)
+  # コンテナの試験。手元と同じ 1 本の入口で走らせる
+  # ============================================================
+  cost-tool-server:
+    name: Cost tool server
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Run tests
+        run: bash cost-tool/server/test/run.sh
+
+  # ============================================================
+  # コスト検索・チーム編成ツール: 画面 (cost-tool の server の外) と合言葉の画面のブラウザの試験
+  # 画面のファイルが無ければ失敗にする
+  # ============================================================
+  cost-tool-app:
+    name: Cost tool app
+    # ubuntu-latest (26.04) では @playwright/test 1.58.2 が chromium を入れられない。Playwright を上げたら ubuntu-latest に戻す
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: cost-tool
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Enable corepack
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      # 部品を入れる前に走らせる。0 件と skip は失敗にする
+      - name: Run unit tests
+        working-directory: cost-tool/test/unit
+        run: |
+          out=$(node --test --test-reporter=tap) || { echo "$out"; exit 1; }
+          echo "$out"
+          grep -qE '^# tests [1-9]' <<< "$out"
+          grep -qE '^# skipped 0$' <<< "$out"
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Install browser
+        run: yarn playwright install --with-deps chromium
+
+      - name: Run Playwright
+        run: yarn playwright test
+
+      # 合言葉の画面（配る側）。nginx のコンテナを使う。部品とブラウザは上で入れたものを使う
+      - name: Run gate browser test
+        run: python3 server/test/run_browser.py
+
 # このワークフローは GitHub Secrets を使わない。Secrets が要るテストを足すと、
 # Dependabot の PR で落ちるようになる。

@@ -235,11 +235,6 @@ RSpec.describe CostTool::Exporter, :cost_tool do
       expect_ng("画像.*#{@fld.card_seq}", images: "none")
     end
 
-    it "2027 のコスト表が無い（前の版で代用しない）" do
-      @cost.update!(rules_year: nil)
-      expect_ng("2027.*コスト表")
-    end
-
     it "CSV に行が無い" do
       @csv_rows.delete(@fld.card_seq)
       expect_ng("CSV.*#{@fld.card_seq}")
@@ -275,6 +270,73 @@ RSpec.describe CostTool::Exporter, :cost_tool do
       cost_tool_card(create(:player), :old)
       expect_ng("カードが 0 件")
       expect(Dir.children(out_dir)).to be_empty
+    end
+  end
+
+  # コスト表の版は Dugout と同じ引き方（CostVersionResolver#for_rules_year(2027)）で選ぶ。ただし開始日が 2026-12-19 より前の版は使わない（cmd_3107）
+  describe "コスト表の版の選び方" do
+    before { basic_cards }
+
+    def version(name, start_date, rules_year: nil, end_date: Date.new(2030, 1, 1), normal: nil, player: @free)
+      cost = create(:cost, name: name, start_date: start_date && Date.parse(start_date), end_date: end_date, rules_year: rules_year)
+      create(:cost_player, cost: cost, player: player, normal_cost: normal) if normal
+      cost
+    end
+
+    # 本番の形: 3 件とも印が無い。前の 2 件は終了日あり、最新の版だけ終了日なし
+    def production_like
+      @cost.update!(rules_year: nil)
+      version("2024年12月コスト改定", "2024-12-14", end_date: Date.new(2025, 12, 27), normal: 2)
+      version("2025年12月コスト改定", "2025-12-28", end_date: Date.new(2026, 12, 18), normal: 3)
+      create(:cost_player, cost: @cost, player: @free, normal_cost: 11)
+    end
+
+    def expect_version(name, free_cost)
+      ok, log = export
+      expect(ok).to be(true), log
+      file = json("costs/pennant.json")
+      expect(file.values_at("costName", "rulesYear")).to eq([ name, 2027 ])
+      # 契約のコスト（保存しない所属で引く）と野手コストが同じ版から来る
+      expect(costs(@free_card)).to eq("contracts" => { "fld" => free_cost }, "fieldCost" => free_cost)
+    end
+
+    it "印がある版を使う。開始日が後の印の無い版があっても同じ" do
+      create(:cost_player, cost: @cost, player: @free, normal_cost: 11)
+      version("印の無い後の版", "2027-03-01", normal: 4)
+      expect_version("2026年12月コスト改定", 11)
+    end
+
+    it "印が 1 つも無ければ（本番と同じ 3 件）、開始日が最新の版を使う" do
+      production_like
+      expect_version("2026年12月コスト改定", 11)
+      expect(costs(@pit)["contracts"]).to eq("two" => 12, "pit" => 7, "fld" => 6, "rel" => 4)
+    end
+
+    it "選んだ版に終了日が入っていても使う" do
+      production_like
+      @cost.update!(end_date: Date.new(2027, 12, 18))
+      expect_version("2026年12月コスト改定", 11)
+    end
+
+    it "開始日が 12/19 以後の版が複数ある時は、Dugout と同じく開始日が最新の版を使う" do
+      production_like
+      version("途中の改定", "2027-03-01", normal: 4)
+      expect(CostVersionResolver.new.for_rules_year(2027).name).to eq("途中の改定")
+      expect_version("途中の改定", 4)
+    end
+
+    {
+      "前の版しか無い" => -> { @cost.destroy!; version("2025年12月コスト改定", "2025-12-28") },
+      "選ばれる版の開始日が 1 日前" => -> { @cost.update!(rules_year: nil, start_date: Date.new(2026, 12, 18)) },
+      "印があっても開始日が前" => -> { @cost.update!(start_date: Date.new(2026, 12, 18)) },
+      "開始日が空" => -> { @cost.update_columns(rules_year: nil, start_date: nil) },
+      "版が 1 件も無い" => -> { CostPlayer.delete_all; Cost.delete_all }
+    }.each do |label, change|
+      it "#{label}なら失敗にする（前の版で代用しない）" do
+        instance_exec(&change)
+        expect_ng("2027.*コスト表")
+        expect(Dir.children(out_dir)).to be_empty
+      end
     end
   end
 

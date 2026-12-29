@@ -11,14 +11,16 @@ class Api::V1::TeamPlayersController < Api::V1::BaseController
     if params[:target_date].present?
       phase = RosterState.parse_phase(params[:phase])
       date = Date.parse(params[:target_date])
-      state = RosterState.new(@team, memberships: @team.all_team_memberships.preload(:team_membership_changes, :player, player_card: :card_set).to_a)
+      state = RosterState.new(@team, memberships: @team.all_team_memberships.preload(:team_membership_changes, :player, player_card: [ :card_set, :player_card_defenses ]).to_a)
       entries = state.at(date, phase)
       views = state.memberships.select { |tm| entries.fetch(tm.id).on_team }.index_by(&:player_id).transform_values { |tm| state.view(tm, entries.fetch(tm.id)) }
       players = Player.where(id: views.keys).includes(:cost_players, player_cards: [ :player_card_defenses, :card_set ])
+      Player.preload_hachinai_fallbacks(players.to_a)
       render json: players, each_serializer: TeamPlayerSerializer, team: @team, membership_views: views,
              cost_lists: cost_lists_for(players, cost_versions, date: date), rule_set: rule_set_on(date)
     else
-      players = @team.players.includes(:cost_players, player_cards: [ :player_card_defenses, :card_set ], team_memberships: { player_card: :card_set })
+      players = @team.players.includes(:cost_players, player_cards: [ :player_card_defenses, :card_set ], team_memberships: { player_card: [ :card_set, :player_card_defenses ] })
+      Player.preload_hachinai_fallbacks(players.to_a)
       render json: players, each_serializer: TeamPlayerSerializer, team: @team,
              cost_lists: cost_lists_for(players, cost_versions, date: nil), rule_set: rule_set_on(@team.season&.current_date)
     end

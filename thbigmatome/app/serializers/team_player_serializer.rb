@@ -8,9 +8,20 @@ class TeamPlayerSerializer < PlayerSerializer
 
   def membership
     # membership_views: 時点の契約を反映した TeamMembership（player_id => view）。無ければ今の行（写し）
-    @membership ||= @instance_options[:membership_views]&.fetch(object.id, nil) ||
-                    object.team_memberships.find_by(team_id: @instance_options[:team].id)
+    @membership ||= begin
+      found = @instance_options[:membership_views]&.fetch(object.id, nil) || membership_row
+      # 所属の行の選手を、まとめて読み込み済みの object にする（別の実体だと 1 人ごとに読み直す）
+      found.tap { |tm| tm&.association(:player)&.target = object }
+    end
   end
+
+  # 所属の行。controller が読み込み済みならその中から引く（1 人ごとに問い合わせない）
+  def membership_row
+    memberships = object.team_memberships
+    team_id = @instance_options[:team].id
+    memberships.loaded? ? memberships.find { |tm| tm.team_id == team_id } : memberships.find_by(team_id: team_id)
+  end
+  private :membership_row
 
   def selected_cost_type
     membership.selected_cost_type

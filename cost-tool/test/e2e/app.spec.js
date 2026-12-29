@@ -161,7 +161,7 @@ test('壊れた保存でも開く', async ({ page }) => {
 test('データの取得の失敗は表示と再読み込みのボタンを出す', async ({ page }) => {
   server.state.status = { 'data/cards.json': 500 }
   await page.goto(server.url)
-  await expect(page.locator('#status')).toContainText('データを読み込めません')
+  await expect(page.locator('#statusmsg')).toHaveText('データを読み込めません')
   await expect(page.locator('#app')).toBeHidden()
   await expectClean(page, '失敗')
   server.state.status = {}
@@ -172,7 +172,7 @@ test('データの取得の失敗は表示と再読み込みのボタンを出�
 test('§8.2-7 データの取得が 403 なら 1 回だけ読み直し、繰り返さない', async ({ page }) => {
   server.state.status = { 'data/cards.json': 403 }
   await page.goto(server.url)
-  await expect(page.locator('#status')).toBeVisible()
+  await expect(page.locator('#statusmsg')).toHaveText('データを読み込めません')
   await page.waitForTimeout(500)
   expect(server.state.requests.filter((p) => p === '/cost/').length).toBe(2)
 })
@@ -359,7 +359,7 @@ test('§2.2 開いている間に Cookie が切れると、画像の取得から
   await page.click('#showall')
   server.state.status = { 'img/': 403, 'data/': 403 }
   await page.locator('#list .who').first().click()
-  await expect(page.locator('#status')).toBeVisible()
+  await expect(page.locator('#statusmsg')).toHaveText('データを読み込めません')
   expect(server.state.requests.filter((p) => p === '/cost/').length).toBe(2)
 })
 
@@ -370,6 +370,8 @@ test('favicon は置き場の中を指し、CSP を通って取れる', async ({
   for (const path of ['', 'licenses/index.html']) {
     server.state.requests.length = 0
     await page.goto(server.url + path)
+    /* 起動の途中で移ると取得が中断して失敗の扱いになるので、画面が出るのを待つ */
+    if (path === '') await ready(page)
     const href = await page.locator('link[rel=icon]').evaluate((e) => e.href)
     expect(href).toBe(server.url + 'favicon.svg')
     await page.evaluate((src) => new Promise((done) => { const i = new Image(); i.onload = i.onerror = done; i.src = src }), href)

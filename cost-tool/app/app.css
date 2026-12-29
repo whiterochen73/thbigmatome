@@ -133,6 +133,15 @@ th{width:74px;color:var(--sub);font-weight:400}
  #tray{bottom:0;right:460px}
 }
 #status{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px}
+#retry{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:8px;color:var(--acc);text-decoration:none}
+/* boot.js も取れない時のための、CSS だけの切り替え(20 秒)。boot.js が動けば、こちらは使わない */
+#statustext{display:grid;text-align:center}
+#statustext p{grid-area:1/1}
+#statuslate,#status[data-state=loading] #retry{visibility:hidden}
+#status:not([data-state]) :is(#retry,#statuslate){visibility:hidden;animation:late 0s 20s forwards}
+#status:not([data-state]) #statusmsg{animation:gone 0s 20s forwards}
+@keyframes late{to{visibility:visible}}
+@keyframes gone{to{visibility:hidden}}
 .foot{display:flex;flex-wrap:wrap;gap:0 12px;align-items:center;padding:8px 10px;font-size:12px;color:var(--sub)}
 .foot a{color:var(--acc);display:inline-flex;align-items:center;min-height:32px}
 .warnline{margin:4px 0;display:flex;flex-wrap:wrap;column-gap:14px}

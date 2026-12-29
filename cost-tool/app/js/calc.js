@@ -192,7 +192,11 @@ export function totals(model, team) {
   t.of = count(['fld', 'two'])
   t.pOnly = count(PITCH)
   t.fOnly = count(['fld'])
-  t.outBal = !!comp.outside && (t.pOnly > comp.outside.perRole || t.fOnly > comp.outside.perRole)
+  /* 内訳の警告は Dugout と同じ出方: 外の世界枠の全員が片側だけの時。5 人以上でも反対側が 1 人いれば出さない */
+  const oneSide = (n) => !!comp.outside && n > comp.outside.perRole && n === t.out.length
+  t.outP = oneSide(t.pOnly)
+  t.outF = oneSide(t.fOnly)
+  t.outBal = t.outP || t.outF
   return t
 }
 
@@ -212,8 +216,8 @@ export function problems(model, t) {
   if (t.n1 > comp.firstSquad.max) p.push(`1軍 ${t.n1 - comp.firstSquad.max}人超過`)
   if (comp.outside) {
     if (t.out.length > comp.outside.max) p.push(`外の世界枠 ${t.out.length - comp.outside.max}人超過`)
-    if (t.pOnly > comp.outside.perRole) p.push(`外の世界の投手 ${comp.outside.perRole}人まで`)
-    if (t.fOnly > comp.outside.perRole) p.push(`外の世界の野手 ${comp.outside.perRole}人まで`)
+    if (t.outP) p.push(`外の世界の投手 ${comp.outside.perRole}人まで`)
+    if (t.outF) p.push(`外の世界の野手 ${comp.outside.perRole}人まで`)
   }
   for (const a of t.dup) p.push('同キャラ重複: ' + a.map((e) => fullName(e) + ' ' + e.setName).join(' / '))
   return p
@@ -244,6 +248,9 @@ export function fieldTotals(model, team) {
   return r
 }
 
+/* 外から来た値(共有URL・保存)は型を確かめてから使う。String() に渡すと配列が文字列になり、toString を持つ物は例外になる */
+export const isText = (v) => typeof v === 'string'
+
 /* 保存・共有URL から来た値を、今のデータで使える形にする */
 export function clean(model, o) {
   const type = model.types.has(o?.type) ? o.type : model.comp.teamTypes[0].id
@@ -251,15 +258,15 @@ export function clean(model, o) {
   const m = []
   for (const x of Array.isArray(o?.m) ? o.m : []) {
     if (!Array.isArray(x)) continue
-    const e = model.byId.get(String(x[0]))
+    const e = isText(x[0]) ? model.byId.get(x[0]) : undefined
     if (!e || seen.has(e.id)) continue
     seen.add(e.id)
-    m.push([e.id, Object.hasOwn(e.con, x[1]) ? x[1] : e.def, x[2] === 2 ? 2 : 1])
+    m.push([e.id, isText(x[1]) && Object.hasOwn(e.con, x[1]) ? x[1] : e.def, x[2] === 2 ? 2 : 1])
   }
   const f = {}
   const used = new Set()
   for (const pos of FIELD) {
-    const id = String(o?.f?.[pos] ?? '')
+    const id = isText(o?.f?.[pos]) ? o.f[pos] : ''
     const x = m.find((y) => y[0] === id)
     if (x && !used.has(id) && canPlay(model, x, pos)) {
       f[pos] = id

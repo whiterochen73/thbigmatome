@@ -8,10 +8,9 @@
 <title>コスト検索・チーム編成</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./app.css">
-<script type="module" src="./js/main.js"></script>
 </head>
 <body>
-<div id="status" role="alert" hidden><p>データを読み込めません</p><button id="retry" type="button">再読み込み</button></div>
+<div id="status" role="alert"><div id="statustext"><p id="statusmsg">読み込み中</p><p id="statuslate">データを読み込めません</p></div><a id="retry" href="./">再読み込み</a></div>
 <div id="app" hidden>
 <header id="top">
   <div id="title"><span>コスト検索・編成</span><span id="compname"></span></div>
@@ -65,5 +64,6 @@
 <dialog id="compare" aria-label="見比べ"></dialog>
 <dialog id="zoom" aria-label="拡大"></dialog>
 </div>
+<script src="./js/boot.js"></script>
 </body>
 </html>

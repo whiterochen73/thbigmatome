@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { encodeShare, readShare } from '../../app/js/share.js'
 import { createStore, draftKey } from '../../app/js/store.js'
 import { build, teamOf } from './helpers.js'
+import { clean, problems, totals } from '../../app/js/calc.js'
 
 const model = () => build([{ id: 1, contracts: { fld: 2 } }, { id: 2, contracts: { fld: 3 } }])
 const b64 = (s) => Buffer.from(s).toString('base64url')
@@ -47,4 +48,38 @@ test('§8.2 localStorage が使えない時も例外を出さない', () => {
   const full = createStore(() => ({ getItem: () => null, setItem: () => { throw new Error('Quota') }, removeItem: () => { throw new Error('x') } }))
   assert.equal(full.set('cost-tool:x', '1'), false)
   assert.doesNotThrow(() => full.remove('cost-tool:x'))
+})
+
+/* cmd_3106/subtask_3106m §5・§8.2: 共有URLと保存の値は、型を確かめてから使う */
+const pitchers = () => build([1, 2, 3, 4].map((id) => ({ id, set: 'hachinai6.1', pool: 'hachinai', contracts: { pit: 1 }, kinds: ['pitcher'] })))
+const share = (o) => '#t=' + b64(JSON.stringify({ c: 'pennant', type: 'normal', ...o }))
+
+test('§8.2 型: 契約が文字列でない共有URLでも、外の世界の投手の警告が消えない', () => {
+  const m = pitchers()
+  const r = readShare(m, share({ m: [1, 2, 3, 4].map((i) => [String(i), ['pit'], 1]) }))
+  assert.deepEqual(r.team.m.map((x) => x[1]), ['pit', 'pit', 'pit', 'pit'])
+  assert.deepEqual(problems(m, totals(m, r.team)), ['外の世界の投手 3人まで'])
+})
+
+test('§8.2 型: 選手の id が文字列でない行は使わず、例外にしない', () => {
+  const m = model()
+  for (const id of [['1'], 1, { toString: 1 }, null, true]) {
+    const r = readShare(m, share({ m: [[id, 'fld', 1], ['2', 'fld', 1]] }))
+    assert.deepEqual([r.team.m, r.missing], [[['2', 'fld', 1]], 0], JSON.stringify(id))
+    assert.deepEqual(clean(m, { m: [[id, 'fld', 1]] }).m, [], JSON.stringify(id))
+  }
+})
+
+test('§8.2 型: 出す人の id が文字列でない時は置かず、例外にしない', () => {
+  const m = model()
+  for (const id of [['1'], 1, { toString: 1 }]) {
+    assert.deepEqual(clean(m, { m: [['1', 'fld', 1]], f: { SS: id } }).f, {}, JSON.stringify(id))
+  }
+})
+
+test('§8.2 型: 1軍2軍・種別・大会の id が文字列や数の違う形なら、決まった値か null（現状の固定）', () => {
+  const m = model()
+  for (const bad of [['2'], '2', { toString: 1 }]) assert.equal(clean(m, { m: [['1', 'fld', bad]] }).m[0][2], 1)
+  for (const bad of [['hachinai'], { toString: 1 }, 1]) assert.equal(clean(m, { type: bad }).type, 'normal')
+  for (const bad of [['pennant'], { toString: 1 }]) assert.equal(readShare(m, share({ c: bad, m: [] })), null)
 })

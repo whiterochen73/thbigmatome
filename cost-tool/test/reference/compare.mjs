@@ -11,7 +11,7 @@ const [refDir, mockHtml, mockEntries] = process.argv.slice(2)
 if (!mockEntries) throw new Error('引数が足りない')
 const read = (p) => JSON.parse(readFileSync(p, 'utf8'))
 const diffs = []
-const orderOnly = { select: new Set(), detail: 0, role: 0 }
+const orderOnly = { select: new Set(), detail: 0, role: 0, outside: 0 }
 const note = (what, a, b) => { if (diffs.length < 40) diffs.push({ what, mock: a, app: b }); diffs.total = (diffs.total ?? 0) + 1 }
 let checks = 0
 const same = (what, a, b) => { checks++; if (JSON.stringify(a) !== JSON.stringify(b)) note(what, a, b) }
@@ -20,6 +20,7 @@ const same = (what, a, b) => { checks++; if (JSON.stringify(a) !== JSON.stringif
 const comp = read(new URL('../../app/competitions/pennant.json', import.meta.url))
 const mine = deriveEntries(read(`${refDir}/cards.json`), read(`${refDir}/costs/pennant.json`), comp)
 const old = new Map(read(mockEntries).map((e) => [e.id, e]))
+const seriesOf = new Map(mine.map((e) => [e.id, e.series]))
 same('人数', old.size, mine.length)
 for (const e of mine) {
   const o = old.get(e.id)
@@ -41,7 +42,7 @@ const shown = async (page) => {
   try {
     await page.locator('#app:not([hidden])').waitFor()
   } catch (e) {
-    const state = await page.evaluate(() => ({ url: location.href.slice(0, 120), ready: document.readyState, ids: [...document.body.children].map((c) => `${c.id}${c.hidden ? '(hidden)' : ''}`).join(' ') }))
+    const state = await page.evaluate(() => ({ url: location.href.slice(0, 120), status: { ...document.getElementById('status')?.dataset }, ready: document.readyState, ids: [...document.body.children].map((c) => `${c.id}${c.hidden ? '(hidden)' : ''}`).join(' ') }))
     console.log('画面が出ない', JSON.stringify(state), logs.get(page).slice(-12))
     throw e
   }
@@ -128,7 +129,16 @@ for (let n = 0; n < 60; n++) {
     await shown(p)
     await p.click('#field summary')
   }
-  for (const [what, sel] of [['集計', '#sum div'], ['違反', '#warn div, #warn p span'], ['守備位置', '#board button'], ['1軍2軍', '#members h2, #members .pool'], ['出す人', '#fhead, .fp'], ['タブ', '#tabs [data-tab=t]']]) {
+  /* 外の世界の投手・野手の警告は、見本は人数が 3 を超えれば出し、画面は Dugout と同じく全員が片側の時だけ出す。反対側がいる編成は見本の分を外して比べる */
+  const out = team.m.filter(([id, , sq]) => sq === 1 && (seriesOf.get(id) === 'original' || !comp.teamTypes.find((t) => t.id === team.type).native.includes(seriesOf.get(id))))
+  const oneSide = { 投手: out.every(([, k]) => ['pit', 'rel', 'opn'].includes(k)), 野手: out.every(([, k]) => k === 'fld') }
+  await both(`編成${n} 違反`, async (p) => (await text(p, '#warn div, #warn p span')).filter((w) => {
+    const side = /^外の世界の(投手|野手)3人まで$/.exec(w)?.[1]
+    if (p !== mock || !side || oneSide[side]) return true
+    orderOnly.outside++
+    return false
+  }))
+  for (const [what, sel] of [['集計', '#sum div'], ['守備位置', '#board button'], ['1軍2軍', '#members h2, #members .pool'], ['出す人', '#fhead, .fp'], ['タブ', '#tabs [data-tab=t]']]) {
     await both(`編成${n} ${what}`, (p) => text(p, sel))
   }
   /* 所属の行。契約の選択肢は文字から除き、順は別に数える */
@@ -184,6 +194,7 @@ for (const [id, rows] of b) {
 console.log(`detail: ${b.length} 人、行の差の内訳 ${JSON.stringify(kinds)}`)
 await browser.close()
 await server.close()
+console.log(`見本だけが出す外の世界の投手・野手の警告 ${orderOnly.outside} 件`)
 console.log(`役割の表示を読み替えた数 ${orderOnly.role}`)
 console.log(`順だけの差: 詳細のコスト欄 ${orderOnly.detail} 件、契約の選択肢の並び [${[...orderOnly.select].join(' | ')}]`)
 console.log(`確認 ${checks}、差 ${diffs.total ?? 0}`)

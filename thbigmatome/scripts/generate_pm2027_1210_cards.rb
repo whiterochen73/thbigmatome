@@ -144,6 +144,11 @@ module Pm2027v1210
       # 577〜595 だけを作り直す。596 以降（THBIG2026。scripts/generate_thbig2026_cards.rb）は読み書きともに変えない
       kept = existing.reject { |r| (@base_seq...(@base_seq + @cards.size)).cover?(r["card_seq"].to_i) }
       added = key == :cards ? @rows : @children.fetch(key)
+      # original_kind（cmd_3106。コスト検索ツールの区分）はこの生成の対象外なので、今の CSV の値を引き継ぐ
+      if key == :cards && header.include?("original_kind")
+        kinds = existing.to_h { |r| [ r["card_seq"], r["original_kind"] ] }
+        added = added.map { |r| r.merge("original_kind" => kinds[r["card_seq"]]) }
+      end
       body = (kept + added).each_with_index.sort_by { |r, i| [ r["card_seq"].to_i, i ] }.map(&:first)
       CSV.generate_line(header, row_sep: sep) + body.map { |r| Pm2027v1210.line(header, r, sep) }.join
     end

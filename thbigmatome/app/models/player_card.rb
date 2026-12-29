@@ -32,6 +32,10 @@ class PlayerCard < ApplicationRecord
   # CSV の通し番号（取り込みの鍵。既存の旧行は取り込みの最初の 1 回が埋める）
   validates :card_seq, uniqueness: true, allow_nil: true
 
+  # オリジナル（PM）系のカードの区分（PM・AP・完走カード）。コスト検索ツールの書き出しが使う。ほかのカードは空
+  ORIGINAL_KINDS = %w[pm ap kanso].freeze
+  validates :original_kind, inclusion: { in: ORIGINAL_KINDS }, allow_nil: true
+
   # 同じ選手の別のカードを見分ける印。variant（エイプリル・UR・チーム名など）があればそれ、無ければ帯のチーム名・印（team_label）。
   # 帯が GLADIATS（オリジナルの通常カード）のものはどちらも持たず nil
   def version_label

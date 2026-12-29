@@ -15,7 +15,12 @@ export const setConfig = (page, over) => page.route('**/js/config.js', (route) =
   body: `export const CONFIG = ${JSON.stringify({ competition: 'pennant', initialList: 'button', icons: 'all', ...over })}`,
 }))
 
-export const ready = (page) => page.locator('#app:not([hidden])').waitFor()
+/* 画面が出ない時は、失敗の種類(data・timeout・exception・script)か読み込み中かを出して落とす */
+export async function ready(page) {
+  await page.locator('#app:not([hidden]), #status[data-state=error]').first().waitFor()
+  const reason = await page.evaluate(() => (document.getElementById('app').hidden ? document.getElementById('status').dataset.reason : null))
+  expect(reason, '画面が出ない').toBeNull()
+}
 export const isPc = (page) => page.viewportSize().width >= 1000
 export const tab = async (page, t) => { if (!isPc(page)) await page.click(`#tabs [data-tab=${t}]`) }
 export const listIds = (page) => page.$$eval('#list li[data-id]', (a) => a.map((e) => e.dataset.id))

@@ -1,5 +1,5 @@
 /* 共有URL。# より後ろはサーバーへ送られない */
-import { clean } from './calc.js'
+import { clean, isText } from './calc.js'
 
 const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const unb64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))
@@ -17,7 +17,7 @@ export function readShare(model, hash) {
     return null
   }
   if (!o || typeof o !== 'object' || o.c !== model.comp.id) return null
-  const ids = (Array.isArray(o.m) ? o.m : []).filter(Array.isArray).map((x) => String(x[0]))
+  const ids = (Array.isArray(o.m) ? o.m : []).filter((x) => Array.isArray(x) && isText(x[0])).map((x) => x[0])
   const missing = new Set(ids.filter((id) => !model.byId.has(id))).size
   return { team: clean(model, o), missing }
 }

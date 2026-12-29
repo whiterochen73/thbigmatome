@@ -122,3 +122,30 @@ test('§8.2 clean: 形の違う値・継承されたキーで壊れない', () =
   const r = clean(m, { type: 'constructor', m: [['1', 'constructor', 1], ['__proto__', 'fld', 1], ['toString', 'fld', 1]] })
   assert.deepEqual(r, { type: 'normal', m: [['1', 'fld', 1]], f: {} })
 })
+
+/* cmd_3106/subtask_3106m: 外の世界枠の内訳の警告は Dugout と同じ出方（Team.outside_world_balance_ok? を写した式と突き合わせる） */
+const dugoutBalanceOk = (cons) => cons.length < 4 ||
+  (cons.some((c) => c !== 'fld') && cons.some((c) => c === 'fld' || c === 'two'))
+
+test('§3.7 外の世界枠 Dugout と同じ: 3〜6 人の全部の内訳で、投手・野手の警告の有無が一致する', () => {
+  const kinds = ['pit', 'rel', 'opn', 'fld', 'two']
+  let n = 0
+  const walk = (cons, from) => {
+    if (cons.length >= 3) {
+      const p = outProblems(cons)
+      assert.equal(p.some((x) => /の(投手|野手) 3人まで/.test(x)), !dugoutBalanceOk(cons), cons.join(' '))
+      assert.equal(p.includes('外の世界の投手 3人まで'), !dugoutBalanceOk(cons) && cons[0] !== 'fld', cons.join(' '))
+      n++
+    }
+    if (cons.length < 6) for (let i = from; i < kinds.length; i++) walk([...cons, kinds[i]], i)
+  }
+  walk([], 0)
+  assert.equal(n, 35 + 70 + 126 + 210)
+})
+
+test('§3.7 外の世界枠 Dugout と同じ: 投手 4 人と野手 1 人は超過だけ、投手 5 人は超過と投手の警告', () => {
+  assert.deepEqual(outProblems(['pit', 'pit', 'pit', 'pit', 'fld']), ['外の世界枠 1人超過'])
+  assert.deepEqual(outProblems(['pit', 'pit', 'pit', 'pit', 'pit']), ['外の世界枠 1人超過', '外の世界の投手 3人まで'])
+  const m = outside(['pit', 'pit', 'pit', 'pit', 'fld'])
+  assert.equal(totals(m, teamOf(m, ids(5))).outBal, false)
+})

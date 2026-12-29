@@ -200,9 +200,7 @@ function start(data) {
     if (matchMedia('(min-width:1000px)').matches) $('#more').open = true
     $$('.ttype').forEach((s) => { s.innerHTML = competition.teamTypes.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}チーム</option>`).join('') })
 
-    let saved = null
-    try { saved = JSON.parse(store.get(KEY)) } catch { /* 壊れた保存は空にする */ }
-    team = clean(model, saved)
+    try { team = clean(model, JSON.parse(store.get(KEY))) } catch { /* 壊れた保存は使わない */ }
 
     $('#count').onclick = (ev) => {
       if (!ev.target.closest('#showall')) return
@@ -356,17 +354,22 @@ function start(data) {
         .finally(() => { probing = false })
     }, true)
 
-    $('#app').hidden = false
     renderSum(); renderList(); renderTeam(); renderTray()
     readHash()
+    /* 描き終えてから出す。途中の例外では作りかけの画面を出さない */
+    $('#app').hidden = false
   }
   init()
 }
 
+/* 失敗は boot.js が画面に出す。reason は失敗の種類 */
+const failure = (reason, cause) => Object.assign(new Error(reason, { cause }), { reason })
 const data = await loadData({ competition: CONFIG.competition, fetch: window.fetch.bind(window), reload, session })
+if (data.status === 'error') throw failure('data')
 if (data.status === 'ok') {
-  start(data)
-} else if (data.status === 'error') {
-  $('#status').hidden = false
-  $('#retry').onclick = reload
+  try {
+    start(data)
+  } catch (e) {
+    throw failure('exception', e)
+  }
 }

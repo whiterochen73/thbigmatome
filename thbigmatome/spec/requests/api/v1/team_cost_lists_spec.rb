@@ -50,7 +50,7 @@ RSpec.describe "Api::V1::TeamCostLists", type: :request do
   it "CV-INV07: 版が 1 つも無ければ cost_list は null" do
     Cost.destroy_all
 
-    expect(get_cost_list).to eq("cost_list" => nil)
+    expect(get_cost_list).to eq("cost_list" => nil, "normal_contract" => true)
   end
 
   # Test Basis: context/thbig-dugout-permission-redesign.md PERM-025

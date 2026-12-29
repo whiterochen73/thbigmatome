@@ -110,6 +110,14 @@ RSpec.describe "コストの初期データ（production_costs.rb）と Wiki の
     expect(membership.selected_cost_value(latest_cost)).to eq(12)
   end
 
+  # Test Basis: cmd_3108（AMB-29 の 2026-12-29 追記）。値は今の 5 と 3 のまま（本体の読み）。前の版は変えない
+  it "藤原 理沙・川口 息吹は 2026年12月版だけに、通常と同じ値の二刀流がある" do
+    { "藤原理沙" => [ [ 6, nil ], [ 6, nil ], [ 5, 5 ] ], "川口息吹" => [ [ 3, nil ], [ 3, nil ], [ 3, 3 ] ] }.each do |key, expected|
+      rows = CostPlayer.joins(:cost, :player).where(players: { character_key: key }, player_card_id: nil).order("costs.start_date")
+      expect(rows.pluck(:normal_cost, :two_way_cost)).to eq(expected), key
+    end
+  end
+
   describe "PM2027 の 144 枚" do
     it "照合の表は 144 枚で、Wiki の数値がある 126 枚と Wiki に行が無い 18 枚に分かれる" do
       expect(fixture.size).to eq(144)

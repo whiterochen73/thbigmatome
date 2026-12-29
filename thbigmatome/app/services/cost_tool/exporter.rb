@@ -40,7 +40,7 @@ module CostTool
         next report_failure if @errors.any?
 
         write(data, work)
-        @out.puts "EXPORT OK entries=#{data[:entries].size} cards=#{data[:card_count]} new_images=#{data[:new_images].size}"
+        @out.puts "EXPORT OK entries=#{data[:entries].size} cards=#{data[:card_count]} new_images=#{data[:new_images].size} no_cost=#{no_cost_count(data)}"
         true
       end
     rescue StandardError => e
@@ -68,19 +68,26 @@ module CostTool
 
     # DB と画像を読む段。読み取り専用のトランザクションで動かし、最後は必ず巻き戻す
     def collect(work)
-      guard = TableGuard.new
       data = nil
       ActiveRecord::Base.transaction(requires_new: true) do
-        ActiveRecord::Base.connection.execute("SET TRANSACTION READ ONLY")
-        guard.watch do
-          data = build
-          data[:new_images] = @errors.empty? ? convert_images(data[:images], work) : []
+        connection = ActiveRecord::Base.connection
+        connection.execute("SET TRANSACTION READ ONLY")
+        guard = TableGuard.new(connection)
+        begin
+          guard.watch do
+            data = build
+            # 画像の添付を読むのは attach_images だけ。それより前に添付の表を読んでいたら違反
+            guard.check_locks(TableGuard::CARD_TABLES)
+            attach_images(data)
+            guard.check_locks(TableGuard::CARD_TABLES + TableGuard::IMAGE_TABLES)
+            data[:new_images] = @errors.empty? && guard.violations.empty? ? guard.forbid_sql { convert_images(data[:images], work) } : []
+          end
         rescue ActiveRecord::StatementInvalid => e
           @errors << "DB の読み取りに失敗した: #{e.message.lines.first.to_s.strip}"
         end
+        @errors.concat(guard.violations)
         raise ActiveRecord::Rollback
       end
-      @errors.concat(guard.violations)
       data
     end
 
@@ -91,9 +98,8 @@ module CostTool
       @cost = Cost.find_by(rules_year: RULES_YEAR)
       @errors << "#{RULES_YEAR} のコスト表（costs.rules_year）が無い" unless @cost
       @printed = CSV.read(@csv_path, headers: true, encoding: "bom|utf-8").to_h { |r| [ r["card_seq"].to_s, [ r["number"], r["name"] ] ] }
-      @images_by_name = {}
 
-      cards = load_cards
+      cards = @cards = load_cards
       # 空のデータを公開しない（人はカードから作るので、カードが 0 件なら人も 0 件）
       @errors << "書き出すカードが 0 件" if cards.empty?
       cards.each { |card| check_card(card) }
@@ -106,8 +112,7 @@ module CostTool
       end
       entries.sort_by! { |e| e[:id].to_i }
 
-      { entries: entries, costs: entries.to_h { |e| [ e[:id], costs[e[:id]] ] }, sets: build_sets(cards),
-        card_count: cards.size, images: @images_by_name }
+      { entries: entries, costs: entries.to_h { |e| [ e[:id], costs[e[:id]] ] }, sets: build_sets(cards), card_count: cards.size }
     end
 
     def load_cards
@@ -116,7 +121,6 @@ module CostTool
                           { player_card_defenses: :condition },
                           { player_card_traits: [ :trait_definition, :condition ] },
                           { player_card_abilities: [ :ability_definition, :condition ] },
-                          { card_image_attachment: :blob },
                           { player: [ :cost_players, { player_cards: [ :card_set, :player_card_defenses ] } ] })
                 .order(:card_seq, :id)
                 .to_a
@@ -129,7 +133,6 @@ module CostTool
     def check_card(card)
       @errors << "CSV に行が無い: #{label(card)}" unless card.card_seq && @printed.key?(card.card_seq.to_s)
       @errors << "区分（original_kind）が無いか不正: #{label(card)}" if original?(card) && !PlayerCard::ORIGINAL_KINDS.include?(card.original_kind)
-      @errors << "画像が無い: #{label(card)}" unless card.card_image_attachment
     end
 
     # PM のカードは 1 枚で 1 人。ほかはカードセット・選手・版が同じ投手カードと野手カードを 1 人にまとめる。並びは投手、野手
@@ -166,7 +169,7 @@ module CostTool
         abilities: build_skills(card.player_card_abilities, :ability_definition),
         uniqueTraits: card.unique_traits.presence&.gsub("\r\n", "\n"),
         injuryTraits: build_injury_traits(card),
-        image: image_name(card) }
+        image: nil }
     end
 
     def build_defenses(card)
@@ -259,13 +262,19 @@ module CostTool
 
     # ---- 画像 ----
 
-    def image_name(card)
-      blob = card.card_image_attachment&.blob
-      return nil unless blob
+    # カードの画像の添付を読み、出力の画像の名前を入れる。添付は PlayerCard の card_image の関連からだけ引く
+    def attach_images(data)
+      ActiveRecord::Associations::Preloader.new(records: @cards, associations: { card_image_attachment: :blob }).call
+      entries = data[:entries].flat_map { |e| e[:cards] }.index_by { |c| c[:seq] }
+      data[:images] = {}
+      @cards.each do |card|
+        blob = card.card_image_attachment&.blob
+        next @errors << "画像が無い: #{label(card)}" unless blob
 
-      name = "#{card.card_seq}-#{Digest::SHA256.hexdigest("#{blob.checksum}|#{IMAGE_SPEC}")[0, 12]}.webp"
-      @images_by_name[name] = [ card.card_seq, blob ]
-      name
+        name = "#{card.card_seq}-#{Digest::SHA256.hexdigest("#{blob.checksum}|#{IMAGE_SPEC}")[0, 12]}.webp"
+        data[:images][name] = [ card.card_seq, blob ]
+        entries.fetch(card.card_seq)[:image] = name
+      end
     end
 
     def convert_images(images, work)
@@ -294,14 +303,25 @@ module CostTool
         "costs/#{COMPETITION}.json" => json(format: FORMAT, competition: COMPETITION, costName: @cost.name, rulesYear: RULES_YEAR, entries: data[:costs])
       }
       files.each { |path, body| File.write(File.join(@out_dir, path), body) }
-      File.write(File.join(@out_dir, "meta.json"), json(meta(data, files)))
+      write_at_once(File.join(@out_dir, "meta.json"), json(meta(data, files)))
     end
+
+    # 書き終えてから名前を付ける。途中で失敗しても meta.json は作られない
+    def write_at_once(path, body)
+      temporary = "#{path}.tmp"
+      File.write(temporary, body)
+      File.rename(temporary, path)
+    ensure
+      FileUtils.rm_f(temporary)
+    end
+
+    def no_cost_count(data) = data[:costs].values.count { |c| c && c[:contracts].empty? }
 
     def meta(data, files)
       config = Team::COST_LIMIT_CONFIG
       { format: FORMAT, exportedAt: Time.current.in_time_zone("Asia/Tokyo").iso8601, dugoutVersion: @version,
         counts: { entries: data[:entries].size, cards: data[:card_count], images: data[:images].size,
-                  noCost: data[:costs].values.count { |c| c[:contracts].empty? } },
+                  noCost: no_cost_count(data) },
         limits: { totalCap: config["team_total_max_cost"],
                   firstCaps: config["first_squad_tiers"].map { |t| [ t["min_players"], t["max_cost"] ] },
                   firstMin: config["first_squad_minimum_players"], firstMax: RosterConstraintChecker::FIRST_SQUAD_MAX,

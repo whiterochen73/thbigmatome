@@ -53,7 +53,7 @@ RSpec.describe CostTool::Exporter, :cost_tool do
     it "終了の行・件数・SHA-256・上限を出し、meta.json を書く" do
       ok, log = export
       expect(ok).to be(true), log
-      expect(log.lines.last.chomp).to eq("EXPORT OK entries=3 cards=4 new_images=4")
+      expect(log.lines.last.chomp).to eq("EXPORT OK entries=3 cards=4 new_images=4 no_cost=1")
       meta = json("meta.json")
       expect(meta.keys).to eq(%w[format exportedAt dugoutVersion counts limits sha256])
       expect(meta["exportedAt"]).to end_with("+09:00")
@@ -169,6 +169,22 @@ RSpec.describe CostTool::Exporter, :cost_tool do
     end
   end
 
+  describe "meta.json の書き方" do
+    before { basic_cards }
+
+    it "書いている途中で失敗したら、meta.json も書きかけのファイルも残らない" do
+      allow(File).to receive(:write).and_call_original
+      allow(File).to receive(:write).with(/meta\.json/, anything) do |path, body|
+        IO.write(path, body[0, 10])
+        raise Errno::ENOSPC
+      end
+      ok, log = export
+      expect(ok).to be(false), log
+      expect(log).to match(/^EXPORT NG: .*ENOSPC/)
+      expect(Dir.children(out_dir).grep(/meta/)).to eq([])
+    end
+  end
+
   describe "画像" do
     before { basic_cards }
 
@@ -191,12 +207,12 @@ RSpec.describe CostTool::Exporter, :cost_tool do
     it "none と、HAVE に全部の名前がある時は 1 枚も変換しない" do
       expect(Vips::Image).not_to receive(:thumbnail)
       ok, log = export(images: "none")
-      expect([ ok, log.lines.last.chomp ]).to eq([ true, "EXPORT OK entries=3 cards=4 new_images=0" ])
+      expect([ ok, log.lines.last.chomp ]).to eq([ true, "EXPORT OK entries=3 cards=4 new_images=0 no_cost=1" ])
       have = File.join(@dir, "have.txt")
       File.write(have, [ @pit, @fld, @pm, @free_card ].map { |c| "#{expected_name(c)}\n" }.join)
       second = File.join(@dir, "out2").tap { |d| Dir.mkdir(d) }
       ok, log = export(have_path: have, out_dir: second)
-      expect([ ok, log.lines.last.chomp ]).to eq([ true, "EXPORT OK entries=3 cards=4 new_images=0" ])
+      expect([ ok, log.lines.last.chomp ]).to eq([ true, "EXPORT OK entries=3 cards=4 new_images=0 no_cost=1" ])
       expect(Dir.glob(File.join(second, "img/*"))).to be_empty
     end
 
@@ -273,23 +289,57 @@ RSpec.describe CostTool::Exporter, :cost_tool do
       end
     end
 
-    { "teams" => -> { Team.count }, "team_memberships" => -> { TeamMembership.first }, "users" => -> { User.count },
+    def sql(text, name = nil) = ActiveRecord::Base.connection.select_all(text, name).to_a
+
+    {
+      "teams" => -> { Team.count }, "team_memberships" => -> { TeamMembership.first }, "users" => -> { User.count },
       "games" => -> { Game.count }, "imported_stats" => -> { ImportedStat.count },
-      "users（カンマの結合）" => -> { ActiveRecord::Base.connection.select_all("SELECT 1 FROM players, users LIMIT 1") } }.each do |label, rogue|
+      "カンマの結合" => -> { sql("SELECT 1 FROM players, users LIMIT 1") },
+      "大文字の混在" => -> { sql("SELECT DISPLAY_NAME FROM players, USERS") },
+      "U& の識別子" => -> { sql('SELECT 1 FROM U&"\\0075sers"') },
+      "schema 付き" => -> { sql("SELECT 1 FROM PUBLIC.Users") },
+      "名前が SCHEMA の問い合わせ" => -> { sql("SELECT * FROM users", "SCHEMA") },
+      "名前が TRANSACTION の問い合わせ" => -> { sql("SELECT * FROM users", "TRANSACTION") },
+      "シーケンス" => -> { sql("SELECT last_value FROM users_id_seq") },
+      "blob の単独の読み取り" => -> { ActiveStorage::Blob.pluck(:filename) },
+      "カードの画像でない添付" => -> { ActiveStorage::Attachment.where(record_type: "User").to_a },
+      "カードの画像の添付を自分で読む" => -> { ActiveStorage::Attachment.where(record_type: "PlayerCard", name: "card_image").to_a }
+    }.each do |label, rogue|
       it "許した表の外（#{label}）を読んだら失敗にする" do
-        during_export(&rogue)
+        during_export { instance_exec(&rogue) }
         expect_ng("読んではいけない表")
+        expect(Dir.children(out_dir)).to be_empty
       end
     end
 
-    it "表の分からない SQL を実行したら失敗にする" do
-      during_export { ActiveRecord::Base.connection.select_value("SELECT current_user") }
-      expect_ng("表の分からない")
+    it "savepoint の巻き戻しで読んだ跡を消したら失敗にする" do
+      during_export do
+        ActiveRecord::Base.transaction(requires_new: true) do
+          User.count
+          raise ActiveRecord::Rollback
+        end
+      end
+      expect_ng("巻き戻し")
     end
 
-    it "カードの画像でない添付を読んだら失敗にする" do
-      during_export { ActiveStorage::Attachment.where(record_type: "User").to_a }
-      expect_ng("カードの画像でない")
+    it "別の接続で読んだら失敗にする" do
+      pool = ActiveRecord::Base.connection_pool
+      other = pool.checkout
+      begin
+        during_export { other.select_value("SELECT count(*) FROM users") }
+        expect_ng("別の接続")
+      ensure
+        pool.checkin(other)
+      end
+    end
+
+    it "画像の変換の間に SQL を実行したら失敗にする" do
+      allow(Vips::Image).to receive(:thumbnail).and_wrap_original do |original, *args|
+        ActiveStorage::Blob.pluck(:filename)
+        original.call(*args)
+      end
+      expect_ng("画像の変換の間")
+      expect(Dir.children(out_dir)).to be_empty
     end
 
     it "書き込もうとしたら失敗にする。終わった後は書き込める" do

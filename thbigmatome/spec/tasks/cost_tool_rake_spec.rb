@@ -59,7 +59,7 @@ RSpec.describe "cost_tool:export", :cost_tool do
       ENV["COST_TOOL_OUT"] = dir
       ENV["DUGOUT_VERSION"] = "v-test"
       status, out = run_task
-      expect([ status, out.lines.last.chomp ]).to eq([ 0, "EXPORT OK entries=1 cards=1 new_images=1" ])
+      expect([ status, out.lines.last.chomp ]).to eq([ 0, "EXPORT OK entries=1 cards=1 new_images=1 no_cost=1" ])
     end
   end
 end

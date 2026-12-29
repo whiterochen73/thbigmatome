@@ -6,6 +6,12 @@ require "tmpdir"
 module CostToolHelper
   MARK = "ZZMARK-3106".freeze
 
+  # 書き出しの表の検査は、トランザクションが持つ表のロックを読む。試験の外側のトランザクションがあると準備の行の表までロックに残るので、
+  # この組はトランザクションで包まず、後で表を空にする
+  def self.included(base)
+    base.use_transactional_tests = false
+  end
+
   def cost_tool_setup
     @csv_rows = {}
     @seq = 1000
@@ -65,4 +71,8 @@ module CostToolHelper
   end
 end
 
-RSpec.configure { |config| config.include CostToolHelper, :cost_tool }
+RSpec.configure do |config|
+  config.include CostToolHelper, :cost_tool
+  config.before(:context, :cost_tool) { DatabaseCleaner.strategy = :truncation }
+  config.after(:context, :cost_tool) { DatabaseCleaner.strategy = :transaction }
+end

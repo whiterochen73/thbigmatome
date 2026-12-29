@@ -106,6 +106,22 @@ class Player < ApplicationRecord
     { rows: shown, kinds: kinds, column_hidden: masked && shown.none? { |row| row[:normal_cost].present? } }
   end
 
+  # 一覧で 1 人ずつ引かないように、PM のカードの選手が使う同名のハチナイの選手（fallback_hachinai_player）をまとめて引いて持たせる（cmd_3109）
+  def self.preload_hachinai_fallbacks(players)
+    targets = players.filter_map { |player| (name = player.send(:fallback_lookup_name)) && [ player, name ] }
+    return if targets.empty?
+
+    candidates = hachinai_name_candidates(targets.map(&:last).uniq).to_a.group_by { |c| c.name.delete(" 　") }
+    targets.each do |player, name|
+      player.send(:remember_fallback_hachinai_player, candidates.fetch(name, []).find { |c| c.id != player.id && c.has_hachinai61_card? })
+    end
+  end
+
+  def self.hachinai_name_candidates(names)
+    includes(:cost_players, player_cards: :card_set).where("REPLACE(REPLACE(name, ' ', ''), '　', '') IN (?)", names).order(:id)
+  end
+  private_class_method :hachinai_name_candidates
+
   def available_cost_types
     types = []
     two_way = hachinai_two_way?
@@ -363,17 +379,20 @@ class Player < ApplicationRecord
 
   def fallback_hachinai_player
     return @fallback_hachinai_player if defined?(@fallback_hachinai_player)
-    return @fallback_hachinai_player = nil if direct_hachinai_two_way?
-    return @fallback_hachinai_player = nil unless has_original_series_card?
 
-    normalized_name = normalized_lookup_name
-    return @fallback_hachinai_player = nil if normalized_name.blank?
+    name = fallback_lookup_name
+    remember_fallback_hachinai_player(name && self.class.send(:hachinai_name_candidates, [ name ]).where.not(id: id).detect(&:has_hachinai61_card?))
+  end
 
-    @fallback_hachinai_player =
-      Player.includes(:cost_players, player_cards: :card_set)
-            .where.not(id: id)
-            .where("REPLACE(REPLACE(name, ' ', ''), '　', '') = ?", normalized_name)
-            .detect { |candidate| candidate.has_hachinai61_card? }
+  # 同名のハチナイの選手を探す時の名前。探さない選手（ハチナイの本人・PM のカードの無い選手）は nil
+  def fallback_lookup_name
+    return nil if direct_hachinai_two_way? || !has_original_series_card?
+
+    normalized_lookup_name.presence
+  end
+
+  def remember_fallback_hachinai_player(player)
+    @fallback_hachinai_player = player
   end
 
   # PM（オリジナル）のカードセット（PM2026・PM2027・…）のカードを持つか。set_type の文字列でなく series（original）で見る

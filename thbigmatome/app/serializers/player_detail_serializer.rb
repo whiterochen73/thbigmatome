@@ -9,16 +9,22 @@ class PlayerDetailSerializer < ActiveModel::Serializer
   end
 
   # 新しい改定が上・各改定の中は選手の既定が先でカードごとの行が続く（Player#cost_rows）
+  # 一覧（instance_options の list）では、2027 の呼び名の出し分けをしない（cmd_3109。詳細だけが使う）
   attribute :costs do
-    normal_cost_display[:rows]
+    detail? ? normal_cost_display[:rows] : object.cost_rows
   end
 
-  attribute :normal_cost_contract_kinds do
+  attribute :normal_cost_contract_kinds, if: :detail? do
     normal_cost_display[:kinds]
   end
 
-  attribute :normal_cost_column_hidden do
+  attribute :normal_cost_column_hidden, if: :detail? do
     normal_cost_display[:column_hidden]
+  end
+
+  # attribute の if: から呼ばれるので公開にする
+  def detail?
+    !@instance_options[:list]
   end
 
   private

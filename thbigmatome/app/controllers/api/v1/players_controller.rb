@@ -2,7 +2,8 @@ class Api::V1::PlayersController < Api::V1::BaseController
   before_action :authorize_commissioner!, only: [ :create, :update, :destroy ]
   def index
     players = Player.includes(player_cards: [ :card_set, :card_image_attachment, :card_image_blob ], cost_players: :cost).all.order(:id)
-    render json: players, each_serializer: PlayerDetailSerializer
+    # 一覧はコスト欄を画面に出さないので、呼び名の判定（1 人ごとの問い合わせ）はしない
+    render json: players, each_serializer: PlayerDetailSerializer, list: true
   end
 
   def show

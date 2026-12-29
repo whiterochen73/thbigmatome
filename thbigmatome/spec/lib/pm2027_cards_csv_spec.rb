@@ -34,7 +34,7 @@ RSpec.describe "PM2027 の CSV 行" do
   let(:children) { %w[player_card_defenses player_card_traits player_card_abilities player_card_exclusive_catchers] }
 
   def child_rows(name, seq) = table(name).select { |r| r["card_seq"] == seq.to_s }.map(&:to_h)
-  def strip_seq(h) = h.reject { |k, _| %w[card_seq card_source].include?(k) }
+  def strip_seq(h) = h.reject { |k, _| %w[card_seq card_source original_kind].include?(k) }
   # 12/10 版（cmd_2007）で、11/13 版の行に対して変えた列（pm2027_1210_cards_csv_spec が確かめる）
   PATCHES_1210 = { 440 => { "official_use_prohibited" => "true", "name" => "智夜 (旧)", "variant" => "旧", "base_player_name" => "智夜" }, 501 => { "number" => "6", "irc_macro_name" => "6" }, 558 => { "official_use_prohibited" => "true" } }.freeze
 
@@ -53,7 +53,7 @@ RSpec.describe "PM2027 の CSV 行" do
 
   it "PM2026 の 135 行と子表の行は、cmd_1898 の 2 行（365・368 の持ち主と variant）以外変わっていない" do
     files = %w[player_cards player_card_defenses player_card_traits player_card_abilities player_card_exclusive_catchers]
-    parts = files.map { |f| table(f).select { |r| PM2026_SEQS.cover?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.except("team_label", "biorhythm_effect").to_a) } }
+    parts = files.map { |f| table(f).select { |r| PM2026_SEQS.cover?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.except("team_label", "biorhythm_effect", "original_kind").to_a) } }
     expect(parts.map(&:size)).to eq([ 135, 265, 152, 7, 3 ])
     expect(Digest::SHA256.hexdigest(parts.flatten.join("\n"))).to eq(PM2026_DIGEST)
   end

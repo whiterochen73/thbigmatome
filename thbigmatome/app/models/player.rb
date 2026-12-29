@@ -192,6 +192,17 @@ class Player < ApplicationRecord
     cost_row_for_lookup(cost_list_id, exact_player_card_id)&.public_send(cost_type)
   end
 
+  # フィールドコスト用の役割と値（Y27-INV13）。契約（selected_cost_type）を見ずに、カードとコスト表だけで決める。
+  # fielder_only_cost が引ければ fielder でその値。引けずに主な位置が投手なら pitcher（値は nil）。
+  # それ以外（カードが無い時を含む）は fielder で normal_cost（引けなければ nil）
+  def field_role_and_cost(card, cost_list)
+    fielder_cost = cost_value_or_nil("fielder_only_cost", cost_list, exact_player_card_id: card&.id)
+    return [ "fielder", fielder_cost ] if fielder_cost
+    return [ "pitcher", nil ] if card&.primary_position_pitcher?
+
+    [ "fielder", cost_value_or_nil("normal_cost", cost_list, exact_player_card_id: card&.id) ]
+  end
+
   # そのカード専用の値を持つ行があるか（値が全部空の行は、無いのと同じ）
   def card_cost_row?(cost_list, player_card_id)
     card_cost_row(extract_cost_list_id(cost_list), player_card_id).present?

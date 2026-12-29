@@ -95,8 +95,7 @@ module CostTool
 
     def build
       @rule_set = RuleSet.for_year(RULES_YEAR)
-      @cost = Cost.find_by(rules_year: RULES_YEAR)
-      @errors << "#{RULES_YEAR} のコスト表（costs.rules_year）が無い" unless @cost
+      @cost = select_cost
       @printed = CSV.read(@csv_path, headers: true, encoding: "bom|utf-8").to_h { |r| [ r["card_seq"].to_s, [ r["number"], r["name"] ] ] }
 
       cards = @cards = load_cards
@@ -111,8 +110,21 @@ module CostTool
         costs[entry[:id]] = build_cost(members) if @cost
       end
       entries.sort_by! { |e| e[:id].to_i }
+      # 全員コスト無しのデータを公開しない（版に行が無い・値が空）
+      @errors << "コスト表 #{@cost.name} から引けるコストが 1 人分も無い" if @cost && costs.any? && costs.values.all? { |c| c[:contracts].empty? }
 
       { entries: entries, costs: entries.to_h { |e| [ e[:id], costs[e[:id]] ] }, sets: build_sets(cards), card_count: cards.size }
+    end
+
+    # コスト表の版は Dugout と同じ引き方で選ぶ（印が 1 つも無ければ開始日が最新の版。cmd_3107）。前の年の版で代用はしない。
+    # 使えなければ理由を足して nil
+    def select_cost
+      cost = CostVersionResolver.new.for_rules_year(RULES_YEAR)
+      return cost if CostRulesYearStamp.started_from_default?(cost)
+
+      chosen = cost ? "（選んだ版 #{CostRulesYearStamp.describe_version(cost)}）" : ""
+      @errors << "#{RULES_YEAR} のコスト表（開始日が #{CostRulesYearStamp::DEFAULT_FROM} 以後の版）が無い#{chosen}"
+      nil
     end
 
     def load_cards

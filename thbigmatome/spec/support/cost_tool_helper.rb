@@ -15,7 +15,7 @@ module CostToolHelper
   def cost_tool_setup
     @csv_rows = {}
     @seq = 1000
-    @cost = create(:cost, name: "2026年12月コスト改定", rules_year: 2027)
+    @cost = create(:cost, name: "2026年12月コスト改定", start_date: Date.new(2026, 12, 19), rules_year: 2027)
     @sets = {
       annual: create(:card_set, name: "THBIG2026", year: 2026, set_type: "annual", series: "touhou", is_current: true),
       pm: create(:card_set, name: "PM2027", year: 2027, set_type: "pm2027", series: "original", is_current: true),

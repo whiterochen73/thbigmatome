@@ -82,8 +82,8 @@ class Player < ApplicationRecord
       types << "relief_only_cost"
     end
 
-    # 二刀流: 投手カードと野手カード両方を持つ、またはハチナイ二刀流（片方カードのみでも可）
-    if pitcher_and_fielder || two_way
+    # 二刀流: 投手カードと野手カード両方を持つ、またはハチナイ二刀流（片方カードのみでも可）、または自動で二刀流にする選手（cmd_3104）
+    if pitcher_and_fielder || two_way || loaded_cards.any? { |c| auto_two_way_contract?(c) }
       types << "two_way_cost"
     end
 
@@ -103,7 +103,8 @@ class Player < ApplicationRecord
   # card: 登録しているカード（無ければ nil＝選手の持つカード全体で見る）。時点に依らない選べる契約は available_cost_types のまま
   def available_cost_types_at(rule_set, card = nil)
     types = available_cost_types
-    return types if rule_set.normal_contract
+    # 自動二刀流だけを理由に足した二刀流は、通常契約を選べる時点では出さない（cmd_3104）
+    return auto_two_way_only? ? types - %w[two_way_cost] : types if rule_set.normal_contract
     return %w[two_way_cost] if auto_two_way_contract?(card)
 
     types -= %w[normal_cost] if two_way_contract_required?(card)
@@ -283,6 +284,12 @@ class Player < ApplicationRecord
 
   def original_series_card_or_nil?(card)
     card.present? && original_series_card?(card)
+  end
+
+  # 二刀流の条件（投手と野手の組・ハチナイ二刀流）を満たさず、自動二刀流の指定だけで二刀流を持つ選手
+  def auto_two_way_only?
+    loaded_cards = player_cards.loaded? ? player_cards : player_cards.to_a
+    !hachinai_two_way? && !pitcher_fielder_pair?(loaded_cards) && loaded_cards.any? { |c| auto_two_way_contract?(c) }
   end
 
   # コストを引く行: 値を持つカード別の行があればそれ、無ければ選手の基本の行

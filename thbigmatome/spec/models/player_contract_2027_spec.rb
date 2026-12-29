@@ -65,6 +65,27 @@ RSpec.describe Player, "2027 の選べる契約" do
       expect(reload_player(chimata).available_cost_types_at(legacy, card)).to include("normal_cost")
     end
 
+    # Test Basis: cmd_3104（Operator 2026-12-29「二刀流12のみであっている。」）。時点を持たない選べる契約（選手追加の画面・コストの管理画面が使う）にも二刀流が要る
+    it "ハルヒは投手と野手の組が無くても、選べる契約に二刀流がある（投手専念・野手専念は増えない）" do
+      haruhi = create(:player, name: "涼宮 ハルヒ", number: "46")
+      card = pitcher_card(haruhi, set: hachinai_set)
+      player = reload_player(haruhi)
+
+      expect(player.hachinai_two_way?).to be(false)
+      expect(player.available_cost_types).to include("normal_cost", "two_way_cost")
+      expect(player.available_cost_types).not_to include("pitcher_only_cost", "fielder_only_cost")
+      expect(player.available_cost_types_at(legacy, card)).not_to include("two_way_cost")
+      expect(player.available_cost_types_at(rules27, card)).to eq(%w[two_way_cost])
+    end
+
+    it "千亦・ハルヒでも PM のカードしか無ければ二刀流は増えない" do
+      haruhi = create(:player, name: "涼宮 ハルヒ")
+      pm_card = fielder_card(haruhi, set: pm_set)
+      player = reload_player(haruhi)
+
+      expect(player.available_cost_types).not_to include("two_way_cost")
+    end
+
     it "千亦を PM のカードで登録している時は自動の二刀流にしない（通常のまま選べる）" do
       chimata = create(:player, name: "天弓 千亦")
       fielder_card(chimata)

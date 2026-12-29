@@ -99,6 +99,17 @@ RSpec.describe "コストの初期データ（production_costs.rb）と Wiki の
     expect(Cost.find_by!(name: CURRENT_COST_NAME).rules_year).to be_nil
   end
 
+  # Test Basis: cmd_3104（Operator 2026-12-29「二刀流12のみであっている。」）。過去の版（自動二刀流でない年）の値は変えない
+  it "涼宮 ハルヒは 2026年12月版だけに二刀流 12 がある。過去の版は通常 12 だけ" do
+    haruhi = Player.find_by!(character_key: "涼宮ハルヒ")
+    values = CostPlayer.joins(:cost).where(player: haruhi, player_card_id: nil).order("costs.start_date")
+                       .pluck("costs.name", :normal_cost, :two_way_cost)
+
+    expect(values).to eq([ [ "2024年12月コスト改定", 12, nil ], [ WIKI_COST_NAME, 12, nil ], [ CURRENT_COST_NAME, 12, 12 ] ])
+    membership = TeamMembership.new(player: haruhi, player_card: haruhi.player_cards.sole, selected_cost_type: "two_way_cost")
+    expect(membership.selected_cost_value(latest_cost)).to eq(12)
+  end
+
   describe "PM2027 の 144 枚" do
     it "照合の表は 144 枚で、Wiki の数値がある 126 枚と Wiki に行が無い 18 枚に分かれる" do
       expect(fixture.size).to eq(144)

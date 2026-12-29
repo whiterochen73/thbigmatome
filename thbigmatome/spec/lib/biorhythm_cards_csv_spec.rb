@@ -16,8 +16,8 @@ RSpec.describe "db/import の バイオリズムの列" do
     %w[155 750] => "IH1"                         # リグル・ナイトバグ
   }.freeze
 
-  it "player_cards.csv の最後の列が biorhythm_effect。ほかの列の並びは変わらない" do
-    expect(cards.headers.last).to eq("biorhythm_effect")
+  it "player_cards.csv は biorhythm_effect の後ろに original_kind（cmd_3106）。ほかの列の並びは変わらない" do
+    expect(cards.headers.drop(36)).to eq(%w[biorhythm_effect original_kind])
     expect(cards.headers.first(36)).to eq(%w[
       card_seq player_id card_set_id number position name card_source parse_status throwing_hand batting_hand is_pitcher card_type
       speed bunt steal_start steal_end injury_rate is_relief_only starter_stamina relief_stamina batting_style_id pitching_style_id is_closer

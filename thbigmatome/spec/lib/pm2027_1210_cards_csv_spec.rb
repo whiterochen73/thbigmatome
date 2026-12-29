@@ -108,14 +108,14 @@ RSpec.describe "PM2027 の 12/10 版への追従（CSV）" do
 
   it "433〜576 のうち 440・501・558 以外の行と子表の行は、追従の前と 1 文字も変わっていない" do
     seqs = (433..576).to_a - PATCHED_SEQS
-    parts = %w[player_cards] .concat(child_tables).map { |f| table(f).select { |r| seqs.include?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.except("biorhythm_effect").to_a) } }
+    parts = %w[player_cards] .concat(child_tables).map { |f| table(f).select { |r| seqs.include?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.except("biorhythm_effect", "original_kind").to_a) } }
     expect(parts.map(&:size)).to eq([ 141, 260, 167, 11, 7 ])
     expect(Digest::SHA256.hexdigest(parts.flatten.join("\n"))).to eq(EXISTING_DIGEST)
   end
 
   it "440・501・558 は、パッチで変えた列（印・背番号・IRC マクロ名・440 の名前と variant）以外が変わっていない。子表の行も同じ" do
     rows = table("player_cards").select { |r| PATCHED_SEQS.include?(r["card_seq"].to_i) }
-                                .map { |r| JSON.generate(r.to_h.reject { |k, _| %w[official_use_prohibited number irc_macro_name name variant base_player_name biorhythm_effect].include?(k) }.to_a) }
+                                .map { |r| JSON.generate(r.to_h.reject { |k, _| %w[official_use_prohibited number irc_macro_name name variant base_player_name biorhythm_effect original_kind].include?(k) }.to_a) }
     expect(Digest::SHA256.hexdigest(rows.join("\n"))).to eq(PATCHED_ROWS_DIGEST)
     ch = child_tables.flat_map { |f| table(f).select { |r| PATCHED_SEQS.include?(r["card_seq"].to_i) }.map { |r| JSON.generate(r.to_h.to_a) } }
     expect(ch.size).to eq(8)

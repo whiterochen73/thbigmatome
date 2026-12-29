@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -484,6 +484,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.boolean "is_relief_only", default: false
     t.boolean "is_switch_hitter", default: false, null: false
     t.boolean "official_use_prohibited", default: false, null: false
+    t.string "original_kind"
     t.bigint "pinch_pitching_style_id"
     t.string "pitching_style_description"
     t.bigint "pitching_style_id"
